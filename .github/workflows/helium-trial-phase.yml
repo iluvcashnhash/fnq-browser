@@ -1,0 +1,100 @@
+name: One part of the Helium build
+
+on:
+  workflow_call:
+    inputs:
+      ref: { required: true, type: string }
+      resume: { required: false, type: boolean, default: true }
+    outputs:
+      status:
+        value: ${{ jobs.build.outputs.status }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build
+    runs-on: macos-26
+    timeout-minutes: 360
+    outputs:
+      status: ${{ steps.build.outputs.status }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: imputnet/helium-macos
+          ref: ${{ inputs.ref }}
+          submodules: true
+          persist-credentials: false
+      # Helium's own preparation: Python, Xcode 26.5, tools.
+      - uses: ./.github/actions/prepare-environment
+
+      - name: Get the prepared source
+        if: ${{ !inputs.resume }}
+        uses: actions/download-artifact@v4
+        with: { name: source }
+      - name: Unpack the source and configure
+        if: ${{ !inputs.resume }}
+        run: |
+          set -o pipefail
+          ./github_unpack_resources.sh
+          source ./devutils/shared.sh
+          configure_build arm64 ci
+
+      - name: Get what is built so far
+        if: ${{ inputs.resume }}
+        uses: actions/download-artifact@v4
+        with: { name: progress }
+      - name: Unpack what is built so far
+        if: ${{ inputs.resume }}
+        run: ./github_unpack_archive.sh
+
+      # Stops by itself about an hour before GitHub's limit of six hours.
+      - name: Build
+        id: build
+        run: |
+          set -o pipefail
+          df -h /; sysctl hw.ncpu hw.memsize
+          ./github_build.sh arm64 2>&1 | tee build.log
+      - name: Tell how it went
+        if: ${{ always() }}
+        run: |
+          df -h /; sysctl vm.swapusage
+          { echo '```'; tail -n 25 build.log | cut -c1-300; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Pack what is built so far
+        run: |
+          set -o pipefail
+          gsync --file-system build/src
+          mkdir progress
+          tar -C build -c -f - src | zstd -6 -T0 -o progress/build_src.tar.zst
+          (cd progress && sha256sum ./build_src.tar.zst > sums.txt && ls -lh)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: progress
+          path: progress/
+          overwrite: true
+          compression-level: 0
+          retention-days: 14
+
+      # Without an Apple certificate the app gets a local signature. That is enough for a trial on one's own Mac.
+      - name: Sign and package
+        if: ${{ steps.build.outputs.status == 'finished' }}
+        run: |
+          rm -rf progress; mkdir app
+          cd build/src
+          xattr -cs out/Default/Helium.app
+          OUT_DMG_PATH="$GITHUB_WORKSPACE/app/helium-trial-arm64.dmg" "$GITHUB_WORKSPACE/sign_and_package_app.sh"
+          codesign --verify --deep --strict out/Default/Helium.app
+          cd "$GITHUB_WORKSPACE/app" && shasum -a 256 helium-trial-arm64.dmg | tee sha256.txt
+      - uses: actions/upload-artifact@v4
+        if: ${{ steps.build.outputs.status == 'finished' }}
+        with:
+          name: helium-trial-arm64
+          path: app/
+          compression-level: 0
+          retention-days: 30

@@ -1,0 +1,111 @@
+name: Trial build of unmodified Helium
+
+# Shows whether GitHub's free Macs can build the browser at all. Nothing of fnq is in it yet.
+# A build takes longer than the six hours of one job, so it goes on in the next part.
+on:
+  push:
+    branches: [build/helium-trial]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: helium-trial
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  source:
+    name: Get and patch the source
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: imputnet/helium-macos
+          ref: b15ddb202e766a91063d7f1ea81e554bebc7225e # 0.23.4.1
+          submodules: true
+          persist-credentials: false
+      - uses: ./.github/actions/prepare-environment
+      - name: Download and patch
+        run: |
+          df -h /
+          source ./devutils/shared.sh
+          set -eo pipefail
+          prepare_sources
+          rm -rf build/download_cache
+          df -h /
+      - name: Pack
+        run: ./github_pack_resources.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source
+          path: upload_build_resources/
+          compression-level: 0
+          retention-days: 14
+
+  part1:
+    name: Part 1
+    needs: source
+    uses: ./.github/workflows/helium-trial-phase.yml
+    with:
+      ref: b15ddb202e766a91063d7f1ea81e554bebc7225e
+      resume: false
+
+  part2:
+    name: Part 2
+    needs: part1
+    if: ${{ needs.part1.outputs.status == 'running' }}
+    uses: ./.github/workflows/helium-trial-phase.yml
+    with:
+      ref: b15ddb202e766a91063d7f1ea81e554bebc7225e
+
+  part3:
+    name: Part 3
+    needs: part2
+    if: ${{ needs.part2.outputs.status == 'running' }}
+    uses: ./.github/workflows/helium-trial-phase.yml
+    with:
+      ref: b15ddb202e766a91063d7f1ea81e554bebc7225e
+
+  part4:
+    name: Part 4
+    needs: part3
+    if: ${{ needs.part3.outputs.status == 'running' }}
+    uses: ./.github/workflows/helium-trial-phase.yml
+    with:
+      ref: b15ddb202e766a91063d7f1ea81e554bebc7225e
+
+  part5:
+    name: Part 5
+    needs: part4
+    if: ${{ needs.part4.outputs.status == 'running' }}
+    uses: ./.github/workflows/helium-trial-phase.yml
+    with:
+      ref: b15ddb202e766a91063d7f1ea81e554bebc7225e
+
+  part6:
+    name: Part 6
+    needs: part5
+    if: ${{ needs.part5.outputs.status == 'running' }}
+    uses: ./.github/workflows/helium-trial-phase.yml
+    with:
+      ref: b15ddb202e766a91063d7f1ea81e554bebc7225e
+
+  part7:
+    name: Part 7
+    needs: part6
+    if: ${{ needs.part6.outputs.status == 'running' }}
+    uses: ./.github/workflows/helium-trial-phase.yml
+    with:
+      ref: b15ddb202e766a91063d7f1ea81e554bebc7225e
+
+  part8:
+    name: Part 8
+    needs: part7
+    if: ${{ needs.part7.outputs.status == 'running' }}
+    uses: ./.github/workflows/helium-trial-phase.yml
+    with:
+      ref: b15ddb202e766a91063d7f1ea81e554bebc7225e
