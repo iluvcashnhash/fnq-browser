@@ -1,0 +1,21 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"><title>fnq</title>
+  <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="vault.css"><link rel="stylesheet" href="archive.css">
+  <script type="module" src="archive.js"></script>
+</head>
+<body>
+  <header>
+    <button id="back" class="square" data-t-label="back"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#left"/></svg></button>
+    <h1 data-t="archive"></h1>
+  </header>
+  <main>
+    <p data-t="archiveAbout"></p>
+    <label class="pick"><span data-t="archiveAfter"></span><select id="days"></select></label>
+    <input id="find" type="search" autocomplete="off" data-t-hint="archiveFind" data-t-label="archiveFind">
+    <ul id="tabs" class="items"></ul>
+    <p id="none" class="muted" hidden></p>
+  </main>
+</body>
+</html>

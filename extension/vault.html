@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"><title>fnq</title>
+  <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="vault.css">
+  <script type="module" src="vault.js"></script>
+</head>
+<body>
+  <header>
+    <button id="back" class="square" data-t-label="back"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#left"/></svg></button>
+    <h1 data-t="passwords"></h1>
+    <button id="more" class="square" data-t-label="vaultSettings" hidden><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#more"/></svg></button>
+    <button id="lock" class="square" data-t-label="lock" hidden><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#lock"/></svg></button>
+  </header>
+  <main id="view"></main>
+
+  <dialog id="item"><h2></h2>
+    <form method="dialog" autocomplete="off">
+      <div id="fields" class="stack"></div>
+      <div class="row end">
+        <button type="button" id="item-trash" class="square" data-t-label="moveToTrash"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#trash"/></svg></button>
+        <span class="space"></span>
+        <button type="button" class="button" data-close data-t="cancel"></button>
+        <button class="button main" data-t="save"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="settings"><h2 data-t="vaultSettings"></h2>
+    <div class="stack">
+      <button class="button" id="import" data-t="importPasswords"></button>
+      <p class="muted" data-t="importHow"></p>
+      <button class="button" id="new-code" data-t="newCode"></button>
+      <button class="button" id="touch" data-t="enableTouch"></button>
+      <div class="row end"><button class="button main" data-close data-t="close"></button></div>
+    </div>
+  </dialog>
+
+  <dialog id="imported"><h2 data-t="importDone"></h2>
+    <div class="stack"><p id="import-result"></p><p id="import-left" data-t="importLeft"></p><p data-t="deleteFileWhy"></p>
+      <div class="row end"><button class="button" id="keep-file" data-close data-t="keepFile"></button>
+        <button class="button main" id="delete-file" data-t="deleteFile"></button></div></div>
+  </dialog>
+</body>
+</html>

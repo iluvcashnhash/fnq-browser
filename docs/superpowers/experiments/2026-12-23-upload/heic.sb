@@ -1,0 +1,9 @@
+(version 1)
+(deny default)
+(allow process-exec (literal (param "CONV")))
+(allow file-read* (literal (param "CONV")) (literal "/") (subpath "/usr/lib") (subpath "/System/Library") (literal "/dev/random") (literal "/dev/urandom"))
+(allow sysctl-read)
+; Without these two macOS answers "done" and gives a black picture.
+(allow file-read-metadata)
+(allow mach-lookup (xpc-service-name "com.apple.coremedia.videodecoder"))
+(allow iokit-open-user-client (iokit-user-client-class "IOSurfaceRootUserClient"))

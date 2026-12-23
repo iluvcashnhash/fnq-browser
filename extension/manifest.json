@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "fnq",
+  "version": "0.1.0",
+  "description": "__MSG_description__",
+  "default_locale": "en",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1uxAD29sDsigz0nhTqBF2af1uBw7OkxM+u6L5KUHrysTyEzDpwxXgeW4oLCxrcmxdGQh490WnwBNk0IHnCbrXgQRzJ7pbKwCm49Bl19J09CxbomQL/uZel0vIpZdxWLM2fy3NRP1m3yVYr9zFo3Ka8BVdR2wAnbyWe3ISajP8bZKz4q1e4xIs3Flwdps0qG8SNj8OB98pMJBYTydgu+10PI0u687E3awLBdMx5l3FQyyzPFd//nEnvYYGmU+nTynCiZiw1MU27pgkG0SJqdzPYdWt46Qgqtzbuq4RfBJ1+4hDJh57R/UJ43K54qdonCK38AT3lMef6pA/wwnEPjWcQIDAQAB",
+  "minimum_chrome_version": "140",
+  "incognito": "not_allowed",
+  "icons": { "16": "icons/fnq-16.png", "48": "icons/fnq-48.png", "128": "icons/fnq-128.png" },
+  "action": { "default_title": "fnq" },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "side_panel": { "default_path": "panel.html" },
+  "chrome_url_overrides": { "newtab": "newtab.html" },
+  "chrome_settings_overrides": {
+    "search_provider": {
+      "name": "Google",
+      "keyword": "google",
+      "search_url": "https://www.google.com/search?q={searchTerms}",
+      "favicon_url": "https://www.google.com/favicon.ico",
+      "encoding": "UTF-8",
+      "is_default": true
+    }
+  },
+  "permissions": [
+    "activeTab", "alarms", "clipboardWrite", "contextMenus", "downloads", "favicon", "history", "nativeMessaging",
+    "notifications", "offscreen", "scripting", "sessions", "sidePanel", "storage", "tabGroups", "tabs"
+  ],
+  "optional_permissions": ["webRequest"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+  },
+  "commands": {
+    "next-folder": { "suggested_key": { "default": "Ctrl+Period", "mac": "MacCtrl+Period" }, "description": "__MSG_nextFolder__" },
+    "previous-folder": { "suggested_key": { "default": "Ctrl+Comma", "mac": "MacCtrl+Comma" }, "description": "__MSG_previousFolder__" },
+    "board": { "suggested_key": { "default": "Ctrl+Shift+B", "mac": "MacCtrl+Shift+B" }, "description": "__MSG_openBoard__" },
+    "copy-page": { "suggested_key": { "default": "Ctrl+Shift+Y", "mac": "MacCtrl+Shift+C" }, "description": "__MSG_copyPage__" },
+    "chat": { "description": "__MSG_openChat__" },
+    "recent-tab": { "description": "__MSG_recentTab__" },
+    "read-aloud": { "description": "__MSG_readAloud__" },
+    "windows": { "description": "__MSG_openWindows__" }
+  }
+}

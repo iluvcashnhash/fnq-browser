@@ -1,0 +1,7 @@
+{
+  "name": "fnq-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test --test-concurrency=2 checks.test.mjs redact.test.mjs speech.test.mjs spoken.test.mjs aloud.test.mjs book-text.test.mjs read.test.mjs board.test.mjs agents.test.mjs blocked.test.mjs home.test.mjs space.test.mjs update.test.mjs helper.test.mjs upload.test.mjs upload-paste.test.mjs beside.test.mjs keep.test.mjs letters.test.mjs notes.test.mjs chat.test.mjs columns.test.mjs video.test.mjs books.test.mjs listen.test.mjs run.test.mjs" },
+  "devDependencies": { "playwright-core": "^1.55.0" }
+}

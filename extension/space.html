@@ -1,0 +1,65 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"><title>fnq</title>
+  <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="look.css"><link rel="stylesheet" href="paper.css"><link rel="stylesheet" href="space.css"><link rel="stylesheet" href="keep.css">
+  <script type="module" src="space.js"></script><script src="mini.js" defer></script>
+</head>
+<body>
+  <div id="glow" aria-hidden="true"></div>
+  <nav class="rail">
+    <button id="home" class="square" data-t-label="homeBoard"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#home"/></svg></button>
+    <div id="folders"></div>
+    <button id="new-folder" class="square" data-t-label="newFolder"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#plus"/></svg></button>
+  </nav>
+  <main>
+    <header id="head">
+      <span id="avatar"></span>
+      <div><h1></h1><p id="counts" class="muted"></p></div>
+      <button id="sleep" class="square" data-t-label="sleepFolder"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#moon"/></svg></button>
+      <button id="look-of" class="square" data-t-label="folderLook"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#picture"/></svg></button>
+      <button id="more" class="square" data-t-label="more" aria-haspopup="menu"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#more"/></svg></button>
+    </header>
+    <form id="go">
+      <svg class="icon" aria-hidden="true"><use href="icons/ui.svg#search"/></svg>
+      <textarea name="q" rows="1" autocomplete="off" spellcheck="false" data-t-hint="spaceField" data-t-label="spaceField"></textarea>
+      <kbd aria-hidden="true">/</kbd>
+      <div id="will" hidden></div>
+    </form>
+    <p id="problem" class="notice" hidden></p>
+    <section id="first" class="panel" hidden>
+      <h2 data-t="spaceFirst"></h2><p class="muted" data-t="spaceFirstHow"></p>
+      <div class="starts">
+        <button id="start-tabs"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#window"/></svg><b data-t="startTabs"></b><small></small></button>
+        <button id="start-note"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#pen"/></svg><b data-t="startNote"></b><small data-t="startNoteHow"></small></button>
+        <button id="start-file" aria-haspopup="menu"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#file"/></svg><b data-t="startFile"></b><small data-t="startFileHow"></small></button>
+      </div>
+    </section>
+    <div id="chips"><div id="views" role="group" data-t-label="spaceShow"></div><button id="order" aria-haspopup="menu" data-t-label="orderHow"><span></span><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#chevron"/></svg></button></div>
+    <p id="nothing" class="muted" data-t="nothingFound" hidden></p>
+    <div id="panels">
+      <section class="panel" data-panel="tabs">
+        <header><h2><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#page"/></svg><span data-t="modeTabs"></span></h2>
+          <button id="keep" class="mini" data-t-label="startTabs"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#window"/></svg><span data-t="save"></span></button>
+          <button id="twins" class="square" data-t-label="tidyTabs"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#tidy"/></svg></button>
+          <button class="square whole" data-t-label="spaceWhole"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#full"/></svg></button></header>
+        <div class="group" data-group="open"><h3><span data-t="spaceOpen"></span> <em></em></h3><ul class="tiles"></ul><button class="link all"></button></div>
+        <div class="group" data-group="saved"><h3><span data-t="spaceSaved"></span> <em></em><button id="open-all" class="mini"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#play"/></svg><span data-t="openAll"></span></button></h3><ul class="tiles"></ul><button class="link all"></button></div>
+      </section>
+      <section class="panel" data-panel="notes">
+        <header><h2><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#card"/></svg><span data-t="spaceNotes"></span></h2>
+          <button id="board" class="mini"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#board"/></svg><span data-t="board"></span></button>
+          <button class="square whole" data-t-label="spaceWhole"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#full"/></svg></button></header>
+        <div class="group" data-group="notes"><button id="new-note" class="wide"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#plus"/></svg><span data-t="spaceNewNote"></span></button><ul class="papers"></ul><button class="link all"></button></div>
+      </section>
+      <section class="panel" data-panel="files">
+        <header><h2><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#file"/></svg><span data-t="spaceFiles"></span></h2>
+          <button class="square whole" data-t-label="spaceWhole"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#full"/></svg></button></header>
+        <div class="group" data-group="files"><ul class="files"></ul><button class="link all"></button></div>
+      </section>
+    </div>
+  </main>
+  <div id="picked" role="toolbar" data-t-label="spacePickedBar" hidden></div>
+  <input id="files" type="file" multiple hidden>
+</body>
+</html>

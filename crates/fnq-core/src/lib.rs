@@ -1,0 +1,89 @@
+//! Encrypted local storage and rules for fnq folders and the board.
+
+pub mod api;
+pub mod books;
+pub mod model;
+pub mod files;
+mod otp;
+mod picture;
+pub mod quarantine;
+pub mod search;
+pub mod store;
+pub mod vault;
+pub mod vault_api;
+pub mod vault_item;
+
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error("not found")]
+    NotFound,
+    #[error("this card was changed elsewhere")]
+    Conflict,
+    #[error("invalid input: {0}")]
+    Invalid(&'static str),
+    #[error("the data cannot be decrypted with this key")]
+    Decrypt,
+    #[error("the system action failed: {0}")]
+    Desktop(String),
+    #[error("storage error: {0}")]
+    Sqlite(#[from] rusqlite::Error),
+    #[error("data format error: {0}")]
+    Json(#[from] serde_json::Error),
+    #[error("no secure random source")]
+    Random,
+    #[error("the vault is locked")]
+    Locked,
+    #[error("the vault already exists")]
+    Exists,
+    #[error("the recovery code has a typing mistake")]
+    BadCode,
+    #[error("this is not the vault's recovery code")]
+    WrongCode,
+    #[error("the vault must keep a recovery code")]
+    LastRecovery,
+    #[error("a folder cannot be moved from another disk")]
+    OtherDisk,
+    #[error("the name is taken")]
+    NameTaken,
+    #[error("not a key for one-time codes")]
+    BadSetup,
+    #[error("the login belongs to another site")]
+    WrongSite,
+}
+
+impl Error {
+    /// Stable identifier used by the interface to pick a translated message.
+    pub fn code(&self) -> &'static str {
+        match self {
+            Error::NotFound => "not_found",
+            Error::Conflict => "conflict",
+            Error::Invalid(_) => "invalid",
+            Error::Decrypt => "decrypt",
+            Error::Desktop(_) => "desktop",
+            Error::Locked => "vault_locked",
+            Error::Exists => "vault_exists",
+            Error::BadCode => "bad_code",
+            Error::WrongCode => "wrong_code",
+            Error::LastRecovery => "last_recovery",
+            Error::OtherDisk => "other_disk",
+            Error::NameTaken => "name_taken",
+            Error::BadSetup => "bad_setup",
+            Error::WrongSite => "wrong_site",
+            Error::Sqlite(_) | Error::Json(_) | Error::Random => "storage",
+        }
+    }
+}
+
+pub type Result<T> = std::result::Result<T, Error>;
+
+pub(crate) fn random<const N: usize>() -> Result<[u8; N]> {
+    let mut bytes = [0u8; N];
+    getrandom::fill(&mut bytes).map_err(|_| Error::Random)?;
+    Ok(bytes)
+}
+
+/// A random 128-bit identifier in hex.
+pub fn new_id() -> Result<String> {
+    let bytes: [u8; 16] = random()?;
+    Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
+}

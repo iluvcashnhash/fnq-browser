@@ -1,0 +1,15 @@
+[package]
+name = "fnq-clean"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+fnq-wire = { path = "../fnq-wire" }
+flate2 = "1.1.11"
+serde_json.workspace = true
+
+
+[lints]
+workspace = true

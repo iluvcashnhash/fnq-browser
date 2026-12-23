@@ -1,0 +1,51 @@
+/* A written note: the field for its text, the buttons above it, and files that stand between the lines. */
+#format { display: flex; flex-wrap: wrap; align-items: center; padding: 4px; border-radius: 14px; background: var(--raised); }
+#format .square { width: 29px; height: 30px; border-radius: 9px; }
+#format .square .icon { width: 18px; height: 18px; }
+#format .bar { height: 18px; margin: 0 3px; }
+#format .style { width: 116px; min-height: 30px; justify-content: space-between; padding: 0 5px 0 8px; gap: 2px; border: 0; background: none; font-size: 13px; }
+#format .style:hover { background: var(--hover); }
+#format .style .icon { width: 14px; height: 14px; }
+#format [aria-pressed="true"] { background: color-mix(in oklab, var(--accent) 24%, var(--raised)); color: var(--ink); }
+
+#body { position: relative; flex: 1; min-height: 0; padding: 4px 4px 40px; overflow-y: auto; outline: none; font-size: 15px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; caret-color: var(--accent); }
+#body[data-empty]::before { content: attr(data-hint); position: absolute; color: var(--soft); pointer-events: none; }
+#body ::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+.line { position: relative; min-height: 1.6em; }
+.line[data-type="h1"] { margin: .5em 0 .2em; font-size: 23px; font-weight: 700; line-height: 1.3; }
+.line[data-type="h2"] { margin: .5em 0 .15em; font-size: 19px; font-weight: 650; line-height: 1.35; }
+.line[data-type="h3"] { margin: .4em 0 .1em; font-size: 16px; font-weight: 650; }
+.line:first-child { margin-top: 0; }
+.line:is([data-type="ul"], [data-type="ol"], [data-type="task"]) { padding-left: 27px; margin-left: calc(24px * var(--indent, 0)); }
+.line[data-type="ul"]::before { content: ""; position: absolute; left: 10px; top: .65em; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.line[data-type="ol"]::before { content: attr(data-n); position: absolute; left: 0; width: 21px; text-align: right; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.line[data-type="task"]::before { content: ""; position: absolute; left: 1px; top: .2em; width: 16px; height: 16px; box-sizing: border-box; border: 1.5px solid var(--soft); border-radius: 5px; cursor: pointer; }
+.line[data-type="task"][data-done="true"]::before { border-color: var(--accent); background: var(--accent) url("icons/tick.svg") center / 100%; }
+.line[data-type="task"][data-done="true"] { color: var(--soft); text-decoration: line-through; }
+.line[data-type="quote"] { padding: 1px 0 1px 14px; border-left: 3px solid var(--accent); color: var(--soft); }
+.line[data-type="code"] { padding: 0 12px; background: var(--raised); font: 13px/1.6 ui-monospace, Menlo, monospace; }
+.line:not([data-type="code"]) + .line[data-type="code"], .line[data-type="code"]:first-child { padding-top: 8px; border-radius: 10px 10px 0 0; }
+.line[data-type="code"]:not(:has(+ .line[data-type="code"])) { padding-bottom: 8px; border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; }
+.line hr { margin: 12px 0; border: 0; border-top: 1px solid var(--line); }
+.line a { color: var(--accent); }
+.line code { padding: 1px 5px; border-radius: 6px; background: var(--raised); font: .9em ui-monospace, Menlo, monospace; }
+mark { padding: 0 2px; border-radius: 4px; background: color-mix(in srgb, #ffd84d 38%, transparent); color: inherit; }
+
+.line .media { position: relative; width: fit-content; max-width: 100%; margin: 6px 0; background: var(--raised); white-space: normal; cursor: default; }
+.line .media:not(.image) { width: 100%; }
+.line .media img { width: auto; max-width: 100%; min-width: 60px; min-height: 40px; max-height: 60vh; }
+.line .media video { max-height: 60vh; }
+.line .media.image .square, .line .media .remove { position: absolute; top: 8px; width: 30px; height: 30px; border-radius: 10px; background: rgb(13 16 33 / .78); color: #fff; opacity: 0; transition: opacity .15s; }
+.line .media .remove { right: 8px; }
+.line .media:not(:is(.image, .video)) .remove { top: -8px; right: -6px; width: 24px; height: 24px; border-radius: 50%; }
+.line .media.image .square:nth-of-type(1) { right: 76px; }
+.line .media.image .square:nth-of-type(2) { right: 42px; }
+.line .media:hover .square, .line .media .square:focus-visible { opacity: 1; }
+.line .media .caption .square { opacity: 1; }
+.line .arriving { position: static; width: 100%; margin: 6px 0; }
+
+/* On a card a file always takes the same room, so that nothing moves when it arrives. */
+.text .media { margin: 6px 0; background: var(--raised); }
+.text .media img { aspect-ratio: 4 / 3; object-fit: cover; }
+.text .media video { aspect-ratio: 16 / 9; }
+@media (prefers-reduced-motion: reduce) { .line .media .square { transition: none; } }
