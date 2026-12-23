@@ -17,6 +17,8 @@ const PAGES = {
   "/three": form(`${three}<button id=go>Save</button>`),
   "/new": form(`<input name=email type=email><input name=first><input name=new type=password autocomplete=new-password><input name=again type=password autocomplete=new-password><button id=go>Create</button>`),
   "/pin": form(`${LOGIN}<input name=c type=password maxlength=6 autocomplete=one-time-code><button id=go>Log in</button>`),
+  "/card": form(`<input name=number autocomplete=cc-number><input name=exp><input name=cardCvv type=password><button id=go>Pay</button>`),
+  "/blocked": form(`<input name=email type=email required><input name=new type=password autocomplete=new-password><button id=go>Create</button>`),
   "/leave": wrap(`<div>${LOGIN}<button id=go onclick="location.href='/after'">Log in</button></div>`),
   "/react": form(`${LOGIN}<button id=go>Log in</button><script>document.querySelector("[name=pass]").addEventListener("blur", (e) => { const n = e.target.cloneNode(); n.value = e.target.value; e.target.replaceWith(n); });</script>`),
 };
@@ -78,6 +80,12 @@ test("other clicks are no sign-in", async () => {
   assert.deepEqual(await reports("/both", async (p) => { await type(p, { user: "ann", pass: "wrong" }); await p.goto(`${b.base}/after`); }), []);
 });
 
+test("a card and a form that the browser holds back are no sign-in", async () => {
+  assert.deepEqual(await reports("/card", async (p) => { await type(p, { number: "4242", exp: "12/29", cardCvv: "737" }); await p.click("#go"); }), []);
+  assert.deepEqual(await reports("/blocked", async (p) => { await type(p, { email: "ann", new: "two" }); await p.click("#go"); await p.keyboard.press("Enter"); }), []);
+  assert.deepEqual(await reports("/blocked", async (p) => { await type(p, { email: "ann@x.com", new: "two" }); await p.click("#go"); }), sent("ann@x.com", "two", true));
+});
+
 test("which of several passwords is the new one", async () => {
   const go = (fields) => async (p) => { await type(p, fields); await p.click("#go"); };
   assert.deepEqual(await reports("/two", go({ old: "one", new: "two" })), sent("", "two", true));
@@ -91,6 +99,7 @@ test("which of several passwords is the new one", async () => {
 test("what fnq or a script wrote is not a typed password", async () => {
   const put = (page, name, value) => b.worker.evaluate(async ([at, n, v]) => {
     const { id } = (await chrome.tabs.query({})).find((x) => x.url === at);
+    await chrome.scripting.executeScript({ target: { tabId: id }, files: ["login-fields.js"] }); // as every real filling does
     await chrome.scripting.executeScript({ target: { tabId: id }, func: (n, v) => fnqFields.put(document.querySelector(`[name=${n}]`), v), args: [n, v] });
   }, [page.url(), name, value]);
   assert.deepEqual(await reports("/both", async (p) => { await put(p, "user", "ann"); await put(p, "pass", "stored"); await p.click("#go"); }), []);

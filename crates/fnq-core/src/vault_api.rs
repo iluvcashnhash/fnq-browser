@@ -395,6 +395,10 @@ fn keep(vault: &Vault, held: &Held, login: Option<String>, username: &str, now: 
                 if !belongs(&item, &held.site) {
                     return Err(Error::WrongSite);
                 }
+                // The owner agreed to replace the password of the name that was on the screen, and of no other.
+                if !same_name(name(&item), username) {
+                    return Ok(json!({ "exists": brief(&item) }));
+                }
                 Some(item)
             }
             None => {

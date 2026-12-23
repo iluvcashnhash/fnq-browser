@@ -108,7 +108,9 @@ function look(again) {
   ].filter(([i]) => i && !fnqFields.covered(i));
   const active = deepest();
   const [best, kind] = places.find(([i]) => i === active) ?? places.find(([i]) => i === field) ?? places[0] ?? [];
-  report(Boolean(fnqFields.login({ all: inputs, loose: true })?.password), Boolean(codes));
+  const passwords = inputs.filter((i) => secrets.has(i) && i.isConnected && !fnqFields.isCode(i) && !fnqFields.isCard(i));
+  const seen = passwords.some(fnqFields.seen);
+  report({ password: seen, hidden: !seen && passwords.length > 0, code: Boolean(codes) });
   if (!best) return hide();
   what = kind;
   if (best !== field || !host?.isConnected) { hide(); field = best; show(); }
@@ -116,11 +118,11 @@ function look(again) {
 }
 let reported = "";
 /** fnq answers whether a code can follow here. Asked again only when the fields change. */
-async function report(password, code) {
-  const now = `${password} ${code}`;
+async function report(fields) {
+  const now = JSON.stringify(fields);
   if (now === reported) return;
   reported = now;
-  const can = Boolean((await tell({ login: "fields", password, code }))?.code);
+  const can = Boolean((await tell({ login: "fields", ...fields }))?.code);
   if (can !== remembered) { remembered = can; soon(); }
 }
 function deepest() {
@@ -156,13 +158,17 @@ function onClick(e) {
   if (!control || control.localName === "a" || (control.localName === "input" && !["submit", "image", "button"].includes(control.type))) return;
   const says = fnqFields.words(control.value || "", control.innerText?.slice(0, 200) ?? "", control.ariaLabel ?? "", control.title);
   if (NOT_GO.test(says)) return;
-  if ((["submit", "image"].includes(control.type) && control.form) || GO.test(says)) gather(control.form);
+  const sends = ["submit", "image"].includes(control.type) && control.form;
+  if (sends && !control.formNoValidate && held(control.form)) return;
+  if (sends || GO.test(says)) gather(control.form);
 }
 function onKey(e) {
   if (!e.isTrusted || e.key !== "Enter" || e.isComposing) return;
   const input = e.composedPath()[0];
-  if (input?.localName === "input" && !["button", "submit", "checkbox", "radio", "file"].includes(input.type)) gather(input.form);
+  if (input?.localName === "input" && !["button", "submit", "checkbox", "radio", "file"].includes(input.type)) { if (!held(input.form)) gather(input.form); }
 }
+/** The browser itself keeps back a form with a mistake in it. */
+const held = (form) => Boolean(form && !form.noValidate && form.matches(":invalid"));
 
 /** Enter also makes the browser click the button of the form. */
 let lastSaid = "", saidAt = 0;
@@ -176,7 +182,7 @@ function once(message) {
 /** Reads the fields before the page can empty them. */
 function gather(form) {
   const all = fnqFields.inputs().filter((i) => (!form || i.form === form) && fnqFields.usable(i));
-  const passwords = all.filter((i) => (i.type === "password" || secrets.has(i)) && i.value && !fnqFields.isCode(i));
+  const passwords = all.filter((i) => (i.type === "password" || secrets.has(i)) && i.value && !fnqFields.isCode(i) && !fnqFields.isCard(i));
   if (!passwords.length) {
     const { username, password } = fnqFields.login({ all }) ?? {};
     if (username?.value.trim() && !password) once({ login: "name", username: username.value.trim() });

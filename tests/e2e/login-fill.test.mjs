@@ -10,6 +10,7 @@ const BOXES = [1, 2, 3, 4, 5, 6].map((n) => `<input name=d${n} maxlength=1>`).jo
 const PAGES = {
   "/both": form("<input name=user><input name=pass type=password><button>Log in</button>", "action=/after"),
   "/signin": form("<input name=user autocomplete=username><button>Next</button>", "action=/password"),
+  "/news": `${form("<input name=news type=email><button>Subscribe</button>")}${form("<input name=user autocomplete=username><button>Next</button>")}`,
   "/code": form("<input name=code maxlength=6 placeholder='Verification code'>"),
   "/boxes": form(BOXES),
   "/marked": form("<input name=code autocomplete=one-time-code>"),
@@ -102,6 +103,16 @@ test("the name first, the password on the next page, and the chosen login first"
   await row(w, "bob").click();
   await closed();
   assert.deepEqual(await values(p, "pass"), ["PW-BOB-1"]);
+  await p.close();
+});
+
+test("the login goes into the field with the star, not into an earlier one", async () => {
+  const p = await b.open(`${b.base}/news`);
+  const w = await click(p);
+  await row(w, "ann").click();
+  await closed();
+  await until(async () => (await values(p, "user"))[0] === "ann", "the name is filled in");
+  assert.deepEqual(await values(p, "news"), [""]);
   await p.close();
 });
 

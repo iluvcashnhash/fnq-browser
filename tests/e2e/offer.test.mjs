@@ -12,6 +12,15 @@ const PAGES = {
   "/login": form(LOGIN, "/in"),
   "/wrong": form(LOGIN, "/wrong"),
   "/stays": form(LOGIN, "", `onsubmit="return false"`),
+  // While the server thinks, the fields are disabled, hidden or taken out of the page. Then: "wrong password".
+  "/slow": form(LOGIN, "", `onsubmit="const f = this; f.pass.disabled = true; setTimeout(() => { f.pass.disabled = false; }, 900); return false"`),
+  "/spinner": form(LOGIN, "", `onsubmit="const f = this; f.style.display = 'none'; setTimeout(() => { f.style.display = ''; }, 900); return false"`),
+  "/removed": form(LOGIN, "", `onsubmit="const p = this.pass, n = p.nextSibling; p.remove(); setTimeout(() => n.before(p), 1800); return false"`),
+  "/hides": form(LOGIN, "", `onsubmit="this.style.display = 'none'; return false"`),
+  "/modal": wrap(`<h1>inside</h1><form style="display:none">${LOGIN}</form>`),
+  "/to-modal": form(LOGIN, "/modal"),
+  "/pay": wrap(`<form action="/in"><input name=number autocomplete=cc-number><input name=exp autocomplete=cc-exp><input name=pass type=password autocomplete=cc-csc><button id=go>Pay</button></form>`),
+  "/opens-stays": wrap(`<button id=open onclick="window.open('/stays', 'x', 'width=420,height=420')">Sign in</button>`),
   "/reset": form(`<input name=mail type=email>`, "/in"),
   "/spa": wrap(`<div>${LOGIN}<button id=go onclick="setTimeout(() => this.parentElement.remove(), 100)">Log in</button></div>`),
   "/step": form(LOGIN, "/code"),
@@ -29,11 +38,11 @@ before(async () => {
     prepare: (ext) => {
       const file = `${ext}/lib/login.js`;
       let source = readFileSync(file, "utf8");
-      for (const [from, to] of [["const FRESH = 3000", "const FRESH = 600"], ["const GONE = 1000", "const GONE = 300"], ["const JUDGE = 30_000", "const JUDGE = 2500"]]) {
+      for (const [from, to] of [["const FRESH = 3000", "const FRESH = 600"], ["const GONE = 1000", "const GONE = 300"], ["const JUDGE = 30_000", "const JUDGE = 4000"], ["const HIDDEN = 5000", "const HIDDEN = 1300"], ["const CLOSES = 5000", "const CLOSES = 700"], ["forget(tab, id)), ms)", "forget(tab, id)), globalThis.hold ?? ms)"]]) {
         assert.ok(source.includes(from), from);
         source = source.replace(from, to);
       }
-      writeFileSync(file, source.replace("forget(tab, id), ms)", "forget(tab, id), globalThis.hold ?? ms)"));
+      writeFileSync(file, source);
       appendFileSync(`${ext}/background.js`, `\nglobalThis.away = false;
         chrome.action.openPopup = async () => { throw new Error("Browser window has no toolbar."); };
         const realGet = chrome.windows.get.bind(chrome.windows);
@@ -183,7 +192,7 @@ test("a wrong password is never offered", async () => {
   await nothing();
   await p.close();
   p = await signIn("/stays", "ann", "bad");
-  await nothing(3000);
+  await nothing(4500);
   await p.evaluate(() => document.forms[0].remove());
   await nothing();
   await p.close();
@@ -198,13 +207,113 @@ test("a wrong password is never offered", async () => {
   await p.close();
 });
 
+test("a field that is only away for a while is no success", async () => {
+  await clear();
+  await save("ann", "good");
+  for (const path of ["/slow", "/spinner"]) {
+    const p = await signIn(path, "ann", "bad");
+    await nothing(1800);
+    await p.close();
+  }
+  // Away for so long that fnq has asked. It takes the question back.
+  const p = await signIn("/removed", "ann", "bad");
+  await says(await offer(), "offerUpdate");
+  await closed();
+  assert.equal(await marked(p), false);
+  await p.close();
+  assert.deepEqual(await logins(), [["ann", "good", 0]]);
+});
+
+test("a form that stays hidden is a success, and one hidden on the next page is no failure", async () => {
+  await clear();
+  for (const path of ["/hides", "/to-modal"]) {
+    const p = await signIn(path, "ann", "one");
+    await (await offer()).close();
+    await p.close();
+  }
+});
+
+test("a window that opens by itself takes no answer from the keyboard", async () => {
+  await clear();
+  const p = await signIn("/login", "ann", "one");
+  const w = await offer();
+  await says(w, "offerSave");
+  await stay(700);
+  await w.keyboard.type("secret ");
+  await w.keyboard.press("Enter");
+  await stay(400);
+  assert.equal(windows().length, 1);
+  assert.equal(await w.locator("input[name=username]").inputValue(), "ann");
+  assert.deepEqual(await logins(), []);
+  await p.close();
+});
+
+test("an answer counts only for the question that was on the screen", async () => {
+  await clear();
+  const id = await save("ann", "good");
+  const p = await signIn("/login", "ann", "two");
+  const w = await offer();
+  await says(w, "offerUpdate");
+  const tab = await tabOf(p);
+  for (const message of [{ action: "login_keep", login: id, username: "ann" }, { action: "login_drop" }, { action: "login_never" }]) {
+    assert.equal((await b.send(home, { ...message, tab, offer: "another" })).error.code, "offer_late");
+  }
+  assert.deepEqual(await logins(), [["ann", "good", 0]]);
+  await press(w, "offerUpdateYes");
+  await closed();
+  assert.deepEqual(await logins(), [["ann", "two", 1]]);
+  await p.close();
+});
+
+test("a card's security code is no password, and a login that fnq filled in is no news", async () => {
+  await clear();
+  let p = await signIn("/pay", null, "737");
+  await nothing();
+  await p.close();
+  const id = await save("zed", "stored");
+  p = await b.open(`${b.base}/login`);
+  await stay(250);
+  await p.locator("[name=user]").pressSequentially("zed");
+  await p.locator("[name=pass]").pressSequentially("typed");
+  assert.equal((await b.send(home, { action: "fill", tabId: await tabOf(p), id })).error, undefined);
+  await b.host(home, "vault_lock");
+  await p.click("#go");
+  await nothing();
+  await p.close();
+});
+
+test("a sign-in window that the person closes is no success", async () => {
+  await clear();
+  const p = await b.open(`${b.base}/opens-stays`);
+  const [small] = await Promise.all([b.context.waitForEvent("page"), p.click("#open")]);
+  await signIn("/stays", "ann", "bad", small);
+  await stay(900);
+  await small.close();
+  await nothing();
+  await p.close();
+});
+
+test("the recovery code can show that the login is already saved", async () => {
+  await clear();
+  await save("ann", "one");
+  await b.host(home, "vault_lock");
+  const p = await signIn("/login", "ann", "one");
+  const w = await offer();
+  await says(w, "offerSave");
+  await b.host(home, "vault_unlock_code", { code });
+  await says(w, "offerSame");
+  await closed();
+  assert.equal(await marked(p), false);
+  await p.close();
+});
+
 test("pages that never reload, code steps, other sites and sign-in windows", async () => {
   await clear();
   let p = await signIn("/spa", "ann", "one");
   await (await offer()).close();
   await p.close();
   p = await signIn("/step", "ann", "one");
-  await nothing(3000); // longer than the time to judge
+  await nothing(4500); // longer than the time to judge
   await p.locator("[name=c]").fill("123456");
   await p.click("#go");
   await (await offer()).close();
@@ -328,4 +437,19 @@ test("the password is nowhere in what the extension stores", async () => {
   assert.ok(!JSON.stringify(look).includes("SECRETPW"));
   await w.close();
   await p.close();
+});
+
+// The last one: the worker that the other tests talk to is gone after it.
+test("a worker that starts anew forgets the offer without an error", async () => {
+  const p = await signIn("/login", "ann", "one");
+  const w = await offer();
+  await says(w, "offerSave");
+  const tab = await tabOf(p);
+  const cdp = await home.context().newCDPSession(home);
+  await cdp.send("ServiceWorker.enable");
+  await cdp.send("ServiceWorker.stopAllWorkers");
+  await stay(500);
+  await press(w, "save");
+  await says(w, "offerLate");
+  await until(() => home.evaluate(async (tabId) => await chrome.action.getBadgeText({ tabId }) === "" && await chrome.action.getPopup({ tabId }) === "", tab), "the mark goes");
 });

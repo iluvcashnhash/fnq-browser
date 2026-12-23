@@ -31,8 +31,9 @@ globalThis.fnqFields = (() => {
     if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return true;
     return i.getRootNode().elementsFromPoint(x, y).includes(i);
   };
-  const usable = (i) => !i.disabled && !i.readOnly && i.offsetWidth > 8 && i.offsetHeight > 8
+  const seen = (i) => i.offsetWidth > 8 && i.offsetHeight > 8
     && i.checkVisibility({ visibilityProperty: true }) && opacity(i) > 0.2 && reachable(i);
+  const usable = (i) => !i.disabled && !i.readOnly && seen(i);
   /** Something else lies on top, so nobody could type there. */
   const covered = (i) => {
     const r = i.getBoundingClientRect();
@@ -78,6 +79,9 @@ globalThis.fnqFields = (() => {
 
   /* ---------- names and passwords ---------- */
 
+  /** Fields of a payment card. Its security code often looks like a password and must not be kept as one. */
+  const isCard = (i) => marks(i).some((m) => m.startsWith("cc-")) || (i.type === "password" && /cvv|cvc|\bcsc\b|security code|код безопасности/.test(about(i)));
+
   const SIGN_IN = /\b(?:log ?in|log ?on|sign ?in|sign ?on|signin|auth|oauth|sso|session)\b|войти|вход|авториз/;
   const NOT_SIGN_IN = /\b(?:sign ?up|register|create|subscribe|subscription|newsletter|join)\b|регистр|создать|подпис/;
   const named = (i) => i.type === "email" || /user|email|login/i.test(`${i.autocomplete} ${i.name} ${i.id}`);
@@ -93,13 +97,13 @@ globalThis.fnqFields = (() => {
   const TEXTS = ["text", "email", "tel"];
   /** The name that belongs to a password: a field before it in the same form, best one that says so. */
   function nameBefore(password, visible) {
-    const texts = visible.slice(0, visible.indexOf(password)).filter((i) => TEXTS.includes(i.type) && i.form === password.form);
+    const texts = visible.slice(0, visible.indexOf(password)).filter((i) => TEXTS.includes(i.type) && !isCard(i) && i.form === password.form);
     return texts.findLast(named) ?? texts.at(-1);
   }
 
   /** `loose` is for a click in fnq itself. The star needs a better reason to stand in a page. */
   function login({ loose = false, all = inputs() } = {}) {
-    const visible = all.filter((i) => [...TEXTS, "password"].includes(i.type) && !isCode(i) && !single(i) && usable(i));
+    const visible = all.filter((i) => [...TEXTS, "password"].includes(i.type) && !isCode(i) && !isCard(i) && !single(i) && usable(i));
     const passwords = visible.filter((i) => i.type === "password");
     const known = passwords.find((i) => !marks(i).includes("new-password"));
     const password = known ?? (loose ? passwords[0] : undefined);
@@ -109,7 +113,8 @@ globalThis.fnqFields = (() => {
     return password || username ? { username, password } : null;
   }
 
-  const ours = new WeakMap(); // what fnq wrote, which is no news to it
+  // What fnq wrote, which is no news to it. Every filling runs this file again, so the list must outlive it.
+  const ours = globalThis.fnqOurs ??= new WeakMap();
   function put(field, value) {
     // Agents may never read these fields again, see page-tools.js.
     (globalThis.fnqHidden ??= new WeakSet()).add(field);
@@ -118,5 +123,5 @@ globalThis.fnqFields = (() => {
     for (const type of ["input", "change"]) field.dispatchEvent(new Event(type, { bubbles: true }));
   }
 
-  return { inputs, login, code, isCode, marked, covered, put, nameBefore, usable, words, isOurs: (field) => ours.get(field) === field.value };
+  return { inputs, login, code, isCode, marked, covered, put, nameBefore, isCard, seen, usable, words, isOurs: (field) => ours.get(field) === field.value };
 })();

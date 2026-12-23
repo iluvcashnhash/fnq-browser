@@ -177,11 +177,13 @@ async function ask(tab, asked) {
 const HOLD = 5 * 60_000; // as long as the host keeps it
 const JUDGE = 30_000; // a sign-in that shows no success by then has failed
 const GONE = 1000; // the password field has to stay away for this long
+const HIDDEN = 5000; // a field that is still in the page may only be hidden while the site thinks
+const CLOSES = 5000; // a sign-in window that closes itself does so right after sending
 const FRESH = 3000; // a new password is asked about even if the form stays
 
 const timers = new Map();
 const calm = (tab) => { clearTimeout(timers.get(tab)); timers.delete(tab); };
-const later = (tab, ms, work) => { calm(tab); timers.set(tab, setTimeout(() => { work().catch((e) => console.warn("fnq:", e.code, e.message)); }, ms)); };
+const later = (tab, ms, work) => { calm(tab); timers.set(tab, setTimeout(() => { inLine(tab, work).catch((e) => console.warn("fnq:", e.code, e.message)); }, ms)); };
 
 /** What a tab reports is handled one after another: the next page may speak before the host has the password. */
 const lines = new Map();
@@ -207,6 +209,11 @@ async function forget(tab, id) {
   changed();
 }
 const forgetAll = async () => { for (const tab of Object.keys(await logins())) await forget(Number(tab)); };
+/** The site did not take the password after all. An open window just closes. */
+async function fail(tab) {
+  await note(tab, { failed: true });
+  await wipe(tab);
+}
 /** Also takes the password out of the host's memory. */
 async function wipe(tab) {
   const { offer } = await about(tab);
@@ -224,24 +231,26 @@ async function sent({ username, password, fresh }, { tab, origin, documentId }) 
   await wipe(tab.id);
   const { offer: id } = await hands.request({ op: "vault_hold", site: origin, username: String(username || before), password: String(password), fresh: Boolean(fresh) });
   const own = (await chrome.windows.get(tab.windowId)).type === "popup";
-  await note(tab.id, { offer: { id, site: origin, fresh: Boolean(fresh), document: documentId, at: Date.now(), state: "waiting", opener: own ? tab.openerTabId ?? await lastTab() : null } });
+  await note(tab.id, { failed: false, offer: { id, site: origin, fresh: Boolean(fresh), document: documentId, at: Date.now(), state: "waiting", opener: own ? tab.openerTabId ?? await lastTab() : null } });
   expire(tab.id, id, HOLD);
   if (fresh) later(tab.id, FRESH, () => ready(tab.id, id)); else later(tab.id, JUDGE, () => wipe(tab.id));
 }
-const expire = (tab, id, ms) => { setTimeout(() => forget(tab, id), ms); };
+const expire = (tab, id, ms) => { setTimeout(() => inLine(tab, () => forget(tab, id)), ms); };
 const lastTab = async () => {
   const { id } = await chrome.windows.getLastFocused({ windowTypes: ["normal"] }).catch(() => ({}));
   return id === undefined ? null : (await chrome.tabs.query({ windowId: id, active: true }))[0]?.id ?? null;
 };
 
 /** The fields of a page tell whether a sign-in has worked. In doubt it has not: a wrong password must not replace a good one. */
-async function judge(tab, documentId, { password, code }) {
+async function judge(tab, documentId, { password, hidden, code }) {
   const { offer } = await about(tab);
-  if (offer?.state !== "waiting" || offer.fresh) return;
-  if (password) { if (offer.gone || offer.document !== documentId) await wipe(tab); return; }
+  if (!offer || offer.fresh) return;
+  const same = offer.document === documentId;
+  if (offer.state === "ready") { if (password && same) await fail(tab); return; }
+  if (password) { if (offer.gone || !same) await fail(tab); return; }
   await note(tab, { offer: { ...offer, gone: true } });
   if (code) calm(tab); // the site is not done yet
-  else later(tab, GONE, () => ready(tab, offer.id));
+  else later(tab, hidden && same ? HIDDEN : GONE, () => ready(tab, offer.id));
 }
 
 async function ready(tab, id) {
@@ -267,16 +276,17 @@ async function openOffer(tab) {
     if (/toolbar/i.test(e.message)) await small(pageOf(tab, true), windowId);
     else await note(tab, { offer });
   }
+  changed(); // it may have been open for an earlier one
 }
 const isHere = (tab) => openOffer(tab).catch((e) => console.warn("fnq:", e.message));
 
 async function lookAtOffer(tab) {
-  const { offer } = await about(tab);
-  if (!offer) return { mode: "late" };
+  const { offer, failed } = await about(tab);
+  if (!offer) return { mode: failed ? "gone" : "late" };
   try {
     const asks = await hands.request({ op: "vault_offer", offer: offer.id });
     const { exists, touch } = await hands.request({ op: "vault_status" });
-    return { mode: "offer", ...asks, exists, touch };
+    return { mode: "offer", id: offer.id, ...asks, exists, touch };
   } catch (e) {
     if (e.code !== "not_found") throw e;
     await forget(tab, offer.id);
@@ -284,13 +294,20 @@ async function lookAtOffer(tab) {
   }
 }
 
+/** The offer that the window has shown. By now there may be another one. */
+async function shown(tab, id) {
+  const { offer } = await about(tab);
+  if (!offer || offer.id !== id) throw coded("offer_late");
+  return offer;
+}
+
 /**
  * Saves as new, or into `login`. The work goes on here even if Touch ID has closed the window.
+ * `username` is the name for a new login, or the one that the window showed for `login`.
  * `again` means that the open vault knows more, so there is another question.
  */
-export async function keep(tab, login, username) {
-  const { offer } = await about(tab);
-  if (!offer) throw coded("offer_late");
+export async function keep(tab, id, login, username) {
+  const offer = await shown(tab, id);
   let answer;
   const { unlocked, touch } = await hands.request({ op: "vault_status" });
   if (!unlocked) {
@@ -313,10 +330,12 @@ export async function keep(tab, login, username) {
   }
   return answer;
 }
-export const drop = (tab) => wipe(tab);
-export async function never(tab) {
-  const { offer } = await about(tab);
-  if (!offer) return;
+export async function drop(tab, id) {
+  await shown(tab, id);
+  await wipe(tab);
+}
+export async function never(tab, id) {
+  const offer = await shown(tab, id);
   const site = new URL(offer.site).hostname;
   await inOrder(async () => write({ never: [...new Set([...(await read()).never, site])] }));
   await wipe(tab);
@@ -330,7 +349,9 @@ export async function check() {
 async function gone(tab) {
   const { offer } = await about(tab);
   const opener = offer?.opener != null && await chrome.tabs.get(offer.opener).catch(() => null);
-  if (!opener) await wipe(tab);
+  // A person who gives up after a wrong password closes the window as well.
+  const worked = offer && (offer.gone || offer.left || Date.now() - offer.at < CLOSES);
+  if (!opener || !worked) await wipe(tab);
   else {
     calm(tab);
     await wipe(opener.id);
@@ -368,7 +389,13 @@ export function start(lent) {
   });
   chrome.tabs.onRemoved.addListener((tab) => { inLine(tab, () => gone(tab)).catch((e) => console.warn("fnq:", e.message)); });
   // The browser forgets the mark when the tab moves on.
-  chrome.tabs.onUpdated.addListener((tab, { status }) => { if (status) about(tab).then(({ offer }) => { if (offer?.state === "ready") mark(tab); }); });
+  chrome.tabs.onUpdated.addListener((tab, { status }) => {
+    if (status) inLine(tab, async () => {
+      const { offer } = await about(tab);
+      if (offer?.state === "ready") await mark(tab);
+      else if (offer && status === "loading" && !offer.left) await note(tab, { offer: { ...offer, left: true } });
+    }).catch((e) => console.warn("fnq:", e.message));
+  });
   chrome.tabs.onActivated.addListener(({ tabId }) => isHere(tabId));
   chrome.windows.onFocusChanged.addListener(async (windowId) => {
     if (windowId < 0) return;

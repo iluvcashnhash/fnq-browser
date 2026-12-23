@@ -3,10 +3,10 @@
  * They must stay self-contained: the browser sends only the source of each function.
  */
 
-/** Without `login` it reports what it found; with it, it fills the fields. */
+/** The fields with the star come first, and then what a click in fnq itself also allows. Without `login` it reports what it found; with it, it fills the fields. */
 export function fillLogin(login) {
   const { fnqFields } = globalThis;
-  const found = fnqFields.login({ loose: true });
+  const found = fnqFields.login() ?? fnqFields.login({ loose: true });
   if (login && found) {
     for (const [field, value] of [[found.username, login.username], [found.password, login.password]]) if (field && value) fnqFields.put(field, value);
     (found.password ?? found.username).focus();

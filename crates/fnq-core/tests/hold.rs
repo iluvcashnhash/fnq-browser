@@ -68,7 +68,7 @@ fn an_update_keeps_the_rest() {
     let id = env.call(json!({"op": "vault_save", "title": "Mine", "note": "my note",
         "data": {"kind": "login", "sites": [SITE, "https://c.example"], "username": "Ann", "password": "one", "otp": key}})).unwrap()["id"].as_str().unwrap().to_owned();
     let held = hold(&env, SITE, "ann", "two");
-    assert_eq!(keep(&env, &held, Some(&id), "another name").unwrap(), json!({"done": "updated"}));
+    assert_eq!(keep(&env, &held, Some(&id), " ann ").unwrap(), json!({"done": "updated"}));
     let now = data(&env, &id);
     assert_eq!((&now["title"], &now["note"]), (&json!("Mine"), &json!("my note")));
     assert_eq!(now["data"], json!({"kind": "login", "sites": [SITE, "https://c.example"], "username": "Ann",
@@ -98,10 +98,23 @@ fn a_known_name_is_not_saved_twice() {
     assert_eq!(env.list().unwrap().len(), 1);
     assert_eq!(data(&env, &id)["data"]["password"], "one");
     // The answer is still open, so the owner may now agree to the update.
-    assert_eq!(keep(&env, &held, Some(&id), "").unwrap(), json!({"done": "updated"}));
+    assert_eq!(keep(&env, &held, Some(&id), "ann").unwrap(), json!({"done": "updated"}));
     let held = hold(&env, SITE, "ann", "two");
     assert_eq!(keep(&env, &held, None, "ann").unwrap(), json!({"done": "same"}));
     assert_eq!(data(&env, &id)["data"]["old"], json!(["one"]));
+}
+
+#[test]
+fn an_update_needs_the_name_that_was_on_the_screen() {
+    let (env, _) = Env::ready();
+    let id = add(&env, SITE, "ann", "one");
+    let held = hold(&env, SITE, "bob", "two");
+    for shown in ["bob", ""] {
+        assert_eq!(keep(&env, &held, Some(&id), shown).unwrap(), json!({"exists": {"id": id, "title": "ann title", "username": "ann"}}));
+        assert_eq!(data(&env, &id)["data"]["password"], "one");
+    }
+    let unnamed = add(&env, SITE, "", "one");
+    assert_eq!(keep(&env, &held, Some(&unnamed), "").unwrap(), json!({"done": "updated"}));
 }
 
 #[test]
