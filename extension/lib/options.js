@@ -6,6 +6,7 @@
 import { attempt, el, icon, send, t, toast } from "./ui.js";
 import * as blocked from "./blocked.js";
 import * as helper from "./helper.js";
+import * as login from "./login.js";
 import * as mini from "./mini.js";
 import * as upload from "./upload.js";
 import * as video from "./video.js";
@@ -14,14 +15,15 @@ const $ = (s) => document.querySelector(s);
 const dialog = $("#options");
 const area = chrome.storage.local;
 
-const hiddenSites = (key) => ({ hidden }) => {
-  if (!hidden.length) return [];
-  return [el("p", {}, t(`${key}Hidden`, hidden.length)), el("div", { class: "row sites" }, ...hidden.map((site) =>
+const hiddenSites = (key) => ({ hidden, never = hidden }) => {
+  if (!never.length) return [];
+  return [el("p", {}, t(`${key}Hidden`, never.length)), el("div", { class: "row sites" }, ...never.map((site) =>
     el("button", { type: "button", class: "button", title: t(`${key}ShowAgain`, site), "aria-label": t(`${key}ShowAgain`, site), onclick: attempt(() => send({ action: `${key}_show`, site })) }, icon("undo"), site)))];
 };
 
 /** In the order in which they are offered. `state` tells what is `on`, and `more` what else to show then. */
 const PARTS = [
+  { key: "login", access: login.PAGES, state: () => send({ action: "login" }), more: hiddenSites("login") },
   { key: "helper", access: helper.PAGES, state: () => send({ action: "helper" }), more: hiddenSites("helper") },
   { key: "video", access: helper.PAGES, state: () => send({ action: "video" }), more: videoStep },
   { key: "mini", access: helper.PAGES, state: () => send({ action: "mini" }), more: () => [] },
@@ -85,6 +87,6 @@ async function draw() {
 dialog.append(el("header", {}, el("h2", {}, t("options")), el("button", { class: "square", "aria-label": t("close"), title: t("close"), onclick: () => dialog.close() }, icon("close"))),
   ...PARTS.map(({ key }) => el("section", { data: { part: key } })));
 $("#options-open").addEventListener("click", () => dialog.showModal());
-for (const { onChange } of [helper, video, mini, upload, blocked]) onChange(draw);
+for (const { onChange } of [login, helper, video, mini, upload, blocked]) onChange(draw);
 area.onChanged.addListener((change) => { if (change.answered) draw(); });
 await draw();

@@ -2680,5 +2680,47 @@
   },
   "error_bad_link": {
     "message": "This is not the address of a site."
+  },
+  "loginStar": {
+    "message": "Sign in with fnq"
+  },
+  "loginTitle": {
+    "message": "Sign in and save logins"
+  },
+  "loginAbout": {
+    "message": "A star in login fields fills in what your vault has for the site, and fnq offers to save a login after you sign in. For this it needs access to all sites. What you type stays on your Mac, and a site never learns what is in the vault."
+  },
+  "loginOn": {
+    "message": "Turn it on"
+  },
+  "loginIsOn": {
+    "message": "The star stands in login fields, and fnq asks before it saves anything."
+  },
+  "loginHidden": {
+    "message": "Sites where fnq never offers to save: $1"
+  },
+  "loginShowAgain": {
+    "message": "Offer to save on $1 again"
+  },
+  "loginNone": {
+    "message": "No login for $1 in the vault yet."
+  },
+  "loginNoCode": {
+    "message": "No login for $1 has a key for codes."
+  },
+  "loginAdd": {
+    "message": "Add it in the vault"
+  },
+  "loginNoVault": {
+    "message": "There is no vault yet. It keeps your logins on this Mac."
+  },
+  "loginOpenVault": {
+    "message": "Open the vault"
+  },
+  "loginChoose": {
+    "message": "Sign in to $1"
+  },
+  "loginChooseCode": {
+    "message": "Code for $1"
   }
 }

@@ -1,51 +1,27 @@
 /**
- * Runs inside the top page only, never in frames. Without `login` it reports
- * what it found; with it, it fills the fields and submits nothing.
- * It must stay self-contained: the browser sends only this function's source.
+ * These run inside the top page only, never in frames, after login-fields.js. They submit nothing.
+ * They must stay self-contained: the browser sends only the source of each function.
  */
+
+/** Without `login` it reports what it found; with it, it fills the fields. */
 export function fillLogin(login) {
-  const inputs = [];
-  (function collect(root) {
-    for (const node of root.querySelectorAll("*")) {
-      if (node.localName === "input") inputs.push(node);
-      if (node.shadowRoot) collect(node.shadowRoot);
-    }
-  })(document);
-  // An invisible field is a classic way to steal a login, so those are left alone.
-  const opacity = (node) => {
-    let all = 1;
-    for (let n = node; n; n = n.parentElement ?? n.getRootNode().host) all *= Number(getComputedStyle(n).opacity);
-    return all;
-  };
-  const reachable = (i) => {
-    const r = i.getBoundingClientRect();
-    const page = document.scrollingElement ?? document.documentElement;
-    const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
-    if (x + scrollX < 0 || y + scrollY < 0 || x + scrollX > page.scrollWidth || y + scrollY > page.scrollHeight) return false;
-    // A field scrolled out of view cannot be tested for clipping.
-    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return true;
-    return i.getRootNode().elementsFromPoint(x, y).includes(i);
-  };
-  const usable = (i) => !i.disabled && !i.readOnly && i.offsetWidth > 8 && i.offsetHeight > 8
-    && i.checkVisibility({ visibilityProperty: true }) && opacity(i) > 0.2 && reachable(i);
-  const visible = inputs.filter(usable);
-  const passwords = visible.filter((i) => i.type === "password");
-  const password = passwords.find((i) => i.autocomplete !== "new-password") ?? passwords[0];
-  const texts = visible.filter((i) => ["text", "email", "tel"].includes(i.type));
-  const username = password
-    ? texts.filter((i) => i.form === password.form && visible.indexOf(i) < visible.indexOf(password)).at(-1)
-    : texts.find((i) => i.type === "email" || /user|email|login/i.test(`${i.autocomplete} ${i.name} ${i.id}`));
-  if (login) {
-    // Agents may never read these fields again, see page-tools.js.
-    const hidden = (globalThis.fnqHidden ??= new WeakSet());
-    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
-    for (const [field, value] of [[username, login.username], [password, login.password]]) {
-      if (!field || !value) continue;
-      hidden.add(field);
-      set.call(field, value); // frameworks that wrap `value` still notice this
-      for (const type of ["input", "change"]) field.dispatchEvent(new Event(type, { bubbles: true }));
-    }
-    (password ?? username)?.focus();
+  const { fnqFields } = globalThis;
+  const found = fnqFields.login({ loose: true });
+  if (login && found) {
+    for (const [field, value] of [[found.username, login.username], [found.password, login.password]]) if (field && value) fnqFields.put(field, value);
+    (found.password ?? found.username).focus();
   }
-  return { origin: location.origin, found: Boolean(password ?? username) };
+  return { origin: location.origin, found: Boolean(found) };
+}
+
+/** Writes a one-time code, one digit into each box if there are several. */
+export function fillCode(code) {
+  const { fnqFields } = globalThis;
+  const fields = fnqFields.code();
+  const fits = Boolean(fields) && (fields.length === 1 || !code || fields.length === code.length);
+  if (code && fits) {
+    fields.forEach((field, i) => fnqFields.put(field, fields.length === 1 ? code : code[i]));
+    fields.at(-1).focus();
+  }
+  return { origin: location.origin, found: fits };
 }

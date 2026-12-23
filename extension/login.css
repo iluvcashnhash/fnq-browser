@@ -1,0 +1,13 @@
+body { width: 340px; min-height: 150px; padding: 16px; }
+/* As a window of its own it takes the width that the window has. */
+body.window { width: auto; }
+main { display: grid; gap: 12px; }
+h1 { font-size: 16px; overflow-wrap: anywhere; }
+.list { display: grid; gap: 4px; max-height: 330px; overflow-y: auto; margin: 0 -6px; }
+.login { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; text-align: left; }
+.login:hover, .login:focus-visible { background: var(--hover); outline-offset: -2px; }
+.login img { width: 20px; height: 20px; flex: none; }
+.login span { display: grid; min-width: 0; }
+form { display: grid; gap: 8px; }
+label { display: grid; gap: 4px; color: var(--soft); }
+label input { color: var(--ink); }

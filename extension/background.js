@@ -5,7 +5,8 @@ import * as archive from "./lib/archive.js";
 import * as modes from "./lib/modes.js";
 import * as columns from "./lib/columns.js";
 import * as checks from "./lib/checks.js";
-import { fillLogin } from "./lib/fill.js";
+import { fillCode, fillLogin } from "./lib/fill.js";
+import * as login from "./lib/login.js";
 import * as agents from "./lib/agents.js";
 import * as blocked from "./lib/blocked.js";
 import * as helper from "./lib/helper.js";
@@ -222,20 +223,25 @@ async function recentTab(windowId) {
   if (last) await chrome.tabs.update(last.id, { active: true });
 }
 
-/** Fills a login that the person picked. The host decides whether the site may have it. */
-async function fill(tabId, id) {
+/** Fills a login, or its code, that the person picked. The host decides whether the site may have it. */
+async function fill(tabId, id, { document, code = false } = {}) {
   const coded = (code) => Object.assign(new Error(code), { code });
+  const target = document ? { tabId, documentIds: [document] } : { tabId };
+  const func = code ? fillCode : fillLogin;
   let seen;
   try {
-    [seen] = await chrome.scripting.executeScript({ target: { tabId }, func: fillLogin });
+    await chrome.scripting.executeScript({ target, files: ["login-fields.js"] });
+    [seen] = await chrome.scripting.executeScript({ target, func });
   } catch { throw coded("page_unreadable"); }
   if (!seen.result.found) throw coded("no_form");
-  const login = await call({ op: "vault_fill", id, origin: seen.result.origin });
-  agents.hide(login.password);
+  const { origin } = seen.result;
+  const found = await call({ op: code ? "vault_fill_code" : "vault_fill", id, origin });
+  if (!code) agents.hide(found.password);
   try {
     // Naming the document means a page that navigated away meanwhile gets nothing.
-    await chrome.scripting.executeScript({ target: { tabId, documentIds: [seen.documentId] }, func: fillLogin, args: [login] });
+    await chrome.scripting.executeScript({ target: { tabId, documentIds: [seen.documentId] }, func, args: [code ? found.code : found] });
   } catch { throw coded("page_unreadable"); }
+  if (!code) await login.filled(tabId, id, origin).catch((e) => console.warn("fnq:", e.code, e.message));
 }
 
 let offscreen;
@@ -349,6 +355,12 @@ const actions = {
   upload: () => upload.state(),
   upload_turn: (m) => upload.turn(m.on),
   upload_show: (m) => upload.show(m.site),
+  login: () => login.state(),
+  login_turn: (m) => login.turn(m.on),
+  login_show: (m) => login.allow(m.site),
+  login_look: (m) => login.look(m.tab),
+  login_unlock: (m) => login.unlock(m.tab),
+  login_pick: (m) => login.pick(m.tab, m.id),
   video: () => video.state(),
   video_turn: (m) => video.turn(m.on),
   agents: () => agents.state(),
@@ -377,6 +389,7 @@ chrome.commands.onCommand.addListener(async (command, tab) => {
   if (command === "board") badgeOnError(openBoard(windowId));
   if (command === "chat") badgeOnError(openChat(windowId));
   if (command === "recent-tab") badgeOnError(recentTab(windowId));
+  if (command === "login-fill" && tab) badgeOnError(login.fromKey(tab));
   if (command === "windows") badgeOnError(openSwitcher(windowId));
   if (command === "copy-page" && tab) badge(copyPage(tab.id));
   if (command === "read-aloud" && tab) readAloud(tab);
@@ -427,6 +440,7 @@ helper.start({
   find: async (text, { tab }) => { await chrome.storage.session.set({ find: text }); await chrome.tabs.create({ windowId: tab.windowId, index: tab.index + 1, url: chrome.runtime.getURL("newtab.html") }); },
 });
 
+login.start({ request, fill, small: openSmall });
 upload.start();
 blocked.start();
 video.start();
