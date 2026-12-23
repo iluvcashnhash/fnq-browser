@@ -2138,6 +2138,9 @@
   "font_poster": {
     "message": "Poster"
   },
+  "aiChats": {
+    "message": "AI chats"
+  },
   "openChat": {
     "message": "Chat at the side"
   },

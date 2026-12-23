@@ -31,6 +31,7 @@
 - **Books work with the rest of fnq.** Put a quote on the board next to the book with a link back to its place, make tasks and stickers from the text, keep books in folders, and find them from the new tab.
 - **A daily reading goal** can stand next to the shelf's button. You choose the minutes. It is off until you turn it on with the clock on the shelf, and the numbers stay on your Mac.
 - **A chat at the side.** One button in the side panel opens ChatGPT, Codex or Gemini next to the page. These are the ordinary sites with your own account, and fnq tells them nothing about the page. A shortcut can be set at `chrome://extensions/shortcuts`.
+- **Shortcuts to AI chats.** A row in the corner of the new tab leads to ChatGPT, Claude, Grok, Gemini and Perplexity. They are plain links to the ordinary sites.
 - **Copy page for AI** (`⌃⇧C`) puts a clean Markdown version of the page on the clipboard. Hidden text and form fields are left out.
 - **The local antivirus** checks every finished download on your Mac, inside archives, installers and disk images too. Known malware moves to a quarantine, and you can put it back or erase it. Files and folders can be checked by hand as well.
 - **A sign next to selected text** offers to read it aloud, put it on the board as a quote, or make it a task or a sticker. It is off until you turn it on in fnq's settings on the new tab, because it needs access to all sites. fnq takes the text only when you pick an action. It can be hidden on single sites, and it stays away from text fields.

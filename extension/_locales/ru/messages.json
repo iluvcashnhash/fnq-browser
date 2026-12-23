@@ -2138,6 +2138,9 @@
   "font_poster": {
     "message": "Плакатный"
   },
+  "aiChats": {
+    "message": "Нейросети"
+  },
   "openChat": {
     "message": "Чат сбоку"
   },
