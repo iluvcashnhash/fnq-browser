@@ -158,6 +158,23 @@ test("a locked vault: save, update and already saved", async () => {
   assert.deepEqual(await logins(), [["ann", "one", 0], ["bob", "new", 1]]);
 });
 
+test("a locked vault and no name: after unlocking it asks whose password it is", async () => {
+  await clear();
+  await save("bob", "x1");
+  await b.host(home, "vault_lock");
+  const p = await b.open(`${b.base}/change`);
+  await p.locator("[name=old]").pressSequentially("x1");
+  await signIn("/change", null, "x2", p);
+  const w = await offer();
+  await says(w, "offerSave");
+  await press(w, "save");
+  await says(w, "offerPick");
+  await w.locator("button.login", { hasText: "bob" }).click();
+  await closed();
+  assert.deepEqual(await logins(), [["bob", "x2", 1]]);
+  await p.close();
+});
+
 test("a wrong password is never offered", async () => {
   await clear();
   let p = await signIn("/wrong", "ann", "bad");
