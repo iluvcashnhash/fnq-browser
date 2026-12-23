@@ -14,6 +14,10 @@ trait KeyStore {
     fn set(&self, key: &[u8]) -> Result<(), String>;
 }
 
+/// The name of the key in the Keychain.
+#[cfg(not(feature = "insecure-test-key"))]
+const SERVICE: &str = if cfg!(feature = "trial-data") { "fnq-browser-trial" } else { "fnq-browser" };
+
 pub fn load(dir: &Path, data: &Path) -> Result<Key, Failure> {
     // Two browsers starting together must agree on one new key.
     let lock = File::create(dir.join("key.lock")).map_err(storage)?;
@@ -21,7 +25,7 @@ pub fn load(dir: &Path, data: &Path) -> Result<Key, Failure> {
     #[cfg(feature = "insecure-test-key")]
     let keys = TestFile(dir.join("insecure-test.key"));
     #[cfg(not(feature = "insecure-test-key"))]
-    let keys = Keychain("fnq-browser");
+    let keys = Keychain(SERVICE);
     load_from(&keys, data.exists())
 }
 
