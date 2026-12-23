@@ -1,0 +1,25 @@
+[package]
+name = "fnq-book"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+boko = { version = "0.6.0", default-features = false }
+chardetng = "1.0.0"
+djvu-rs = { version = "=1.0.0-rc.3", default-features = false, features = ["std"] }
+encoding_rs = "0.8.44"
+hayro = "0.10.0"
+html5ever = "0.40.1"
+image = { version = "0.25.10", default-features = false, features = ["bmp", "gif", "jpeg", "png", "webp"] }
+percent-encoding = "2.3.2"
+pulldown-cmark = { version = "0.13.6", default-features = false, features = ["html"] }
+quick-xml = { version = "0.42.0", features = ["escape-html"] }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2"] }
+
+[lints]
+workspace = true

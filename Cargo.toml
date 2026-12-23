@@ -1,0 +1,27 @@
+[workspace]
+resolver = "3"
+members = ["crates/fnq-book", "crates/fnq-clean", "crates/fnq-core", "crates/fnq-host", "crates/fnq-scan", "crates/fnq-voice", "crates/fnq-wire"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+repository = "https://github.com/iluvcashnhash/fnq-browser"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+getrandom = "0.3"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+# The scan engine and the unpackers are unusably slow without optimization.
+[profile.dev.package."*"]
+opt-level = 2

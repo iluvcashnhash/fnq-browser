@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"><title>fnq</title>
+  <link rel="icon" href="icons/book.svg">
+  <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="book.css">
+  <script type="module" src="book.js"></script><script src="mini.js" defer></script>
+</head>
+<body>
+  <header>
+    <button id="back" class="square" data-t-label="toShelf"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#left"/></svg></button>
+    <button id="side-turn" class="square" data-t-label="contents" aria-expanded="false" aria-controls="side"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#strip"/></svg></button>
+    <b id="title" class="ellipsis"></b>
+    <span class="space"></span>
+    <button id="search" class="square" data-t-label="findInBook"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#search"/></svg></button>
+    <button id="speak" class="square" data-t-label="readFromHere"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#speak"/></svg></button>
+    <button id="look" class="square" data-t-label="bookLook" popovertarget="looks"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#text"/></svg></button>
+    <button id="keep" class="square" data-t-label="bookmark" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#bookmark"/></svg></button>
+    <button id="board" class="square" data-t-label="boardBeside"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#board"/></svg></button>
+    <button id="more" class="square" data-t-label="more" aria-haspopup="menu"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#more"/></svg></button>
+  </header>
+  <section id="middle">
+    <nav id="side" hidden>
+      <div id="finder" hidden>
+        <label class="field"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#search"/></svg><input type="search" autocomplete="off" spellcheck="false" data-t-hint="findInBook" data-t-label="findInBook"></label>
+        <p class="muted" role="status"></p>
+        <ul id="found"></ul>
+      </div>
+      <div id="parts"><h2 data-t="contents"></h2><ul id="toc"></ul><h2 data-t="myMarks"></h2><ul id="marks"></ul></div>
+    </nav>
+    <main id="view" tabindex="0"></main>
+  </section>
+  <footer>
+    <span id="chapter" class="ellipsis"></span>
+    <input id="track" type="range" min="0" max="1000" step="1" data-t-label="placeInBook">
+    <span id="where"></span>
+  </footer>
+  <aside id="looks" popover="auto" data-t-label="bookLook"></aside>
+  <div id="way" role="group" data-t-label="readAloud" hidden></div>
+  <div id="pop" role="toolbar" data-t-label="selection" hidden></div>
+  <div id="note" role="dialog" data-t-label="footnote" hidden></div>
+</body>
+</html>

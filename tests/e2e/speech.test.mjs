@@ -1,0 +1,305 @@
+/** Text, choice of model and change of speed, without a browser. */
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Reader } from "../../extension/lib/reader.js";
+import { Router, sentences } from "../../extension/lib/speech.js";
+import { Stretch } from "../../extension/lib/stretch.js";
+
+const texts = (text) => sentences(text).map((s) => s.text);
+const letters = (text) => text.replace(/[^\p{L}\p{N}]/gu, "");
+
+test("sentences are split where a person would pause", () => {
+  assert.deepEqual(texts("Первое предложение здесь. Второе предложение тут! А третье, наверное, вопрос?"),
+    ["Первое предложение здесь.", "Второе предложение тут!", "А третье, наверное, вопрос?"]);
+  assert.deepEqual(texts("Это написал А. С. Пушкин в 1833 г. в Болдине. Цена выросла на 3.5 процента."),
+    ["Это написал А. С. Пушкин в 1833 г. в Болдине.", "Цена выросла на 3.5 процента."]);
+  assert.deepEqual(texts("We met Dr. Smith at the station. He was late again, as usual."),
+    ["We met Dr. Smith at the station.", "He was late again, as usual."]);
+  assert.deepEqual(texts("A long heading of the page\nThe first line goes on\nin the next line here."),
+    ["A long heading of the page", "The first line goes on in the next line here."]);
+});
+
+test("nothing is lost, whatever the text looks like", () => {
+  const odd = ["слово ".repeat(500), "б".repeat(5000), "Да. Нет. Да. Нет.", "раз, два; три — ".repeat(200), "😀".repeat(400) + "конец", "1. 2. 3.", "a\n\n\nb"];
+  for (const text of odd) {
+    const list = texts(text);
+    assert.equal(letters(list.join("")), letters(text));
+    for (const s of list) assert.ok(s.length <= 320 && s.isWellFormed(), `${s.length}`);
+  }
+  assert.deepEqual(texts("*** \n --- \n"), []);
+  assert.deepEqual(texts(""), []);
+  const start = performance.now();
+  const strange = "А. Б. ".repeat(16_000);
+  assert.equal(letters(texts(strange).join("")), letters(strange));
+  assert.ok(performance.now() - start < 2000, "a strange text does not freeze the page");
+});
+
+test("each sentence gets its language", () => {
+  const langs = (text) => sentences(text).map((s) => s.lang);
+  assert.deepEqual(langs("Это предложение на русском языке. This sentence is in English."), ["russian", "english"]);
+  assert.deepEqual(langs("Мы используем Kubernetes и GitHub Actions для этого проекта."), ["russian"]);
+  assert.deepEqual(langs("This is the first English line\n1234567890 1234567890 12345\n"), ["english", "english"]);
+  assert.deepEqual(langs("これは日本語の文章で、もう少し長くしておきます。"), ["auto"]);
+});
+
+test("the good model reads while it keeps up, and the fast one takes over", () => {
+  const router = new Router("auto", 2.4); // the good one makes 1.8 s in a second
+  const long = { remaining: 600, buffered: 0 };
+  assert.equal(router.choose({ need: 1.25, now: 0, ...long }), "good");
+  router.reset();
+  assert.equal(router.choose({ need: 2.5, now: 0, ...long }), "fast");
+  router.reset();
+  assert.equal(router.choose({ need: 2.5, now: 0, remaining: 6, buffered: 0 }), "good", "a short text is worth a short wait");
+  assert.equal(new Router("fast").choose({ need: 1, now: 0, ...long }), "fast");
+  assert.equal(new Router("good").choose({ need: 2.5, now: 0, ...long }), "good");
+});
+
+test("a Mac that slows down moves to the fast model and does not flicker", () => {
+  const router = new Router("auto", 2.4);
+  const at = (now) => router.choose({ need: 1.25, now, remaining: 600, buffered: 3 });
+  assert.equal(at(0), "good");
+  for (let i = 0; i < 4; i++) router.measured("good", 5, 5);
+  assert.equal(at(10_000), "fast");
+  for (let i = 0; i < 4; i++) router.measured("fast", 11, 5); // a little better: the good one would make 1.65
+  assert.equal(at(60_000), "fast", "just enough is not enough to go back");
+  for (let i = 0; i < 4; i++) router.measured("fast", 15, 5);
+  assert.equal(at(20_000), "fast", "not so soon");
+  assert.equal(at(60_000), "good");
+});
+
+function play(samples, speed, piece = 128) {
+  const stretch = new Stretch();
+  stretch.speed = speed;
+  for (let i = 0; i < samples.length; i += 1000) stretch.push(samples.subarray(i, i + 1000));
+  stretch.end();
+  const all = [], out = new Float32Array(piece);
+  for (let n; (n = stretch.read(out)) > 0;) all.push(...out.subarray(0, n));
+  assert.ok(stretch.finished);
+  assert.equal(stretch.position, samples.length);
+  return Float32Array.from(all);
+}
+const tone = (hertz, length) => Float32Array.from({ length }, (_, i) => Math.sin((i * hertz * 2 * Math.PI) / 24_000) * 0.5);
+function pitch(samples) {
+  let ups = 0;
+  for (let i = 1; i < samples.length; i++) if (samples[i - 1] < 0 && samples[i] >= 0) ups++;
+  return (ups * 24_000) / samples.length;
+}
+
+test("speed changes the length and not the pitch", () => {
+  const sound = tone(200, 48_000);
+  for (const speed of [0.75, 1.25, 1.5, 1.75, 2, 2.5]) {
+    const out = play(sound, speed);
+    assert.ok(Math.abs(out.length / (sound.length / speed) - 1) < 0.04, `${speed}: ${out.length}`);
+    const middle = out.subarray(1000, out.length - 1500);
+    assert.ok(Math.abs(pitch(middle) - 200) < 8, `${speed}: ${pitch(middle)} Hz`);
+    const loud = Math.max(...middle);
+    assert.ok(loud > 0.45 && loud < 0.55, `${speed}: ${loud}`);
+  }
+});
+
+test("normal speed leaves the sound as it is", () => {
+  const sound = Float32Array.from({ length: 30_000 }, () => Math.random() - 0.5);
+  const out = play(sound, 1);
+  for (let i = 400; i < 29_000; i++) assert.ok(Math.abs(out[i] - sound[i]) < 1e-6, `${i}`);
+});
+
+test("sound that arrives late goes on without a loss, and clearing starts afresh", () => {
+  const sound = tone(150, 200_000), stretch = new Stretch(), out = new Float32Array(128);
+  let heard = 0;
+  for (let i = 0; i < sound.length; i += 5000) {
+    stretch.push(sound.subarray(i, i + 5000));
+    for (let n; (n = stretch.read(out)) > 0;) { heard += n; if (n < 128) break; }
+    assert.ok(!stretch.finished);
+  }
+  stretch.end();
+  for (let n; (n = stretch.read(out)) > 0;) heard += n;
+  assert.ok(Math.abs(heard - 200_000) < 800, `${heard}`);
+  assert.equal(stretch.position, 200_000);
+  stretch.clear();
+  assert.equal(stretch.position, 0);
+  assert.equal(stretch.read(out), 0);
+});
+
+/** A reader whose voice answers when the test says so. */
+function desk(count) {
+  const orders = [], silenced = [], played = [];
+  const round = { now: 0 };
+  let clock = 0;
+  const reader = new Reader({
+    audio: { push() {}, end() {}, clear(r) { round.now = r; }, speed() {}, play(p) { played.push(p); } }, tell() {}, now: () => clock, measured() {},
+    say: (s) => new Promise((done, fail) => { orders.push({ ...s, done, fail }); }),
+    silence: async (tickets) => { silenced.push(...tickets); },
+  }, { speed: 1, quality: "good", power: 2, russian: "serena", english: "ryan" });
+  const answer = async (length) => {
+    for (const o of orders.splice(0)) { clock += 1000; reader.sound(o.ticket, new Float32Array(length * 24_000)); o.done(); }
+    await new Promise((r) => setImmediate(r));
+  };
+  const text = Array.from({ length: count }, (_, i) => `Это предложение под номером ${i} в тексте.`).join(" ");
+  return { reader, orders, silenced, played, round, answer, text, settings: reader.settings };
+}
+
+test("going back to a sentence whose sound is gone makes it again", async () => {
+  const { reader, orders, answer, text, settings } = desk(40);
+  await reader.start(text, settings);
+  while (orders.length) await answer(10);
+  for (let i = 0; i < 12; i++) { reader.move(1); while (orders.length) await answer(10); }
+  assert.equal(reader.state.index, 12);
+  for (let i = 0; i < 6; i++) reader.move(-1);
+  const made = [];
+  while (orders.length) { made.push(...orders.map((o) => o.text)); await answer(10); }
+  assert.ok(made.some((t) => t.includes("номером 6 ")), made.join());
+});
+
+test("a new text ends exactly the old sentences", async () => {
+  const { reader, orders, silenced, text, settings } = desk(10);
+  await reader.start(text, settings);
+  const old = orders.map((o) => o.ticket);
+  await Promise.all([reader.start(text, settings), reader.start(text, settings)]);
+  assert.deepEqual(silenced, old);
+  assert.equal(orders.length, 2, "only the last of two quick starts speaks");
+});
+
+const PHRASES = (from, count) => Array.from({ length: count }, (_, i) => ({ text: `Это фраза книги под номером ${from + i} из многих.`, lang: "russian", rest: 0.4 }));
+const settle = () => new Promise((r) => setImmediate(r));
+
+test("a long text goes on with the next phrases, and tells which were heard", async () => {
+  const { reader, orders, answer, round, settings } = desk(0);
+  const passed = [];
+  let left = 2, asked = 0;
+  await reader.start(PHRASES(0, 3), settings, { at: 1, passed: (i) => passed.push(i), more: async () => { asked++; return left-- > 0 ? PHRASES(3 * (3 - left - 1), 3) : null; } });
+  await settle();
+  assert.equal(reader.state.index, 1);
+  const made = [];
+  while (orders.length) { made.push(...orders.map((o) => /\d+/.exec(o.text)[0])); await answer(3); }
+  assert.deepEqual(made, ["1", "2", "3", "4", "5", "6", "7", "8"]);
+  assert.equal(asked, 3);
+  assert.equal(reader.state.count, 9);
+  const step = 3.4 * 24_000;
+  reader.heard({ round: round.now, position: step * 2.5, starved: false, over: false });
+  assert.deepEqual([passed, reader.state.index], [[1, 2], 3]);
+  reader.move(3);
+  reader.heard({ round: round.now, position: 1000, starved: false, over: false });
+  assert.deepEqual(passed, [1, 2], "what was jumped over was not heard");
+  reader.heard({ round: round.now, position: 1e9, starved: false, over: true });
+  assert.deepEqual([passed, reader.state.over, reader.state.status], [[1, 2, 6, 7, 8], true, "idle"]);
+});
+
+test("a phrase of a book that comes out wrong is made once more and then left out", async () => {
+  const { reader, orders, silenced, answer, settings } = desk(0);
+  await reader.start(PHRASES(0, 4), settings);
+  const tries = [];
+  for (let i = 0; i < 20 && orders.length; i++) {
+    const [first] = orders.splice(0, 1);
+    const number = Number(/\d+/.exec(first.text)[0]);
+    tries.push(number);
+    // The first one is almost silent, the second never ends, the third fails.
+    if (number === 0) { reader.sound(first.ticket, new Float32Array(2000)); first.done(); }
+    if (number === 1) reader.sound(first.ticket, new Float32Array(60 * 24_000));
+    if (number === 2) first.fail(Object.assign(new Error("no"), { code: "voice_failed" }));
+    if (number === 3) { reader.sound(first.ticket, new Float32Array(3 * 24_000)); first.done(); }
+    await settle();
+  }
+  assert.deepEqual([0, 1, 2, 3].map((n) => tries.filter((t) => t === n).length), [2, 2, 2, 1], tries.join());
+  assert.equal(silenced.length, 2);
+  assert.equal(reader.error, null);
+  await reader.start(PHRASES(0, 40), settings);
+  for (let i = 0; i < 40 && orders.length; i++) { orders.splice(0, 1)[0].fail(Object.assign(new Error("no"), { code: "voice_failed" })); await settle(); }
+  assert.equal(reader.error, "voice_failed", "a voice that never works is no fault of the phrases");
+});
+
+/**
+ * The reader with a voice that is as quick as measured on an M3: one sentence alone grows by `alone` seconds in a
+ * second, each of two by `both`. Time is simulated. Every sample of a sentence is 1, and every pause is 0.
+ */
+async function listen(text, { speed = 1, power = 2.2, quality = "good", alone = 1.15, both = 0.88, load = 5, until = 200, slow = () => 1, pace = 12 } = {}) {
+  let now = 0, round = 0, playing = false, fed = [], heard = 0, ended = false;
+  const making = [], holes = [], pieces = [];
+  const reader = new Reader({
+    audio: { push(s) { fed.push({ length: s.length, loud: s[0] !== 0 }); pieces.push(fed.at(-1)); }, end() { ended = true; }, clear(r) { round = r; fed = []; heard = 0; playing = false; ended = false; }, speed() {}, play(p) { playing = p; } },
+    tell() {}, now: () => now * 1000, measured() {}, silence: async () => {},
+    say: (s) => new Promise((done) => { making.push({ ...s, done, left: s.text.length / pace, made: 0, piece: 0.08 }); }),
+  }, { speed, quality, power, russian: "serena", english: "ryan" });
+  const total = () => fed.reduce((n, p) => n + p.length, 0);
+  await reader.start(text, reader.settings);
+  let quiet = null, began = null, sentence = false;
+  for (; now < until && reader.status !== "idle"; now += 0.02) {
+    if (now > load) for (const m of making.slice(0, 2)) {
+      m.made += 0.02 * slow(now) * (typeof alone === "function" ? alone(now) * (making.length > 1 ? both / 1.15 : 1) : making.length > 1 ? both : alone);
+      const whole = m.made >= m.left;
+      if (!whole && m.made < m.piece) continue;
+      const length = whole ? m.left : m.piece;
+      reader.sound(m.ticket, new Float32Array(Math.round(length * 24_000)).fill(1));
+      m.left -= length; m.made -= length; m.piece = Math.min(0.64, m.piece * 2);
+      if (whole) { making.splice(making.indexOf(m), 1); m.done(); await new Promise((r) => setImmediate(r)); }
+    }
+    if (playing) {
+      if (quiet !== null) { holes.push({ at: quiet, length: now - quiet, inside: sentence }); quiet = null; }
+      began ??= now;
+      heard = Math.min(total(), heard + 480 * speed);
+      const out = heard >= total();
+      if (out && !ended) { sentence = fed.at(-1).loud; playing = false; quiet = now; }
+      reader.heard({ round, position: heard, starved: out && !ended, over: out && ended });
+    }
+  }
+  return { began, holes, pieces, status: reader.status };
+}
+const ARTICLE = `Как устроен сон
+Сон занимает примерно треть жизни человека, однако учёные до сих пор спорят о том, зачем он нужен. Во время сна мозг не выключается: он перебирает дневные впечатления, укрепляет одни связи и ослабляет другие.
+Почему это важно?
+Недостаток сна влияет на память, внимание и настроение. Например, после суток без сна человек реагирует на события так же медленно, как после бокала вина, и сам этого не замечает.
+Врачи отвечают: наверстать упущенное за два дня почти невозможно, потому что организм живёт по часам, а не по календарю. Лучше спать на полчаса дольше каждый день, чем проспать до обеда в воскресенье.`;
+
+test("no sentence breaks off in the middle, at any speed that the voice can keep", async () => {
+  for (const speed of [0.75, 1, 1.25, 1.5]) {
+    const { holes, began, status } = await listen(ARTICLE, { speed });
+    assert.equal(status, "idle", `${speed}: it comes to the end`);
+    assert.deepEqual(holes.filter((h) => h.inside), [], `${speed}`);
+    assert.ok(began < 12, `${speed}: it begins after ${began.toFixed(1)} s, of which the voice needs 5 to wake up`);
+  }
+  const { holes, began } = await listen(ARTICLE);
+  assert.deepEqual(holes, [], "at normal speed it never waits");
+  assert.ok(began < 7.5, `it begins after ${began}`);
+});
+
+test("a voice that is too slow rests between sentences and not inside them", async () => {
+  const slow = await listen(ARTICLE, { alone: 0.6, both: 0.45, power: 1.3 });
+  assert.equal(slow.status, "idle");
+  assert.ok(slow.holes.length > 0);
+  assert.deepEqual(slow.holes.filter((h) => h.inside), []);
+});
+
+test("a Mac that suddenly gets busy causes one stumble at most", async () => {
+  const { holes, status } = await listen(ARTICLE.repeat(2), { alone: (t) => (t > 15 && t < 40 ? 0.5 : 1.15), until: 400 });
+  assert.equal(status, "idle");
+  assert.ok(holes.filter((h) => h.inside).length <= 1, JSON.stringify(holes));
+});
+
+test("a voice that slows down a little does not break off, whenever that happens", async () => {
+  for (const from of [5, 7, 9, 14]) for (const pace of [11, 12, 13, 14]) for (const load of [1, 5]) {
+    const { holes } = await listen(ARTICLE, { speed: 1.5, power: 3.03, alone: 1.477, both: 1.136, load, pace, slow: (t) => (t > from ? 0.85 : 1) });
+    assert.deepEqual(holes.filter((h) => h.inside), [], `from ${from} s, ${pace} letters a second, ${load} s to load`);
+  }
+});
+
+test("there is a breath between sentences, and a longer one between paragraphs", async () => {
+  const { pieces } = await listen("Первое предложение этого текста. Второе предложение этого текста.\nТретье предложение стоит отдельно.");
+  const rests = pieces.filter((p) => !p.loud).map((p) => p.length / 24_000);
+  assert.equal(rests.length, 2);
+  assert.ok(rests[0] >= 0.3 && rests[0] <= 0.5, `${rests[0]}`);
+  assert.ok(rests[1] >= 0.6 && rests[1] <= 0.9, `${rests[1]}`);
+  const long = sentences(`${"слово и ещё одно слово, ".repeat(20)}конец.`);
+  assert.ok(long.length > 1 && long[0].rest <= 0.15, "a sentence that had to be cut goes on almost at once");
+});
+
+test("after a stumble it waits for enough sound", async () => {
+  const { reader, orders, played, round, text, settings } = desk(40);
+  await reader.start(text, settings);
+  const give = (length) => reader.sound(orders[0].ticket, new Float32Array(length * 24_000));
+  give(1.5);
+  assert.equal(played.length, 1, "a quick voice starts soon");
+  reader.heard({ round: round.now, position: 36_000, starved: true, over: false });
+  give(0.3);
+  assert.equal(played.length, 1, "a little is not enough now");
+  give(1.5);
+  assert.equal(played.length, 2);
+});

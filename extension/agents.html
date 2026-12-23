@@ -1,0 +1,23 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"><title>fnq</title>
+  <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="agents.css">
+  <script type="module" src="agents.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <svg class="icon" aria-hidden="true"><use href="icons/ui.svg#robot"/></svg>
+      <h1 data-t="agents"></h1>
+      <label class="switch"><span id="state"></span><input id="on" type="checkbox" role="switch" data-t-label="agentsOn"></label>
+    </header>
+    <p data-t="agentsAbout"></p>
+    <ul class="muted"><li data-t="agentSecretsNote"></li><li data-t="agentsCloud"></li></ul>
+    <p id="pages" class="notice" hidden><span data-t="agentsPages"></span> <button id="allow" class="button" data-t="agentsAllow"></button></p>
+    <section id="apps" class="block"></section>
+    <section id="grants" class="block" hidden></section>
+    <section id="log" class="block"></section>
+  </main>
+</body>
+</html>

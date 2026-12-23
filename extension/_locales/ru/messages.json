@@ -1,0 +1,2681 @@
+{
+  "description": {
+    "message": "Постоянные папки, личная доска и копирование страниц."
+  },
+  "nextFolder": {
+    "message": "Следующая папка"
+  },
+  "previousFolder": {
+    "message": "Предыдущая папка"
+  },
+  "openBoard": {
+    "message": "Открыть доску"
+  },
+  "copyPage": {
+    "message": "Скопировать страницу для ИИ"
+  },
+  "saveQuote": {
+    "message": "Сохранить цитату на доску"
+  },
+  "noFolder": {
+    "message": "Без папки"
+  },
+  "newFolder": {
+    "message": "Новая папка"
+  },
+  "folderName": {
+    "message": "Название папки"
+  },
+  "create": {
+    "message": "Создать"
+  },
+  "save": {
+    "message": "Сохранить"
+  },
+  "cancel": {
+    "message": "Отмена"
+  },
+  "close": {
+    "message": "Закрыть"
+  },
+  "editFolder": {
+    "message": "Настройки папки"
+  },
+  "deleteFolder": {
+    "message": "Удалить папку"
+  },
+  "deleteFolderNote": {
+    "message": "Список содержимого удалится. Карточки перейдут на общую доску, открытые вкладки останутся."
+  },
+  "moveLeft": {
+    "message": "Сдвинуть влево"
+  },
+  "moveRight": {
+    "message": "Сдвинуть вправо"
+  },
+  "addPage": {
+    "message": "Страница"
+  },
+  "addSearch": {
+    "message": "Запрос"
+  },
+  "addApp": {
+    "message": "Приложение"
+  },
+  "addFile": {
+    "message": "Файл"
+  },
+  "addTo": {
+    "message": "Добавить в папку"
+  },
+  "emptyFolder": {
+    "message": "Здесь пока пусто. Добавь вкладки, окно, приложение или файл."
+  },
+  "noFolders": {
+    "message": "Создай папку, и её сайты с приложениями останутся вместе."
+  },
+  "remove": {
+    "message": "Убрать «$1»"
+  },
+  "copied": {
+    "message": "Скопировано, символов: $1. Вставь в любой ИИ."
+  },
+  "openPageFirst": {
+    "message": "Сначала открой какой-нибудь сайт."
+  },
+  "accessDenied": {
+    "message": "Без доступа к этому сайту fnq не может прочитать страницу."
+  },
+  "searchOrAddress": {
+    "message": "Запрос, адрес, вкладка, папка или заметка"
+  },
+  "board": {
+    "message": "Доска"
+  },
+  "sharedBoard": {
+    "message": "Общая доска"
+  },
+  "findCards": {
+    "message": "Поиск по всем карточкам"
+  },
+  "nothingFound": {
+    "message": "Ничего не нашлось"
+  },
+  "newCard": {
+    "message": "Новая карточка"
+  },
+  "branch": {
+    "message": "Добавить ветку"
+  },
+  "untitled": {
+    "message": "Без названия"
+  },
+  "cardTitle": {
+    "message": "Заголовок"
+  },
+  "cardBody": {
+    "message": "Пиши что угодно"
+  },
+  "moveToTrash": {
+    "message": "В корзину"
+  },
+  "trashed": {
+    "message": "Карточка в корзине"
+  },
+  "undo": {
+    "message": "Вернуть"
+  },
+  "trash": {
+    "message": "Корзина"
+  },
+  "trashEmpty": {
+    "message": "Корзина пуста"
+  },
+  "restore": {
+    "message": "Восстановить"
+  },
+  "export": {
+    "message": "Выгрузить в файлы"
+  },
+  "exported": {
+    "message": "Сохранено файлов: $1"
+  },
+  "exportNote": {
+    "message": "Выгруженные файлы не зашифрованы."
+  },
+  "saved": {
+    "message": "Сохранено"
+  },
+  "saving": {
+    "message": "Сохраняю…"
+  },
+  "notSaved": {
+    "message": "Не сохранено"
+  },
+  "boardEmpty": {
+    "message": "Дважды щёлкни, чтобы написать карточку, выбери инструмент внизу или перетащи сюда любые файлы."
+  },
+  "resetView": {
+    "message": "Показать все карточки"
+  },
+  "error_host_missing": {
+    "message": "Локальная часть fnq не установлена. Запусти «fnq-host install» и перезапусти браузер."
+  },
+  "error_host_stopped": {
+    "message": "Локальная часть fnq остановилась. Попробуй ещё раз."
+  },
+  "error_keychain": {
+    "message": "macOS не дала доступ к ключу fnq. Попробуй ещё раз и разреши."
+  },
+  "error_key_missing": {
+    "message": "В связке ключей нет ключа от данных fnq. Сами данные не тронуты."
+  },
+  "error_decrypt": {
+    "message": "Данные fnq не подходят к ключу. Ничего не изменено."
+  },
+  "error_conflict": {
+    "message": "Карточку изменили в другой вкладке. Скопируй свой текст и открой её заново."
+  },
+  "error_not_found": {
+    "message": "Этого больше нет."
+  },
+  "error_invalid": {
+    "message": "Такое сохранить нельзя."
+  },
+  "error_too_large": {
+    "message": "Слишком много текста."
+  },
+  "error_page_unreadable": {
+    "message": "Браузер не даёт fnq прочитать эту страницу."
+  },
+  "error_page_empty": {
+    "message": "На этой странице нет текста."
+  },
+  "error_copy_failed": {
+    "message": "Не удалось скопировать. Попробуй ещё раз."
+  },
+  "error_unknown": {
+    "message": "Что-то пошло не так: $1"
+  },
+  "openPanel": {
+    "message": "Открыть панель папок"
+  },
+  "firstFolder": {
+    "message": "Создать первую папку"
+  },
+  "passwords": {
+    "message": "Пароли"
+  },
+  "back": {
+    "message": "Назад"
+  },
+  "lock": {
+    "message": "Закрыть на замок"
+  },
+  "unlock": {
+    "message": "Открыть"
+  },
+  "vaultSettings": {
+    "message": "Настройки хранилища"
+  },
+  "vaultWelcome": {
+    "message": "Место для твоих паролей"
+  },
+  "vaultWelcomeText": {
+    "message": "Они зашифрованы на этом Mac и открываются по Touch ID. Никуда не отправляются."
+  },
+  "vaultCreate": {
+    "message": "Создать хранилище"
+  },
+  "codeTitle": {
+    "message": "Твой код восстановления"
+  },
+  "codeText": {
+    "message": "Запиши его на бумаге или храни отдельно от этого Mac. Если Touch ID или сам Mac пропадут, открыть хранилище сможет только он. Восстановить код не сможет никто."
+  },
+  "codeWritten": {
+    "message": "Записал"
+  },
+  "codeRepeat": {
+    "message": "Введи код"
+  },
+  "codeRepeatText": {
+    "message": "Так мы проверим, что он записан без ошибок."
+  },
+  "codeShowAgain": {
+    "message": "Показать код ещё раз"
+  },
+  "codeEnter": {
+    "message": "Введи код восстановления"
+  },
+  "codeChanged": {
+    "message": "Новый код действует. Старый больше не откроет хранилище."
+  },
+  "done": {
+    "message": "Готово"
+  },
+  "noTouch": {
+    "message": "Touch ID недоступен, поэтому хранилище открывается кодом."
+  },
+  "vaultLocked": {
+    "message": "Хранилище закрыто"
+  },
+  "unlockTouch": {
+    "message": "Открыть по Touch ID"
+  },
+  "useCode": {
+    "message": "Ввести код восстановления"
+  },
+  "findPasswords": {
+    "message": "Поиск в хранилище"
+  },
+  "forSite": {
+    "message": "Для $1"
+  },
+  "fill": {
+    "message": "Заполнить"
+  },
+  "filled": {
+    "message": "Заполнено. Проверь и входи."
+  },
+  "addForSite": {
+    "message": "Добавить вход для этого сайта"
+  },
+  "vaultEmpty": {
+    "message": "Здесь пока пусто. Добавь вход или перенеси пароли через настройки."
+  },
+  "eraseForever": {
+    "message": "Стереть «$1» навсегда"
+  },
+  "eraseSure": {
+    "message": "Отменить будет нельзя. Нажми ещё раз, чтобы стереть."
+  },
+  "itemTrashed": {
+    "message": "Перемещено в корзину"
+  },
+  "copyPassword": {
+    "message": "Скопировать пароль"
+  },
+  "copyNumber": {
+    "message": "Скопировать номер карты"
+  },
+  "secretCopied": {
+    "message": "Скопировано. Буфер очистится через 45 секунд."
+  },
+  "kindLogin": {
+    "message": "Вход"
+  },
+  "kindCard": {
+    "message": "Карта"
+  },
+  "kindAddress": {
+    "message": "Адрес"
+  },
+  "showHide": {
+    "message": "Показать или скрыть"
+  },
+  "generate": {
+    "message": "Придумать надёжный пароль"
+  },
+  "oldPasswords": {
+    "message": "Прежние пароли"
+  },
+  "noCvc": {
+    "message": "Код с обратной стороны карты fnq не хранит."
+  },
+  "field_title": {
+    "message": "Название"
+  },
+  "field_note": {
+    "message": "Заметка"
+  },
+  "field_username": {
+    "message": "Логин или почта"
+  },
+  "field_password": {
+    "message": "Пароль"
+  },
+  "field_sites": {
+    "message": "Сайты, по одному в строке"
+  },
+  "field_holder": {
+    "message": "Имя на карте"
+  },
+  "field_number": {
+    "message": "Номер карты"
+  },
+  "field_month": {
+    "message": "Месяц"
+  },
+  "field_year": {
+    "message": "Год"
+  },
+  "field_name": {
+    "message": "Имя и фамилия"
+  },
+  "field_street": {
+    "message": "Улица, дом, квартира"
+  },
+  "field_city": {
+    "message": "Город"
+  },
+  "field_region": {
+    "message": "Область или регион"
+  },
+  "field_postcode": {
+    "message": "Индекс"
+  },
+  "field_country": {
+    "message": "Страна"
+  },
+  "field_phone": {
+    "message": "Телефон"
+  },
+  "field_email": {
+    "message": "Почта"
+  },
+  "importPasswords": {
+    "message": "Перенести пароли из файла"
+  },
+  "importHow": {
+    "message": "В старом браузере открой настройки менеджера паролей и выгрузи пароли в файл CSV."
+  },
+  "importDone": {
+    "message": "Перенос завершён"
+  },
+  "importResult": {
+    "message": "Добавлено: $1. Уже были: $2. Не перенесено: $3."
+  },
+  "deleteFileWhy": {
+    "message": "В файле пароли лежат открытым текстом, поэтому его лучше удалить."
+  },
+  "keepFile": {
+    "message": "Оставить"
+  },
+  "deleteFile": {
+    "message": "Удалить файл"
+  },
+  "fileDeleted": {
+    "message": "Файл удалён."
+  },
+  "newCode": {
+    "message": "Создать новый код восстановления"
+  },
+  "enableTouch": {
+    "message": "Включить Touch ID"
+  },
+  "renewTouch": {
+    "message": "Настроить Touch ID заново"
+  },
+  "error_vault_locked": {
+    "message": "Хранилище закрыто. Сначала открой его."
+  },
+  "error_vault_exists": {
+    "message": "На этом Mac уже есть хранилище."
+  },
+  "error_bad_code": {
+    "message": "В коде опечатка."
+  },
+  "error_wrong_code": {
+    "message": "Этот код не подходит."
+  },
+  "error_last_recovery": {
+    "message": "У хранилища должен оставаться код восстановления."
+  },
+  "error_wrong_site": {
+    "message": "Этот вход от другого сайта, поэтому не заполнен."
+  },
+  "error_no_form": {
+    "message": "На этой странице нет формы входа."
+  },
+  "whereTo": {
+    "message": "Куда отправимся?"
+  },
+  "search": {
+    "message": "Поиск"
+  },
+  "toBoard": {
+    "message": "На доску"
+  },
+  "writeNote": {
+    "message": "Мысль, которую стоит сохранить на доску"
+  },
+  "noteSaved": {
+    "message": "Записано на доску"
+  },
+  "go": {
+    "message": "Вперёд"
+  },
+  "importLeft": {
+    "message": "Не перенеслись записи без адреса сайта, например от приложений Android, и записи с очень длинной заметкой. Посмотри файл, прежде чем его удалять."
+  },
+  "lostDraft": {
+    "message": "Хранилище закрылось. Несохранённое стёрто."
+  },
+  "codeExpired": {
+    "message": "Хранилище закрылось, и новый код отменён. Прежний код по-прежнему действует."
+  },
+  "antivirus": {
+    "message": "Антивирус"
+  },
+  "avAbout": {
+    "message": "fnq проверяет каждую загрузку прямо на этом Mac, в том числе внутри архивов, установщиков и образов дисков. Никуда ничего не отправляется."
+  },
+  "avRules": {
+    "message": "Правила Apple против вредоносных программ. Последнее обновление через macOS: $1"
+  },
+  "avLimits": {
+    "message": "Это дополнение к защите macOS. Антивирус узнаёт известные угрозы и ловит не всё, поэтому открывай только то, чему доверяешь."
+  },
+  "avCheckFile": {
+    "message": "Проверить файл"
+  },
+  "avCheckFolder": {
+    "message": "Проверить папку"
+  },
+  "avWorking": {
+    "message": "Выбери, что проверить. Большая папка может занять несколько минут."
+  },
+  "avRecent": {
+    "message": "Последние проверки"
+  },
+  "avQuarantine": {
+    "message": "Карантин"
+  },
+  "avChecking": {
+    "message": "Проверяю…"
+  },
+  "avClean": {
+    "message": "Известных угроз не найдено"
+  },
+  "avMatch": {
+    "message": "Вредоносный: $1"
+  },
+  "avSuspicious": {
+    "message": "Подозрительный: $1"
+  },
+  "avDisguised": {
+    "message": "Программа притворяется документом. Не открывай её."
+  },
+  "avUnchecked": {
+    "message": "Не проверен: $1"
+  },
+  "avInside": {
+    "message": "Где: $1"
+  },
+  "avMoved": {
+    "message": "Перемещён в карантин"
+  },
+  "avNotMoved": {
+    "message": "Он остался на месте. Не открывай его."
+  },
+  "avMove": {
+    "message": "В карантин"
+  },
+  "avErase": {
+    "message": "Стереть"
+  },
+  "avRestoreSure": {
+    "message": "Файл похож на вредоносный. Нажми ещё раз, только если уверен, что это ошибка."
+  },
+  "avRestored": {
+    "message": "Возвращён: $1"
+  },
+  "reason_too_big": {
+    "message": "слишком большой"
+  },
+  "reason_too_deep": {
+    "message": "слишком много вложенных архивов"
+  },
+  "reason_too_many": {
+    "message": "слишком много содержимого"
+  },
+  "reason_encrypted": {
+    "message": "закрыт паролем"
+  },
+  "reason_broken": {
+    "message": "повреждён или не открывается"
+  },
+  "reason_unsupported": {
+    "message": "такой вид архива fnq не открывает"
+  },
+  "reason_image_inside": {
+    "message": "внутри образ диска, распакуй и проверь его отдельно"
+  },
+  "reason_timeout": {
+    "message": "проверка заняла слишком много времени"
+  },
+  "reason_crashed": {
+    "message": "проверка сорвалась"
+  },
+  "reason_changed": {
+    "message": "файл менялся во время проверки"
+  },
+  "reason_unreadable": {
+    "message": "fnq не смог его прочитать"
+  },
+  "reason_no_rules": {
+    "message": "на этом Mac не нашлись правила Apple"
+  },
+  "reason_host": {
+    "message": "локальная часть fnq не ответила"
+  },
+  "error_other_disk": {
+    "message": "Папку с другого диска нельзя переместить в карантин. Удали её вручную."
+  },
+  "error_file_changed": {
+    "message": "Файл изменился после проверки. Проверь его ещё раз."
+  },
+  "history": {
+    "message": "История"
+  },
+  "foundHere": {
+    "message": "Найдено на этом Mac"
+  },
+  "openTab": {
+    "message": "Открытая вкладка"
+  },
+  "kindFolder": {
+    "message": "Папка"
+  },
+  "inFolder": {
+    "message": "В папке"
+  },
+  "visited": {
+    "message": "Из истории"
+  },
+  "tidyTabs": {
+    "message": "Закрыть вкладки-дубликаты"
+  },
+  "tidyNothing": {
+    "message": "В этом окне нет одинаковых вкладок."
+  },
+  "tidyDone": {
+    "message": "Закрыто дубликатов: $1"
+  },
+  "archive": {
+    "message": "Архив вкладок"
+  },
+  "archiveAbout": {
+    "message": "Вкладки, которые ты давно не открывал, закрываются сами и ждут здесь. Список хранится на этом Mac и зашифрован."
+  },
+  "archiveAfter": {
+    "message": "Убирать через"
+  },
+  "archive_0": {
+    "message": "Никогда"
+  },
+  "archive_1": {
+    "message": "1 день"
+  },
+  "archive_3": {
+    "message": "3 дня"
+  },
+  "archive_7": {
+    "message": "7 дней"
+  },
+  "archive_30": {
+    "message": "30 дней"
+  },
+  "archiveOn": {
+    "message": "Закреплённые вкладки, вкладки со звуком и открытая сейчас всегда остаются."
+  },
+  "archiveFind": {
+    "message": "Поиск по архиву"
+  },
+  "archiveEmpty": {
+    "message": "Здесь пока пусто."
+  },
+  "inArchive": {
+    "message": "Из архива"
+  },
+  "peek": {
+    "message": "Заглянуть в ссылку"
+  },
+  "recentTab": {
+    "message": "К прошлой вкладке"
+  },
+  "folderActions": {
+    "message": "Действия с папкой «$1»"
+  },
+  "openFolder": {
+    "message": "Открыть папку"
+  },
+  "folderBoard": {
+    "message": "Открыть её доску"
+  },
+  "keepTabs": {
+    "message": "Сохранить открытые вкладки в папку"
+  },
+  "tabsKept": {
+    "message": "Добавлено в папку: $1"
+  },
+  "folderNotOpen": {
+    "message": "В этом окне у папки нет открытых страниц."
+  },
+  "sleepFolder": {
+    "message": "Усыпить её вкладки"
+  },
+  "folderSleeps": {
+    "message": "Усыплено вкладок: $1. Они загрузятся, когда их откроешь."
+  },
+  "nothingToSleep": {
+    "message": "В этой папке нечего усыплять."
+  },
+  "deleteNamed": {
+    "message": "Удалить «$1»?"
+  },
+  "color": {
+    "message": "Цвет"
+  },
+  "color_none": {
+    "message": "Без цвета"
+  },
+  "color_pink": {
+    "message": "Розовый"
+  },
+  "color_purple": {
+    "message": "Фиолетовый"
+  },
+  "color_blue": {
+    "message": "Синий"
+  },
+  "color_cyan": {
+    "message": "Голубой"
+  },
+  "color_green": {
+    "message": "Зелёный"
+  },
+  "color_yellow": {
+    "message": "Жёлтый"
+  },
+  "color_orange": {
+    "message": "Оранжевый"
+  },
+  "color_red": {
+    "message": "Красный"
+  },
+  "color_grey": {
+    "message": "Серый"
+  },
+  "openItem": {
+    "message": "Открыть"
+  },
+  "rename": {
+    "message": "Переименовать"
+  },
+  "itemName": {
+    "message": "Название"
+  },
+  "moveUp": {
+    "message": "Сдвинуть вверх"
+  },
+  "moveDown": {
+    "message": "Сдвинуть вниз"
+  },
+  "removeItem": {
+    "message": "Убрать из папки"
+  },
+  "action": {
+    "message": "Действие"
+  },
+  "noteSavedOn": {
+    "message": "Записано на доску «$1»"
+  },
+  "newBoard": {
+    "message": "Новая доска"
+  },
+  "boardName": {
+    "message": "Название доски"
+  },
+  "editBoard": {
+    "message": "Настройки доски"
+  },
+  "deleteBoard": {
+    "message": "Удалить доску"
+  },
+  "deleteBoardNote": {
+    "message": "Карточки попадут в корзину. Оттуда их можно вернуть на общую доску."
+  },
+  "undoStep": {
+    "message": "Отменить"
+  },
+  "redoStep": {
+    "message": "Повторить"
+  },
+  "actualSize": {
+    "message": "Обычный размер"
+  },
+  "keys": {
+    "message": "Клавиши и мышь"
+  },
+  "keyBoards": {
+    "message": "Предыдущая и следующая доска"
+  },
+  "keyDrag": {
+    "message": "протянуть"
+  },
+  "keyFrame": {
+    "message": "Выделить несколько карточек"
+  },
+  "keyPaste": {
+    "message": "Копировать, вырезать и вставить, в том числе между досками"
+  },
+  "keyUndo": {
+    "message": "Отменить и повторить"
+  },
+  "keyZoom": {
+    "message": "Масштаб"
+  },
+  "keyMarks": {
+    "message": "Жирный и курсив во время письма"
+  },
+  "markdownHint": {
+    "message": "Фото, видео и файлы можно перетащить или вставить прямо сюда. Выдели текст, чтобы оформить его."
+  },
+  "emptyTrash": {
+    "message": "Очистить корзину"
+  },
+  "emptyTrashNote": {
+    "message": "Навсегда сотрётся карточек: $1. Отменить это нельзя."
+  },
+  "selectAll": {
+    "message": "Выделить все карточки"
+  },
+  "branchHow": {
+    "message": "Щёлкни, чтобы добавить ветку, или протяни к другой карточке, чтобы связать их"
+  },
+  "trashedMany": {
+    "message": "Карточек в корзине: $1"
+  },
+  "movedTo": {
+    "message": "Перемещено на доску «$1»"
+  },
+  "edit": {
+    "message": "Изменить"
+  },
+  "duplicate": {
+    "message": "Сделать копию"
+  },
+  "selectBranch": {
+    "message": "Выделить вместе с ветками"
+  },
+  "detach": {
+    "message": "Отсоединить от карточки"
+  },
+  "moveToBoard": {
+    "message": "Перенести на другую доску"
+  },
+  "riskyPasswords": {
+    "message": "Пароли, которые стоит сменить: $1"
+  },
+  "risk_weak": {
+    "message": "Слабый"
+  },
+  "risk_reused": {
+    "message": "Повторяется"
+  },
+  "copyCode": {
+    "message": "Скопировать одноразовый код"
+  },
+  "codeCopied": {
+    "message": "Одноразовый код скопирован. Он действует ещё $1 с."
+  },
+  "field_otp": {
+    "message": "Ключ одноразовых кодов"
+  },
+  "otpHelp": {
+    "message": "Сайт показывает его рядом с QR-кодом, когда включаешь вход в два шага."
+  },
+  "error_bad_setup": {
+    "message": "Это не ключ для одноразовых кодов. Скопируй с сайта ключ или адрес, который начинается с otpauth."
+  },
+  "tools": {
+    "message": "Инструменты"
+  },
+  "lookOfDrawing": {
+    "message": "Цвет и линия"
+  },
+  "tool_select": {
+    "message": "Выбор"
+  },
+  "tool_hand": {
+    "message": "Двигать доску"
+  },
+  "tool_pen": {
+    "message": "Ручка"
+  },
+  "tool_marker": {
+    "message": "Маркер"
+  },
+  "tool_eraser": {
+    "message": "Ластик"
+  },
+  "tool_line": {
+    "message": "Линия"
+  },
+  "tool_arrow": {
+    "message": "Стрелка"
+  },
+  "tool_shape": {
+    "message": "Фигура"
+  },
+  "tool_poly": {
+    "message": "Многоугольник по точкам"
+  },
+  "tool_text": {
+    "message": "Текст"
+  },
+  "shape_rect": {
+    "message": "Прямоугольник"
+  },
+  "shape_ellipse": {
+    "message": "Эллипс"
+  },
+  "shape_triangle": {
+    "message": "Треугольник"
+  },
+  "shape_diamond": {
+    "message": "Ромб"
+  },
+  "shape_hexagon": {
+    "message": "Шестиугольник"
+  },
+  "shape_star": {
+    "message": "Звезда"
+  },
+  "width_2": {
+    "message": "Тонкая линия"
+  },
+  "width_4": {
+    "message": "Средняя линия"
+  },
+  "width_8": {
+    "message": "Толстая линия"
+  },
+  "fill_none": {
+    "message": "Без заливки"
+  },
+  "fill_tint": {
+    "message": "Прозрачная заливка"
+  },
+  "fill_solid": {
+    "message": "Сплошная заливка"
+  },
+  "dashed": {
+    "message": "Пунктир"
+  },
+  "snapToGrid": {
+    "message": "Привязка к сетке"
+  },
+  "addFiles": {
+    "message": "Добавить картинки, видео и файлы"
+  },
+  "editText": {
+    "message": "Изменить текст"
+  },
+  "saveToMac": {
+    "message": "Сохранить на Mac"
+  },
+  "toFront": {
+    "message": "На передний план"
+  },
+  "toBack": {
+    "message": "На задний план"
+  },
+  "aDrawing": {
+    "message": "Рисунок"
+  },
+  "aShape": {
+    "message": "Фигура"
+  },
+  "aText": {
+    "message": "Текст"
+  },
+  "aFile": {
+    "message": "Файл"
+  },
+  "noDirectories": {
+    "message": "Папку добавить нельзя. Перетащи файлы из неё."
+  },
+  "error_too_large_file": {
+    "message": "На доску можно положить файл до 500 МБ."
+  },
+  "keyHands": {
+    "message": "Выбор, двигать доску"
+  },
+  "keyInk": {
+    "message": "Ручка, маркер, ластик"
+  },
+  "keyShapes": {
+    "message": "Прямоугольник, эллипс, линия, стрелка, многоугольник"
+  },
+  "keyStraight": {
+    "message": "Равные стороны и ровные углы"
+  },
+  "keyWait": {
+    "message": "Замри в конце"
+  },
+  "keyHold": {
+    "message": "Нарисованное от руки станет ровной фигурой"
+  },
+  "keySpace": {
+    "message": "Пробел"
+  },
+  "keyPan": {
+    "message": "Двигать доску с любым инструментом"
+  },
+  "openWindows": {
+    "message": "Переключить окно"
+  },
+  "windows": {
+    "message": "Окна"
+  },
+  "window": {
+    "message": "Окно"
+  },
+  "thisWindow": {
+    "message": "это окно"
+  },
+  "tabCount": {
+    "message": "Вкладок: $1"
+  },
+  "windowSetup": {
+    "message": "Имя окна и наборы"
+  },
+  "windowName": {
+    "message": "Имя окна"
+  },
+  "modes": {
+    "message": "Режимы окна"
+  },
+  "sets": {
+    "message": "Сохранённые наборы"
+  },
+  "modeTabs": {
+    "message": "Вкладки"
+  },
+  "modeTabsAbout": {
+    "message": "Показать вкладки окна вертикальным списком"
+  },
+  "modeFolder": {
+    "message": "Папка"
+  },
+  "modeFolderAbout": {
+    "message": "Показать только вкладки текущей папки"
+  },
+  "modeQuiet": {
+    "message": "Тихо"
+  },
+  "modeQuietAbout": {
+    "message": "Выключить звук во всех вкладках окна"
+  },
+  "modeFull": {
+    "message": "Весь экран"
+  },
+  "modeFullAbout": {
+    "message": "Развернуть окно на весь экран"
+  },
+  "noModes": {
+    "message": "Без режимов"
+  },
+  "saveSetAs": {
+    "message": "Сохранить текущие режимы набором"
+  },
+  "saveSet": {
+    "message": "Сохранить набор"
+  },
+  "findTab": {
+    "message": "Найти вкладку"
+  },
+  "noTabsHere": {
+    "message": "Здесь пока нет вкладок."
+  },
+  "newTab": {
+    "message": "Новая вкладка"
+  },
+  "closeTab": {
+    "message": "Закрыть: $1"
+  },
+  "pinTab": {
+    "message": "Закрепить"
+  },
+  "unpinTab": {
+    "message": "Открепить"
+  },
+  "tabGroup": {
+    "message": "Группа вкладок"
+  },
+  "shortcutIs": {
+    "message": "Сочетание клавиш: $1"
+  },
+  "noShortcut": {
+    "message": "Сочетание клавиш не задано"
+  },
+  "setShortcut": {
+    "message": "Задать сочетание"
+  },
+  "error_too_many_sets": {
+    "message": "Уже сохранено 30 наборов. Сначала удалите один."
+  },
+  "agents": {
+    "message": "Агенты"
+  },
+  "agentsOn": {
+    "message": "Доступ агентов"
+  },
+  "agentsAreOn": {
+    "message": "Включено"
+  },
+  "agentsAreOff": {
+    "message": "Выключено"
+  },
+  "agentsWaiting": {
+    "message": "Запускается"
+  },
+  "agentsAbout": {
+    "message": "Codex и Claude Code могут работать в этом браузере: читать вкладки, открывать страницы, нажимать, печатать, вести папки и заметки. Каждая новая программа сначала спросит тебя."
+  },
+  "agentSecretsNote": {
+    "message": "Содержимое хранилища, введённые пароли и номера карт агент не видит. Ключи в тексте страниц fnq вырезает, когда узнаёт их. Вход fnq заполняет сам и только с твоего согласия."
+  },
+  "agentsCloud": {
+    "message": "То, что агент прочитал, уходит его создателю: OpenAI или Anthropic."
+  },
+  "agentsPages": {
+    "message": "fnq пока не может читать страницы, поэтому агентам видны только вкладки, папки и заметки."
+  },
+  "agentsAllow": {
+    "message": "Разрешить"
+  },
+  "agentsConnect": {
+    "message": "Подключить программу"
+  },
+  "agentKnows": {
+    "message": "Подключён"
+  },
+  "agentWillRun": {
+    "message": "fnq выполнит эту команду, она добавит fnq в его настройки:"
+  },
+  "agentNotFound": {
+    "message": "На этом Mac не найден. Если он есть, выполни команду сам:"
+  },
+  "agentConnect": {
+    "message": "Подключить"
+  },
+  "agentDisconnect": {
+    "message": "Отключить"
+  },
+  "agentConnected": {
+    "message": "$1 подключён. Начни в нём новый разговор."
+  },
+  "agentDisconnected": {
+    "message": "$1 отключён."
+  },
+  "agentsAllowed": {
+    "message": "До закрытия браузера"
+  },
+  "agentFrom": {
+    "message": "запущен программой $1"
+  },
+  "agentMode_ask": {
+    "message": "спрашивает перед каждым действием"
+  },
+  "agentMode_free": {
+    "message": "действует без вопросов"
+  },
+  "agentMode_no": {
+    "message": "отказано"
+  },
+  "agentForget": {
+    "message": "Спросить заново"
+  },
+  "agentsLog": {
+    "message": "Что делали агенты"
+  },
+  "agentsLogEmpty": {
+    "message": "Пока ничего. Список очищается, когда браузер закрывается."
+  },
+  "agentResult_done": {
+    "message": "готово"
+  },
+  "agentResult_refused": {
+    "message": "отказано"
+  },
+  "agentResult_failed": {
+    "message": "не вышло"
+  },
+  "agentResult_stopped": {
+    "message": "остановлено"
+  },
+  "agentResult_waiting": {
+    "message": "ждёт"
+  },
+  "agentAccess": {
+    "message": "Пустить в браузер?"
+  },
+  "agentAccessNote": {
+    "message": "Он сможет читать открытые вкладки, папки, заметки и историю. Ответ действует до закрытия браузера."
+  },
+  "agentAsk": {
+    "message": "Да, и спрашивать о каждом действии"
+  },
+  "agentFree": {
+    "message": "Да, больше не спрашивать"
+  },
+  "agentRefuse": {
+    "message": "Отказать"
+  },
+  "agentYes": {
+    "message": "Разрешить"
+  },
+  "agentNo": {
+    "message": "Нет"
+  },
+  "agentLoginNote": {
+    "message": "fnq заполнит вход сам. Агент его не увидит."
+  },
+  "error_agents_elsewhere": {
+    "message": "Агенты уже работают в другом браузере с fnq. Сначала выключи их там."
+  },
+  "error_agent_setup": {
+    "message": "Программа не приняла команду. Скопируй её и выполни в терминале, чтобы увидеть причину."
+  },
+  "agentTool_tabs_list": {
+    "message": "Посмотреть список вкладок"
+  },
+  "agentTool_page_read": {
+    "message": "Прочитать страницу"
+  },
+  "agentTool_page_look": {
+    "message": "Посмотреть кнопки и поля"
+  },
+  "agentTool_folders_list": {
+    "message": "Посмотреть папки"
+  },
+  "agentTool_notes_list": {
+    "message": "Прочитать заметки"
+  },
+  "agentTool_notes_search": {
+    "message": "Найти в заметках"
+  },
+  "agentTool_history_search": {
+    "message": "Найти в истории"
+  },
+  "agentTool_logins_list": {
+    "message": "Посмотреть названия входов"
+  },
+  "agentTool_tab_open": {
+    "message": "Открыть вкладку"
+  },
+  "agentTool_tab_show": {
+    "message": "Показать вкладку"
+  },
+  "agentTool_tab_close": {
+    "message": "Закрыть вкладку"
+  },
+  "agentTool_tab_go": {
+    "message": "Перейти по адресу"
+  },
+  "agentTool_page_click": {
+    "message": "Нажать"
+  },
+  "agentTool_page_type": {
+    "message": "Напечатать текст"
+  },
+  "agentTool_login_fill": {
+    "message": "Заполнить вход"
+  },
+  "agentTool_folder_create": {
+    "message": "Создать папку"
+  },
+  "agentTool_folder_edit": {
+    "message": "Изменить папку"
+  },
+  "agentTool_folder_delete": {
+    "message": "Удалить папку"
+  },
+  "agentTool_folder_open": {
+    "message": "Открыть папку"
+  },
+  "agentTool_folder_add_site": {
+    "message": "Сохранить сайт в папку"
+  },
+  "agentTool_folder_remove_item": {
+    "message": "Убрать из папки"
+  },
+  "agentTool_item_open": {
+    "message": "Открыть сохранённое"
+  },
+  "agentTool_note_add": {
+    "message": "Добавить заметку"
+  },
+  "agentTool_note_edit": {
+    "message": "Изменить заметку"
+  },
+  "agentTool_note_delete": {
+    "message": "Убрать заметку в корзину"
+  },
+  "folderLook": {
+    "message": "Внешний вид"
+  },
+  "avatar": {
+    "message": "Аватарка"
+  },
+  "cover": {
+    "message": "Фон"
+  },
+  "emoji": {
+    "message": "Эмодзи"
+  },
+  "emojiHow": {
+    "message": "Впиши или вставь эмодзи"
+  },
+  "noAvatar": {
+    "message": "Без аватарки"
+  },
+  "ownPicture": {
+    "message": "Своя картинка"
+  },
+  "cover_plain": {
+    "message": "Обычный"
+  },
+  "cover_tint": {
+    "message": "Лёгкий цвет"
+  },
+  "cover_solid": {
+    "message": "Яркий цвет"
+  },
+  "sign_book": {
+    "message": "Книга"
+  },
+  "sign_cap": {
+    "message": "Учёба"
+  },
+  "sign_work": {
+    "message": "Работа"
+  },
+  "sign_code": {
+    "message": "Код"
+  },
+  "sign_game": {
+    "message": "Игры"
+  },
+  "sign_music": {
+    "message": "Музыка"
+  },
+  "sign_film": {
+    "message": "Видео"
+  },
+  "sign_camera": {
+    "message": "Камера"
+  },
+  "sign_plane": {
+    "message": "Поездки"
+  },
+  "sign_pin": {
+    "message": "Место"
+  },
+  "sign_car": {
+    "message": "Машина"
+  },
+  "sign_cart": {
+    "message": "Покупки"
+  },
+  "sign_money": {
+    "message": "Деньги"
+  },
+  "sign_cup": {
+    "message": "Чашка"
+  },
+  "sign_house": {
+    "message": "Дом"
+  },
+  "sign_heart": {
+    "message": "Сердце"
+  },
+  "sign_star": {
+    "message": "Звезда"
+  },
+  "sign_bolt": {
+    "message": "Молния"
+  },
+  "sign_leaf": {
+    "message": "Лист"
+  },
+  "sign_paw": {
+    "message": "Лапа"
+  },
+  "sign_ball": {
+    "message": "Мяч"
+  },
+  "sign_flask": {
+    "message": "Наука"
+  },
+  "sign_chat": {
+    "message": "Общение"
+  },
+  "sign_gift": {
+    "message": "Подарок"
+  },
+  "sign_brush": {
+    "message": "Творчество"
+  },
+  "sign_globe": {
+    "message": "Мир"
+  },
+  "error_not_a_picture": {
+    "message": "fnq не может открыть этот файл как картинку."
+  },
+  "homeBoard": {
+    "message": "Главная"
+  },
+  "tasksAndStickers": {
+    "message": "Дела и стикеры"
+  },
+  "tasks": {
+    "message": "Дела"
+  },
+  "newTask": {
+    "message": "Новое дело"
+  },
+  "editTask": {
+    "message": "Изменить дело"
+  },
+  "removeTask": {
+    "message": "Убрать дело"
+  },
+  "clearDone": {
+    "message": "Убрать сделанные"
+  },
+  "taskRemoved": {
+    "message": "Дело убрано"
+  },
+  "tasksRemoved": {
+    "message": "Убрано дел: $1"
+  },
+  "stickers": {
+    "message": "Стикеры"
+  },
+  "addSticker": {
+    "message": "Новый стикер"
+  },
+  "addPictureSticker": {
+    "message": "Стикер из картинки"
+  },
+  "openHomeBoard": {
+    "message": "Открыть как доску"
+  },
+  "stickerHint": {
+    "message": "Напиши что-нибудь"
+  },
+  "editSticker": {
+    "message": "Изменить стикер"
+  },
+  "removeSticker": {
+    "message": "Убрать стикер"
+  },
+  "stickerRemoved": {
+    "message": "Стикер в корзине"
+  },
+  "stickerTwice": {
+    "message": "Стикер изменили в другом окне, поэтому теперь их два"
+  },
+  "blockedTitle": {
+    "message": "Заблокировано"
+  },
+  "blockedOff": {
+    "message": "fnq может считать заблокированную рекламу и слежку. Для этого браузер покажет ему адреса запросов. Хранятся только числа, на этом Mac."
+  },
+  "blockedOn": {
+    "message": "Начать считать"
+  },
+  "blockedStop": {
+    "message": "Не считать"
+  },
+  "blockedClear": {
+    "message": "Обнулить числа"
+  },
+  "blockedClearNote": {
+    "message": "Все числа начнутся с нуля. Вернуть их нельзя."
+  },
+  "clear": {
+    "message": "Обнулить"
+  },
+  "blockedSince": {
+    "message": "Считаем с $1"
+  },
+  "blockedPaused": {
+    "message": "Подсчёт выключен"
+  },
+  "period": {
+    "message": "Срок"
+  },
+  "today": {
+    "message": "Сегодня"
+  },
+  "days7": {
+    "message": "7 дней"
+  },
+  "allTime": {
+    "message": "Всего"
+  },
+  "more": {
+    "message": "Ещё"
+  },
+  "blocked_ads": {
+    "message": "Реклама"
+  },
+  "blocked_trackers": {
+    "message": "Слежка"
+  },
+  "blocked_danger": {
+    "message": "Опасные сайты"
+  },
+  "blocked_other": {
+    "message": "Остальное"
+  },
+  "blocked_files": {
+    "message": "Вредные файлы"
+  },
+  "blockedHow_ads": {
+    "message": "Запросы, которые есть в списке EasyList"
+  },
+  "blockedHow_trackers": {
+    "message": "Запросы, которые есть в списках EasyPrivacy и uBlock Privacy"
+  },
+  "blockedHow_danger": {
+    "message": "Запросы к сайтам из списков мошенников и вирусов"
+  },
+  "blockedHow_other": {
+    "message": "Заблокировано, но списки не говорят, что это было"
+  },
+  "blockedHow_files": {
+    "message": "Загрузки, в которых антивирус fnq нашёл вредоносный код"
+  },
+  "agentTool_tasks_list": {
+    "message": "Прочитать дела"
+  },
+  "agentTool_task_add": {
+    "message": "Добавить дело"
+  },
+  "agentTool_task_tick": {
+    "message": "Отметить дело"
+  },
+  "agentTool_task_remove": {
+    "message": "Убрать дело"
+  },
+  "agentTool_sticker_add": {
+    "message": "Повесить стикер"
+  },
+  "agentEnter": {
+    "message": "Потом он нажмёт Enter, и форма может отправиться."
+  },
+  "agentEmpties": {
+    "message": "Весь текст заметки будет стёрт."
+  },
+  "agentLong": {
+    "message": "Всего символов: $1. Прокрути, чтобы увидеть всё."
+  },
+  "spaceField": {
+    "message": "Найти в папке или добавить: ссылка, мысль"
+  },
+  "spaceCounts": {
+    "message": "Открыто вкладок: $1 · Сохранено: $2 · Заметок: $3 · Файлов и программ: $4"
+  },
+  "spaceEmpty": {
+    "message": "Пока пусто"
+  },
+  "spaceShow": {
+    "message": "Что показать"
+  },
+  "spaceAll": {
+    "message": "Всё"
+  },
+  "spaceNotes": {
+    "message": "Заметки"
+  },
+  "spaceFiles": {
+    "message": "Файлы и программы"
+  },
+  "spaceOpen": {
+    "message": "Открыты"
+  },
+  "spaceSaved": {
+    "message": "Сохранены"
+  },
+  "openAll": {
+    "message": "Открыть все"
+  },
+  "spaceWhole": {
+    "message": "Раскрыть блок на всю ширину"
+  },
+  "spaceBack": {
+    "message": "Снова показать всё"
+  },
+  "spaceRest": {
+    "message": "Показать все: $1"
+  },
+  "spaceNewNote": {
+    "message": "Записать мысль"
+  },
+  "editNote": {
+    "message": "Изменить заметку"
+  },
+  "noteTwice": {
+    "message": "Заметку изменили в другом окне, поэтому теперь их две"
+  },
+  "addSite": {
+    "message": "Добавить сайт"
+  },
+  "siteAddress": {
+    "message": "Адрес сайта"
+  },
+  "addThing": {
+    "message": "Добавить"
+  },
+  "error_not_an_address": {
+    "message": "Это не похоже на адрес сайта."
+  },
+  "addFileLink": {
+    "message": "Файл с этого Mac"
+  },
+  "addAppLink": {
+    "message": "Программа с этого Mac"
+  },
+  "addFileCopy": {
+    "message": "Скопировать файлы в папку"
+  },
+  "uploading": {
+    "message": "Копирую: $1%"
+  },
+  "orderMine": {
+    "message": "Мой порядок"
+  },
+  "orderName": {
+    "message": "По названию"
+  },
+  "orderNew": {
+    "message": "Сначала новые"
+  },
+  "orderHow": {
+    "message": "Порядок"
+  },
+  "willOpen": {
+    "message": "Открыть «$1»"
+  },
+  "willSite": {
+    "message": "Сохранить сайт"
+  },
+  "willSites": {
+    "message": "Сохранить сайтов: $1"
+  },
+  "willNote": {
+    "message": "Записать заметку"
+  },
+  "spaceAdded": {
+    "message": "Добавлено в папку"
+  },
+  "spaceKnown": {
+    "message": "Это в папке уже есть"
+  },
+  "pick": {
+    "message": "Выбрать"
+  },
+  "pickThis": {
+    "message": "Выбрать «$1»"
+  },
+  "thingActions": {
+    "message": "Действия: «$1»"
+  },
+  "spacePickedBar": {
+    "message": "Выбранное"
+  },
+  "pickedCount": {
+    "message": "Выбрано: $1"
+  },
+  "unpick": {
+    "message": "Снять выбор"
+  },
+  "keepIt": {
+    "message": "Сохранить в папку"
+  },
+  "toFolder": {
+    "message": "В другую папку"
+  },
+  "closeIt": {
+    "message": "Закрыть"
+  },
+  "takeOut": {
+    "message": "Убрать"
+  },
+  "openedMany": {
+    "message": "Открыто вкладок: $1"
+  },
+  "openedSome": {
+    "message": "Открыто $1 из $2. Нажми ещё раз, чтобы открыть остальные."
+  },
+  "openAlready": {
+    "message": "Все они уже открыты"
+  },
+  "removedMany": {
+    "message": "Убрано: $1"
+  },
+  "closedOne": {
+    "message": "Вкладка закрыта"
+  },
+  "removedNote": {
+    "message": "Заметка в корзине доски"
+  },
+  "movedInto": {
+    "message": "Перенесено в «$1»: $2"
+  },
+  "spaceFirst": {
+    "message": "С чего начнём?"
+  },
+  "spaceFirstHow": {
+    "message": "Вставь ссылку в поле выше, перетащи сюда ссылку или файл, или выбери:"
+  },
+  "startTabs": {
+    "message": "Сохранить вкладки и окна"
+  },
+  "startTabsHow": {
+    "message": "открыто вкладок: $1, окон: $2"
+  },
+  "startNote": {
+    "message": "Написать заметку"
+  },
+  "startNoteHow": {
+    "message": "она ляжет на доску папки"
+  },
+  "startFile": {
+    "message": "Добавить файл"
+  },
+  "startFileHow": {
+    "message": "или программу с этого Mac"
+  },
+  "readAloud": {
+    "message": "Прочитать вслух"
+  },
+  "readPause": {
+    "message": "Пауза"
+  },
+  "readResume": {
+    "message": "Продолжить"
+  },
+  "readBack": {
+    "message": "Предыдущее предложение"
+  },
+  "readNext": {
+    "message": "Следующее предложение"
+  },
+  "readStop": {
+    "message": "Закрыть"
+  },
+  "readSpeed": {
+    "message": "Скорость"
+  },
+  "readVoice": {
+    "message": "Голос"
+  },
+  "readQuality": {
+    "message": "Модель голоса"
+  },
+  "readQuality_auto": {
+    "message": "Автоматически"
+  },
+  "readQuality_good": {
+    "message": "Всегда лучшая"
+  },
+  "readQuality_fast": {
+    "message": "Всегда быстрая"
+  },
+  "readPlace": {
+    "message": "$1 из $2"
+  },
+  "readPreparing": {
+    "message": "Готовлю звук…"
+  },
+  "readFast": {
+    "message": "быстрая модель"
+  },
+  "readDownloadTitle": {
+    "message": "Голоса для чтения вслух"
+  },
+  "readDownloadAbout": {
+    "message": "Голоса работают прямо на этом Mac и занимают $1 ГБ. Они скачиваются один раз с Hugging Face. Твои тексты никуда не отправляются."
+  },
+  "readDownload": {
+    "message": "Скачать"
+  },
+  "readDownloadGoOn": {
+    "message": "Продолжить загрузку"
+  },
+  "readAmount": {
+    "message": "$1 из $2 ГБ"
+  },
+  "error_nothing_to_read": {
+    "message": "Сначала выдели текст."
+  },
+  "error_voice_missing": {
+    "message": "Эта сборка fnq сделана без голоса. Смотри раздел Read aloud в README."
+  },
+  "error_voice_crashed": {
+    "message": "Голос неожиданно остановился. Попробуй ещё раз."
+  },
+  "error_voice_failed": {
+    "message": "Не удалось прочитать это предложение."
+  },
+  "error_models_missing": {
+    "message": "Голоса ещё не скачаны."
+  },
+  "error_models_busy": {
+    "message": "Голоса уже скачиваются."
+  },
+  "error_models_offline": {
+    "message": "Загрузка прервалась. Скачанное сохранено."
+  },
+  "error_models_damaged": {
+    "message": "Скачанный файл был повреждён и удалён. Попробуй ещё раз."
+  },
+  "error_disk_full": {
+    "message": "Не удалось записать файл. Хватает ли места на диске?"
+  },
+  "readRemove": {
+    "message": "Удалить голоса"
+  },
+  "readRemoveSure": {
+    "message": "Голоса удалятся с этого Mac, освободится 3,3 ГБ. Нажми ещё раз, если это точно нужно."
+  },
+  "updateReady": {
+    "message": "Файлы fnq обновились. Пока он не перезапустится, что-то может не работать."
+  },
+  "updateNow": {
+    "message": "Перезапустить fnq"
+  },
+  "updateFailed": {
+    "message": "Не получилось перезапустить fnq. Сохрани то, что редактируешь, и попробуй ещё раз."
+  },
+  "videoTitle": {
+    "message": "Видео поверх окон"
+  },
+  "videoAbout": {
+    "message": "Уходишь с вкладки, а видео играет дальше в маленьком окошке, даже поверх других программ. Для этого нужен доступ ко всем сайтам."
+  },
+  "videoOn": {
+    "message": "Включить"
+  },
+  "videoIsOn": {
+    "message": "Окошко появляется само, когда уходишь с вкладки с видео."
+  },
+  "videoStep": {
+    "message": "Окошко не появляется? Браузеру нужен ещё один шаг, и сделать его можешь только ты:"
+  },
+  "videoFind": {
+    "message": "Открой настройки и найди внизу список сайтов, которые «могут автоматически открывать окна»."
+  },
+  "videoAdd": {
+    "message": "Нажми там «Добавить» и вставь $1. Кнопка ниже это скопирует."
+  },
+  "videoSettings": {
+    "message": "Открыть настройки"
+  },
+  "helperTitle": {
+    "message": "Значок у текста"
+  },
+  "helperAbout": {
+    "message": "Выдели текст на любой странице, и fnq предложит прочитать его вслух или сохранить. Для этого нужен доступ ко всем сайтам. Текст он берёт, только когда ты выберешь действие."
+  },
+  "helperOn": {
+    "message": "Включить"
+  },
+  "helperIsOn": {
+    "message": "Появляется, когда выделяешь текст."
+  },
+  "helperHidden": {
+    "message": "Скрыт на сайтах: $1"
+  },
+  "helperRead": {
+    "message": "Вслух"
+  },
+  "helperTask": {
+    "message": "В дела"
+  },
+  "helperSticker": {
+    "message": "Стикер"
+  },
+  "helperFind": {
+    "message": "Найти в fnq"
+  },
+  "helperHide": {
+    "message": "Не показывать на этом сайте"
+  },
+  "helperOff": {
+    "message": "Выключить значок"
+  },
+  "helperReading": {
+    "message": "Управление чтением в боковой панели"
+  },
+  "helperTaskSaved": {
+    "message": "Добавлено в дела"
+  },
+  "helperStickerSaved": {
+    "message": "Стикер на главной"
+  },
+  "helperFailed": {
+    "message": "Не получилось. Попробуй ещё раз."
+  },
+  "error_helper_access": {
+    "message": "Без доступа ко всем сайтам значок не появится."
+  },
+  "error_helper_long": {
+    "message": "Текст слишком длинный. Выдели меньше."
+  },
+  "uploadTitle": {
+    "message": "Чистая загрузка"
+  },
+  "uploadAbout": {
+    "message": "Отдаёшь сайту фото или PDF, а fnq сначала убирает место съёмки, дату, автора и другие личные данные. Фото HEIC становятся JPG. Файл на диске не меняется. Для этого нужен доступ ко всем сайтам."
+  },
+  "uploadOn": {
+    "message": "Включить"
+  },
+  "uploadIsOn": {
+    "message": "Фото и PDF уходят на сайты чистыми. Видео, файлы Word и текст под чёрными плашками в PDF не чистятся."
+  },
+  "uploadHidden": {
+    "message": "Выключено на сайтах: $1"
+  },
+  "uploadShowAgain": {
+    "message": "Снова чистить на $1"
+  },
+  "uploadReload": {
+    "message": "Включено. Обнови открытые вкладки, чтобы там тоже точно работало."
+  },
+  "uploadBusy": {
+    "message": "Чищу $1…"
+  },
+  "uploadBusyMany": {
+    "message": "Чищу файлы: $1…"
+  },
+  "uploadDone": {
+    "message": "$1: отправлено без $2"
+  },
+  "uploadDoneMany": {
+    "message": "Файлов: $1. Отправлены без $2"
+  },
+  "uploadNothing": {
+    "message": "$1: ничего личного не найдено"
+  },
+  "uploadNothingMany": {
+    "message": "В файлах ничего личного не найдено"
+  },
+  "uploadAsIs": {
+    "message": "$1: отправлено как есть, без чистки"
+  },
+  "uploadAsIsMany": {
+    "message": "Файлов: $1. Отправлены как есть, без чистки"
+  },
+  "uploadNote": {
+    "message": "$1: отправлено как было. Такие файлы fnq не чистит."
+  },
+  "uploadNoteMany": {
+    "message": "Файлов: $1. Отправлены как были: такие fnq не чистит."
+  },
+  "uploadMissed": {
+    "message": "$1: это фото или PDF под другим именем. Отправлено без чистки."
+  },
+  "uploadMissed_picker": {
+    "message": "Этот сайт открывает файлы по-своему. fnq не чистил то, что ты выбираешь."
+  },
+  "uploadMissed_clipboard": {
+    "message": "Этот сайт сам прочитал буфер обмена. Картинку fnq не чистил."
+  },
+  "uploadJpg": {
+    "message": "$1: отправлено как JPG без $2"
+  },
+  "uploadJpgPlain": {
+    "message": "$1: отправлено как JPG. Ничего личного внутри не было."
+  },
+  "uploadJpgMany": {
+    "message": "Из HEIC превращено в JPG: $1"
+  },
+  "uploadKept_not_converted": {
+    "message": "$1: не получилось превратить в JPG."
+  },
+  "uploadKept_signed": {
+    "message": "$1: документ подписан. Чистка сломает подпись."
+  },
+  "uploadKept_locked": {
+    "message": "$1: файл защищён. Чистка снимет защиту."
+  },
+  "uploadKept_damaged": {
+    "message": "$1: не получилось очистить, файл повреждён."
+  },
+  "uploadKept_unsupported": {
+    "message": "$1: не получилось очистить, такой формат fnq пока не умеет."
+  },
+  "uploadKept_too_big": {
+    "message": "$1: не получилось очистить, файл слишком большой."
+  },
+  "uploadKept_timeout": {
+    "message": "$1: не получилось очистить, это заняло слишком много времени."
+  },
+  "uploadKept_crashed": {
+    "message": "$1: не получилось очистить."
+  },
+  "uploadKept_not_clean": {
+    "message": "$1: не получилось очистить полностью."
+  },
+  "uploadKept_unreadable": {
+    "message": "$1: не получилось прочитать."
+  },
+  "uploadKept_host": {
+    "message": "$1: не получилось очистить, локальная часть fnq не отвечает."
+  },
+  "uploadStays_comments": {
+    "message": "$1: очищено, но заметки и имена на них остались."
+  },
+  "uploadStays_attachments": {
+    "message": "$1: очищено, но вложенные файлы остались как были."
+  },
+  "uploadStays_comments_attachments": {
+    "message": "$1: очищено, но остались заметки с именами и вложенные файлы."
+  },
+  "uploadFolder": {
+    "message": "fnq не умеет чистить папку целиком. Она не отправлена."
+  },
+  "uploadNotSent": {
+    "message": "Пока ничего не отправлено."
+  },
+  "uploadSendAsIs": {
+    "message": "Отправить как есть"
+  },
+  "uploadSend": {
+    "message": "Отправить"
+  },
+  "uploadDont": {
+    "message": "Не отправлять"
+  },
+  "uploadNext": {
+    "message": "Следующий как есть"
+  },
+  "uploadNotHere": {
+    "message": "Не чистить на этом сайте"
+  },
+  "uploadOk": {
+    "message": "Понятно"
+  },
+  "uploadNextSet": {
+    "message": "Следующая загрузка в этой вкладке уйдёт как есть, без чистки."
+  },
+  "uploadLost": {
+    "message": "fnq обновился. Ничего не отправлено. Обнови страницу и выбери файл ещё раз."
+  },
+  "uploadPart_location": {
+    "message": "места съёмки"
+  },
+  "uploadPart_date": {
+    "message": "даты"
+  },
+  "uploadPart_camera": {
+    "message": "данных камеры"
+  },
+  "uploadPart_author": {
+    "message": "автора"
+  },
+  "uploadPart_title": {
+    "message": "заголовка"
+  },
+  "uploadPart_program": {
+    "message": "названия программы"
+  },
+  "uploadPart_comment": {
+    "message": "описания"
+  },
+  "uploadPart_preview": {
+    "message": "маленького превью"
+  },
+  "uploadPart_history": {
+    "message": "старых версий"
+  },
+  "uploadPart_other": {
+    "message": "других скрытых данных"
+  },
+  "error_upload_access": {
+    "message": "Без доступа ко всем сайтам чистить загрузки не получится."
+  },
+  "error_upload_host": {
+    "message": "Локальная часть fnq ещё не умеет чистить файлы. Собери её заново и запусти «fnq-host install»."
+  },
+  "addTabs": {
+    "message": "Вкладки и окна"
+  },
+  "noTabsOpen": {
+    "message": "Сейчас не открыто ни одного сайта."
+  },
+  "thisWindowTitle": {
+    "message": "Это окно"
+  },
+  "pickWindow": {
+    "message": "Выбрать все вкладки: $1"
+  },
+  "keepWindow": {
+    "message": "Окно целиком"
+  },
+  "keepWindowHow": {
+    "message": "Сохранить все вкладки вместе. Потом они откроются одним окном."
+  },
+  "keepPicked": {
+    "message": "Сохранить вкладки"
+  },
+  "closeAfter": {
+    "message": "Закрыть то, что сохранилось"
+  },
+  "windowKept": {
+    "message": "Окно сохранено, вкладок: $1"
+  },
+  "textFont": {
+    "message": "Шрифт"
+  },
+  "textSize": {
+    "message": "Размер текста"
+  },
+  "textSmaller": {
+    "message": "Мельче"
+  },
+  "textLarger": {
+    "message": "Крупнее"
+  },
+  "textAlign": {
+    "message": "Выравнивание"
+  },
+  "textBack": {
+    "message": "Заливка под текстом"
+  },
+  "textSolid": {
+    "message": "Сплошная заливка"
+  },
+  "textLetter": {
+    "message": "А"
+  },
+  "text_bold": {
+    "message": "Жирный (⌘B)"
+  },
+  "text_italic": {
+    "message": "Курсив (⌘I)"
+  },
+  "text_underline": {
+    "message": "Подчёркнутый (⌘U)"
+  },
+  "text_strike": {
+    "message": "Зачёркнутый"
+  },
+  "align_left": {
+    "message": "По левому краю"
+  },
+  "align_center": {
+    "message": "По центру"
+  },
+  "align_right": {
+    "message": "По правому краю"
+  },
+  "font_sans": {
+    "message": "Обычный"
+  },
+  "font_serif": {
+    "message": "С засечками"
+  },
+  "font_mono": {
+    "message": "Для кода"
+  },
+  "font_round": {
+    "message": "Округлый"
+  },
+  "font_hand": {
+    "message": "От руки"
+  },
+  "font_poster": {
+    "message": "Плакатный"
+  },
+  "openChat": {
+    "message": "Чат сбоку"
+  },
+  "chatNow": {
+    "message": "Чат сбоку: $1. Правый щелчок — выбрать другой"
+  },
+  "books": {
+    "message": "Книги"
+  },
+  "addBook": {
+    "message": "Книга"
+  },
+  "addBookLink": {
+    "message": "Книга с полки"
+  },
+  "addBooks": {
+    "message": "Добавить"
+  },
+  "findBooks": {
+    "message": "Название, автор или слова из книги"
+  },
+  "shelf_recent": {
+    "message": "Недавние"
+  },
+  "shelf_added": {
+    "message": "Новые"
+  },
+  "shelf_title": {
+    "message": "По названию"
+  },
+  "shelf_author": {
+    "message": "По автору"
+  },
+  "shelf_progress": {
+    "message": "По прочтению"
+  },
+  "shelfEmpty": {
+    "message": "Перетащи сюда книгу или нажми «Добавить»"
+  },
+  "bookNew": {
+    "message": "новая"
+  },
+  "bookRead": {
+    "message": "прочитано"
+  },
+  "percent": {
+    "message": "$1 %"
+  },
+  "bookReading": {
+    "message": "Читаю файл: $1"
+  },
+  "booksReading": {
+    "message": "Читаю файлы, осталось: $1"
+  },
+  "bookAdded": {
+    "message": "На полке: «$1»"
+  },
+  "bookKnown": {
+    "message": "«$1» уже на полке"
+  },
+  "booksAdded": {
+    "message": "Книг добавлено: $1"
+  },
+  "bookFailed": {
+    "message": "Не добавлено: $1."
+  },
+  "bookFailedMore": {
+    "message": "И ещё файлов: $1."
+  },
+  "pageOf": {
+    "message": "Страница $1 из $2"
+  },
+  "timeLeft": {
+    "message": "Осталось $1"
+  },
+  "minutes": {
+    "message": "$1 мин"
+  },
+  "hours": {
+    "message": "примерно $1 ч"
+  },
+  "readOn": {
+    "message": "Читать дальше"
+  },
+  "bookActions": {
+    "message": "Действия с книгой «$1»"
+  },
+  "bookData": {
+    "message": "Название и автор"
+  },
+  "bookAuthor": {
+    "message": "Автор"
+  },
+  "bookToFolder": {
+    "message": "Положить в папку"
+  },
+  "bookInFolder": {
+    "message": "Книга лежит в папке «$1»"
+  },
+  "bookAgain": {
+    "message": "Читать заново"
+  },
+  "bookMarkRead": {
+    "message": "Прочитано"
+  },
+  "bookDelete": {
+    "message": "Удалить книгу"
+  },
+  "bookDeleteTitle": {
+    "message": "Удалить «$1»?"
+  },
+  "bookDeleteText": {
+    "message": "Книга, её закладки и пометки удалятся с этого Mac насовсем. Цитаты на досках останутся."
+  },
+  "bookDeleted": {
+    "message": "Удалено: «$1»"
+  },
+  "bookFromMac": {
+    "message": "Другая, с этого Mac…"
+  },
+  "insideBooks": {
+    "message": "В тексте книг"
+  },
+  "searching": {
+    "message": "Ищу…"
+  },
+  "toShelf": {
+    "message": "К полке"
+  },
+  "contents": {
+    "message": "Содержание"
+  },
+  "findInBook": {
+    "message": "Найти в книге"
+  },
+  "readFromHere": {
+    "message": "Прочитать вслух отсюда"
+  },
+  "bookLook": {
+    "message": "Вид текста"
+  },
+  "bookmark": {
+    "message": "Закладка"
+  },
+  "boardBeside": {
+    "message": "Доска рядом с книгой"
+  },
+  "myMarks": {
+    "message": "Мои пометки"
+  },
+  "noContents": {
+    "message": "В этой книге нет содержания"
+  },
+  "noMarks": {
+    "message": "Выдели текст, чтобы пометить его"
+  },
+  "placeInBook": {
+    "message": "Место в книге"
+  },
+  "selection": {
+    "message": "Выделенный текст"
+  },
+  "footnote": {
+    "message": "Сноска"
+  },
+  "goThere": {
+    "message": "Перейти к сноске"
+  },
+  "pageAgain": {
+    "message": "Страница не нарисовалась. Попробовать ещё раз"
+  },
+  "jumped": {
+    "message": "Страница $1"
+  },
+  "jumpBack": {
+    "message": "Вернуться"
+  },
+  "onPage": {
+    "message": "стр. $1"
+  },
+  "placeOf": {
+    "message": "$1 из $2"
+  },
+  "chapterLeft": {
+    "message": "$1 мин до конца главы"
+  },
+  "bookLeft": {
+    "message": "$1 мин до конца книги"
+  },
+  "markNote": {
+    "message": "Заметка"
+  },
+  "markNoteHint": {
+    "message": "Что ты об этом думаешь?"
+  },
+  "removeMark": {
+    "message": "Убрать пометку"
+  },
+  "markRemoved": {
+    "message": "Пометка убрана"
+  },
+  "quoteToBoard": {
+    "message": "На доску"
+  },
+  "copyText": {
+    "message": "Скопировать"
+  },
+  "copiedText": {
+    "message": "Скопировано"
+  },
+  "findOnWeb": {
+    "message": "Искать в интернете"
+  },
+  "foundCount": {
+    "message": "Найдено: $1"
+  },
+  "foundFirst": {
+    "message": "Найдено: $1, показаны первые $2"
+  },
+  "toStart": {
+    "message": "В начало книги"
+  },
+  "on": {
+    "message": "Да"
+  },
+  "off": {
+    "message": "Нет"
+  },
+  "less": {
+    "message": "Меньше"
+  },
+  "greater": {
+    "message": "Больше"
+  },
+  "look_theme": {
+    "message": "Цвет"
+  },
+  "theme_night": {
+    "message": "Ночь"
+  },
+  "theme_sepia": {
+    "message": "Бумага"
+  },
+  "theme_light": {
+    "message": "День"
+  },
+  "look_face": {
+    "message": "Шрифт"
+  },
+  "face_serif": {
+    "message": "Книжный"
+  },
+  "face_sans": {
+    "message": "Простой"
+  },
+  "face_clear": {
+    "message": "Чёткий"
+  },
+  "look_size": {
+    "message": "Размер"
+  },
+  "look_lead": {
+    "message": "Строки"
+  },
+  "look_measure": {
+    "message": "Поля"
+  },
+  "margin_small": {
+    "message": "Узкие"
+  },
+  "margin_middle": {
+    "message": "Средние"
+  },
+  "margin_large": {
+    "message": "Широкие"
+  },
+  "look_paged": {
+    "message": "Листать"
+  },
+  "byPages": {
+    "message": "Страницами"
+  },
+  "byScroll": {
+    "message": "Прокруткой"
+  },
+  "look_two": {
+    "message": "Две страницы рядом"
+  },
+  "look_even": {
+    "message": "Ровный правый край"
+  },
+  "look_zoom": {
+    "message": "Масштаб"
+  },
+  "zoom_width": {
+    "message": "По ширине"
+  },
+  "zoom_page": {
+    "message": "Страница целиком"
+  },
+  "look_dim": {
+    "message": "Тёмные страницы"
+  },
+  "error_book_protected": {
+    "message": "Книга защищена от копирования. fnq такие не открывает и защиту не снимает."
+  },
+  "error_book_password": {
+    "message": "Файл закрыт паролем. Такие книги fnq пока не открывает."
+  },
+  "error_book_unknown": {
+    "message": "fnq не знает такой формат книги."
+  },
+  "error_book_broken": {
+    "message": "Файл повреждён, прочитать его не вышло."
+  },
+  "error_book_large": {
+    "message": "Книга слишком большая."
+  },
+  "error_book_empty": {
+    "message": "В файле нет ни текста, ни страниц."
+  },
+  "error_book_page": {
+    "message": "Страница не нарисовалась."
+  },
+  "goalTitle": {
+    "message": "Норма чтения на день"
+  },
+  "goalState": {
+    "message": "$1 из $2 мин"
+  },
+  "goalDone": {
+    "message": "Норма на сегодня выполнена"
+  },
+  "goalLeft": {
+    "message": "До нормы осталось $1 мин"
+  },
+  "goalMinutes": {
+    "message": "минут в день"
+  },
+  "goalAbout": {
+    "message": "Считается время, пока книга открыта и ты её листаешь или слушаешь. Данные остаются на этом Mac."
+  },
+  "goalOn": {
+    "message": "Включить"
+  },
+  "goalOff": {
+    "message": "Выключить"
+  },
+  "miniPlayer": {
+    "message": "Плеер книги"
+  },
+  "nextChapter": {
+    "message": "Следующая глава"
+  },
+  "sleepTimer": {
+    "message": "Таймер сна"
+  },
+  "sleepOff": {
+    "message": "Выключен"
+  },
+  "sleepNot": {
+    "message": "Выключить"
+  },
+  "sleepChapter": {
+    "message": "До конца главы"
+  },
+  "sleepLeft": {
+    "message": "Ещё $1 мин"
+  },
+  "miniOpen": {
+    "message": "Открыть книгу"
+  },
+  "miniClose": {
+    "message": "Остановить и убрать"
+  },
+  "miniAsk": {
+    "message": "Показывать плеер и поверх сайтов? Для этого нужен доступ ко всем сайтам. Текст страниц он не читает."
+  },
+  "miniAskYes": {
+    "message": "Показывать"
+  },
+  "miniAskNo": {
+    "message": "Не надо"
+  },
+  "miniTitle": {
+    "message": "Плеер книги"
+  },
+  "miniAbout": {
+    "message": "Слушай книгу и открывай любые сайты: маленький плеер останется в углу. Для этого нужен доступ ко всем сайтам. Текст страниц он не читает."
+  },
+  "miniIsOn": {
+    "message": "Пока звучит книга, плеер лежит в углу страниц."
+  },
+  "miniOn": {
+    "message": "Показывать поверх сайтов"
+  },
+  "toVoice": {
+    "message": "К голосу"
+  },
+  "listenHere": {
+    "message": "Слушать отсюда"
+  },
+  "listen": {
+    "message": "Слушать"
+  },
+  "listening": {
+    "message": "слушаешь"
+  },
+  "listenOffer": {
+    "message": "Книга на паузе. Продолжить?"
+  },
+  "listenVoices": {
+    "message": "Сначала скачай голоса: открой боковую панель кнопкой fnq."
+  },
+  "chapterHeard": {
+    "message": "Прослушано"
+  },
+  "chapterRead": {
+    "message": "Прочитано"
+  },
+  "error_book_silent": {
+    "message": "В этой книге нет текста, который можно прочитать вслух."
+  },
+  "columns": {
+    "message": "Рядом"
+  },
+  "columnsAbout": {
+    "message": "Расставить до пяти вкладок колонками"
+  },
+  "columnsTitle": {
+    "message": "Вкладки рядом"
+  },
+  "columnsCount": {
+    "message": "$1 из $2"
+  },
+  "columnsHow": {
+    "message": "Каждая вкладка встанет в своё окно. Собрать их обратно можно этой же кнопкой или правым щелчком на любой странице."
+  },
+  "columnsNarrow": {
+    "message": "Колонки получатся узкими, поэтому у всех, кроме первой, не будет верхней полосы с вкладками."
+  },
+  "columnsPlace": {
+    "message": "Расставить"
+  },
+  "columnsGather": {
+    "message": "Собрать колонки в одно окно"
+  },
+  "error_columns_count": {
+    "message": "Выбери от двух до пяти вкладок."
+  },
+  "options": {
+    "message": "Настройки fnq"
+  },
+  "blockedIsOn": {
+    "message": "Числа видны на главной справа."
+  },
+  "helperShowAgain": {
+    "message": "Снова показывать на $1"
+  },
+  "columnsMenu": {
+    "message": "Поставить вкладки рядом (до 5)"
+  },
+  "columnsMore": {
+    "message": "Здесь вкладки, которые открыты в этом окне. Чтобы поставить рядом больше, сначала открой ещё сайты."
+  },
+  "addLink": {
+    "message": "Ссылка"
+  },
+  "bold": {
+    "message": "Жирный"
+  },
+  "italic": {
+    "message": "Курсив"
+  },
+  "strike": {
+    "message": "Зачёркнутый"
+  },
+  "highlight": {
+    "message": "Выделить маркером"
+  },
+  "bulletList": {
+    "message": "Список"
+  },
+  "numberList": {
+    "message": "Нумерованный список"
+  },
+  "taskList": {
+    "message": "Список дел"
+  },
+  "quoteBlock": {
+    "message": "Цитата"
+  },
+  "codeBlock": {
+    "message": "Блок кода"
+  },
+  "codeInline": {
+    "message": "Код в строке"
+  },
+  "divider": {
+    "message": "Черта"
+  },
+  "moreStyles": {
+    "message": "Ещё"
+  },
+  "addToNote": {
+    "message": "Фото или файл"
+  },
+  "removeFile": {
+    "message": "Убрать из заметки"
+  },
+  "linkAddress": {
+    "message": "Адрес сайта"
+  },
+  "linkRemove": {
+    "message": "Убрать ссылку"
+  },
+  "linkOpenHow": {
+    "message": "⌘ и щелчок откроют"
+  },
+  "styleText": {
+    "message": "Текст"
+  },
+  "styleTitle": {
+    "message": "Заголовок 1"
+  },
+  "styleHeading": {
+    "message": "Заголовок 2"
+  },
+  "styleSmall": {
+    "message": "Заголовок 3"
+  },
+  "textStyle": {
+    "message": "Оформление текста"
+  },
+  "fileArriving": {
+    "message": "Дожидаюсь файла…"
+  },
+  "error_bad_link": {
+    "message": "Это не похоже на адрес сайта."
+  }
+}

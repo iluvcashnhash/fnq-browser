@@ -1,0 +1,2681 @@
+{
+  "description": {
+    "message": "Permanent folders, a private board and page copy."
+  },
+  "nextFolder": {
+    "message": "Next folder"
+  },
+  "previousFolder": {
+    "message": "Previous folder"
+  },
+  "openBoard": {
+    "message": "Open the board"
+  },
+  "copyPage": {
+    "message": "Copy page for AI"
+  },
+  "saveQuote": {
+    "message": "Save quote to the board"
+  },
+  "noFolder": {
+    "message": "No folder"
+  },
+  "newFolder": {
+    "message": "New folder"
+  },
+  "folderName": {
+    "message": "Folder name"
+  },
+  "create": {
+    "message": "Create"
+  },
+  "save": {
+    "message": "Save"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "close": {
+    "message": "Close"
+  },
+  "editFolder": {
+    "message": "Folder settings"
+  },
+  "deleteFolder": {
+    "message": "Delete folder"
+  },
+  "deleteFolderNote": {
+    "message": "Its list of items will be deleted. Cards will move to the shared board, open tabs will stay."
+  },
+  "moveLeft": {
+    "message": "Move left"
+  },
+  "moveRight": {
+    "message": "Move right"
+  },
+  "addPage": {
+    "message": "Page"
+  },
+  "addSearch": {
+    "message": "Search"
+  },
+  "addApp": {
+    "message": "App"
+  },
+  "addFile": {
+    "message": "File"
+  },
+  "addTo": {
+    "message": "Add to folder"
+  },
+  "emptyFolder": {
+    "message": "Nothing here yet. Add tabs, a window, an app or a file."
+  },
+  "noFolders": {
+    "message": "Create a folder, and its sites and apps will stay together."
+  },
+  "remove": {
+    "message": "Remove $1"
+  },
+  "copied": {
+    "message": "Copied, $1 characters. Paste it into any AI."
+  },
+  "openPageFirst": {
+    "message": "Open a website first."
+  },
+  "accessDenied": {
+    "message": "Without access to this site, fnq cannot read the page."
+  },
+  "searchOrAddress": {
+    "message": "Search Google, tabs, folders and notes"
+  },
+  "board": {
+    "message": "Board"
+  },
+  "sharedBoard": {
+    "message": "Shared board"
+  },
+  "findCards": {
+    "message": "Search all cards"
+  },
+  "nothingFound": {
+    "message": "Nothing found"
+  },
+  "newCard": {
+    "message": "New card"
+  },
+  "branch": {
+    "message": "Add a branch"
+  },
+  "untitled": {
+    "message": "Untitled"
+  },
+  "cardTitle": {
+    "message": "Title"
+  },
+  "cardBody": {
+    "message": "Write anything"
+  },
+  "moveToTrash": {
+    "message": "Move to trash"
+  },
+  "trashed": {
+    "message": "Card moved to trash"
+  },
+  "undo": {
+    "message": "Undo"
+  },
+  "trash": {
+    "message": "Trash"
+  },
+  "trashEmpty": {
+    "message": "The trash is empty"
+  },
+  "restore": {
+    "message": "Restore"
+  },
+  "export": {
+    "message": "Export to files"
+  },
+  "exported": {
+    "message": "Saved files: $1"
+  },
+  "exportNote": {
+    "message": "Exported files are not encrypted."
+  },
+  "saved": {
+    "message": "Saved"
+  },
+  "saving": {
+    "message": "Saving…"
+  },
+  "notSaved": {
+    "message": "Not saved"
+  },
+  "boardEmpty": {
+    "message": "Double-click to write a card, pick a tool below, or drop any files here."
+  },
+  "resetView": {
+    "message": "Show all cards"
+  },
+  "error_host_missing": {
+    "message": "fnq's local part is not installed. Run “fnq-host install”, then restart the browser."
+  },
+  "error_host_stopped": {
+    "message": "fnq's local part stopped. Try again."
+  },
+  "error_keychain": {
+    "message": "macOS did not give access to the fnq key. Try again and allow it."
+  },
+  "error_key_missing": {
+    "message": "The key for your fnq data is not in the Keychain. The data was left untouched."
+  },
+  "error_decrypt": {
+    "message": "The fnq data does not match its key. Nothing was changed."
+  },
+  "error_conflict": {
+    "message": "This card was changed in another tab. Copy your text, then reopen the card."
+  },
+  "error_not_found": {
+    "message": "It is no longer there."
+  },
+  "error_invalid": {
+    "message": "This cannot be saved."
+  },
+  "error_too_large": {
+    "message": "There is too much text."
+  },
+  "error_page_unreadable": {
+    "message": "The browser does not let fnq read this page."
+  },
+  "error_page_empty": {
+    "message": "There is no text on this page."
+  },
+  "error_copy_failed": {
+    "message": "Could not copy. Try again."
+  },
+  "error_unknown": {
+    "message": "Something went wrong: $1"
+  },
+  "openPanel": {
+    "message": "Open the folder panel"
+  },
+  "firstFolder": {
+    "message": "Create your first folder"
+  },
+  "passwords": {
+    "message": "Passwords"
+  },
+  "back": {
+    "message": "Back"
+  },
+  "lock": {
+    "message": "Lock"
+  },
+  "unlock": {
+    "message": "Unlock"
+  },
+  "vaultSettings": {
+    "message": "Vault settings"
+  },
+  "vaultWelcome": {
+    "message": "A home for your passwords"
+  },
+  "vaultWelcomeText": {
+    "message": "They are encrypted on this Mac and open with Touch ID. Nothing is sent anywhere."
+  },
+  "vaultCreate": {
+    "message": "Create the vault"
+  },
+  "codeTitle": {
+    "message": "Your recovery code"
+  },
+  "codeText": {
+    "message": "Write it on paper or keep it away from this Mac. It is the only way in if Touch ID or this Mac is lost. Nobody can recover it for you."
+  },
+  "codeWritten": {
+    "message": "I wrote it down"
+  },
+  "codeRepeat": {
+    "message": "Type the code"
+  },
+  "codeRepeatText": {
+    "message": "This checks that you wrote it down correctly."
+  },
+  "codeShowAgain": {
+    "message": "Show the code again"
+  },
+  "codeEnter": {
+    "message": "Enter the recovery code"
+  },
+  "codeChanged": {
+    "message": "The new code works now. The old one no longer opens the vault."
+  },
+  "done": {
+    "message": "Done"
+  },
+  "noTouch": {
+    "message": "Touch ID is not available, so the vault opens with the code."
+  },
+  "vaultLocked": {
+    "message": "The vault is locked"
+  },
+  "unlockTouch": {
+    "message": "Open with Touch ID"
+  },
+  "useCode": {
+    "message": "Use the recovery code"
+  },
+  "findPasswords": {
+    "message": "Search the vault"
+  },
+  "forSite": {
+    "message": "For $1"
+  },
+  "fill": {
+    "message": "Fill in"
+  },
+  "filled": {
+    "message": "Filled in. Check it and sign in."
+  },
+  "addForSite": {
+    "message": "Add a login for this site"
+  },
+  "vaultEmpty": {
+    "message": "Nothing here yet. Add a login or import passwords in the settings."
+  },
+  "eraseForever": {
+    "message": "Erase “$1” forever"
+  },
+  "eraseSure": {
+    "message": "This cannot be undone. Click again to erase."
+  },
+  "itemTrashed": {
+    "message": "Moved to trash"
+  },
+  "copyPassword": {
+    "message": "Copy password"
+  },
+  "copyNumber": {
+    "message": "Copy card number"
+  },
+  "secretCopied": {
+    "message": "Copied. The clipboard clears itself in 45 seconds."
+  },
+  "kindLogin": {
+    "message": "Login"
+  },
+  "kindCard": {
+    "message": "Card"
+  },
+  "kindAddress": {
+    "message": "Address"
+  },
+  "showHide": {
+    "message": "Show or hide"
+  },
+  "generate": {
+    "message": "Make a strong password"
+  },
+  "oldPasswords": {
+    "message": "Earlier passwords"
+  },
+  "noCvc": {
+    "message": "fnq does not store the security code from the back of the card."
+  },
+  "field_title": {
+    "message": "Name"
+  },
+  "field_note": {
+    "message": "Note"
+  },
+  "field_username": {
+    "message": "Username or email"
+  },
+  "field_password": {
+    "message": "Password"
+  },
+  "field_sites": {
+    "message": "Sites, one per line"
+  },
+  "field_holder": {
+    "message": "Name on card"
+  },
+  "field_number": {
+    "message": "Card number"
+  },
+  "field_month": {
+    "message": "Month"
+  },
+  "field_year": {
+    "message": "Year"
+  },
+  "field_name": {
+    "message": "Full name"
+  },
+  "field_street": {
+    "message": "Street, house, flat"
+  },
+  "field_city": {
+    "message": "City"
+  },
+  "field_region": {
+    "message": "Region"
+  },
+  "field_postcode": {
+    "message": "Postcode"
+  },
+  "field_country": {
+    "message": "Country"
+  },
+  "field_phone": {
+    "message": "Phone"
+  },
+  "field_email": {
+    "message": "Email"
+  },
+  "importPasswords": {
+    "message": "Import passwords from a file"
+  },
+  "importHow": {
+    "message": "In your old browser, open the password manager settings and export passwords to a CSV file."
+  },
+  "importDone": {
+    "message": "Import finished"
+  },
+  "importResult": {
+    "message": "Added: $1. Already here: $2. Not imported: $3."
+  },
+  "deleteFileWhy": {
+    "message": "The file still holds your passwords in plain text, so it is best to delete it."
+  },
+  "keepFile": {
+    "message": "Keep it"
+  },
+  "deleteFile": {
+    "message": "Delete the file"
+  },
+  "fileDeleted": {
+    "message": "The file is deleted."
+  },
+  "newCode": {
+    "message": "Make a new recovery code"
+  },
+  "enableTouch": {
+    "message": "Turn on Touch ID"
+  },
+  "renewTouch": {
+    "message": "Set up Touch ID again"
+  },
+  "error_vault_locked": {
+    "message": "The vault is locked. Open it first."
+  },
+  "error_vault_exists": {
+    "message": "There is already a vault on this Mac."
+  },
+  "error_bad_code": {
+    "message": "There is a typing mistake in the code."
+  },
+  "error_wrong_code": {
+    "message": "This code does not fit."
+  },
+  "error_last_recovery": {
+    "message": "The vault must keep a recovery code."
+  },
+  "error_wrong_site": {
+    "message": "This login belongs to another site, so it was not filled in."
+  },
+  "error_no_form": {
+    "message": "There is no login form on this page."
+  },
+  "whereTo": {
+    "message": "Where to?"
+  },
+  "search": {
+    "message": "Search"
+  },
+  "toBoard": {
+    "message": "Note"
+  },
+  "writeNote": {
+    "message": "A thought to keep on the board"
+  },
+  "noteSaved": {
+    "message": "Saved to the board"
+  },
+  "go": {
+    "message": "Go"
+  },
+  "importLeft": {
+    "message": "Entries without a web address, such as Android apps, or with a very long note were not imported. Check the file before you delete it."
+  },
+  "lostDraft": {
+    "message": "The vault has locked. What was not saved is gone."
+  },
+  "codeExpired": {
+    "message": "The vault has locked, so the new code was dropped. Your old code still works."
+  },
+  "antivirus": {
+    "message": "Antivirus"
+  },
+  "avAbout": {
+    "message": "fnq checks every download on this Mac, inside archives, installers and disk images too. Nothing is sent anywhere."
+  },
+  "avRules": {
+    "message": "Apple's malware rules. Last update by macOS: $1"
+  },
+  "avLimits": {
+    "message": "This adds to the protection built into macOS. It knows known threats and cannot catch everything, so open only what you trust."
+  },
+  "avCheckFile": {
+    "message": "Check a file"
+  },
+  "avCheckFolder": {
+    "message": "Check a folder"
+  },
+  "avWorking": {
+    "message": "Pick what to check. A large folder can take a few minutes."
+  },
+  "avRecent": {
+    "message": "Recent checks"
+  },
+  "avQuarantine": {
+    "message": "Quarantine"
+  },
+  "avChecking": {
+    "message": "Checking…"
+  },
+  "avClean": {
+    "message": "No known threats found"
+  },
+  "avMatch": {
+    "message": "Malware: $1"
+  },
+  "avSuspicious": {
+    "message": "Suspicious: $1"
+  },
+  "avDisguised": {
+    "message": "A program that pretends to be a document. Do not open it."
+  },
+  "avUnchecked": {
+    "message": "Not checked: $1"
+  },
+  "avInside": {
+    "message": "Found in $1"
+  },
+  "avMoved": {
+    "message": "Moved to quarantine"
+  },
+  "avNotMoved": {
+    "message": "It is still in its place. Do not open it."
+  },
+  "avMove": {
+    "message": "Quarantine"
+  },
+  "avErase": {
+    "message": "Erase"
+  },
+  "avRestoreSure": {
+    "message": "This file matched a malware rule. Click again only if you are sure it is a mistake."
+  },
+  "avRestored": {
+    "message": "Put back: $1"
+  },
+  "reason_too_big": {
+    "message": "it is too large"
+  },
+  "reason_too_deep": {
+    "message": "too many archives inside each other"
+  },
+  "reason_too_many": {
+    "message": "there is too much inside"
+  },
+  "reason_encrypted": {
+    "message": "it is locked with a password"
+  },
+  "reason_broken": {
+    "message": "it is damaged or cannot be opened"
+  },
+  "reason_unsupported": {
+    "message": "fnq cannot open this kind of archive"
+  },
+  "reason_image_inside": {
+    "message": "there is a disk image inside; unpack it and check that"
+  },
+  "reason_timeout": {
+    "message": "the check took too long"
+  },
+  "reason_crashed": {
+    "message": "the check failed"
+  },
+  "reason_changed": {
+    "message": "the file was changing"
+  },
+  "reason_unreadable": {
+    "message": "fnq cannot read it"
+  },
+  "reason_no_rules": {
+    "message": "Apple's rules were not found on this Mac"
+  },
+  "reason_host": {
+    "message": "the local part of fnq did not answer"
+  },
+  "error_other_disk": {
+    "message": "A folder on another disk cannot be moved to quarantine. Delete it yourself."
+  },
+  "error_file_changed": {
+    "message": "The file has changed since the check. Check it again."
+  },
+  "history": {
+    "message": "History"
+  },
+  "foundHere": {
+    "message": "Found on this Mac"
+  },
+  "openTab": {
+    "message": "Open tab"
+  },
+  "kindFolder": {
+    "message": "Folder"
+  },
+  "inFolder": {
+    "message": "In a folder"
+  },
+  "visited": {
+    "message": "Visited"
+  },
+  "tidyTabs": {
+    "message": "Close duplicate tabs"
+  },
+  "tidyNothing": {
+    "message": "No duplicate tabs in this window."
+  },
+  "tidyDone": {
+    "message": "Duplicate tabs closed: $1"
+  },
+  "archive": {
+    "message": "Archived tabs"
+  },
+  "archiveAbout": {
+    "message": "Tabs you have not opened for a while close by themselves and wait here, encrypted on this Mac."
+  },
+  "archiveAfter": {
+    "message": "Put away after"
+  },
+  "archive_0": {
+    "message": "Never"
+  },
+  "archive_1": {
+    "message": "1 day"
+  },
+  "archive_3": {
+    "message": "3 days"
+  },
+  "archive_7": {
+    "message": "7 days"
+  },
+  "archive_30": {
+    "message": "30 days"
+  },
+  "archiveOn": {
+    "message": "Pinned tabs, tabs with sound and the open tab always stay."
+  },
+  "archiveFind": {
+    "message": "Search archived tabs"
+  },
+  "archiveEmpty": {
+    "message": "Nothing here yet."
+  },
+  "inArchive": {
+    "message": "Archived"
+  },
+  "peek": {
+    "message": "Peek at link"
+  },
+  "recentTab": {
+    "message": "Back to the last used tab"
+  },
+  "folderActions": {
+    "message": "Actions for “$1”"
+  },
+  "openFolder": {
+    "message": "Open folder"
+  },
+  "folderBoard": {
+    "message": "Open its board"
+  },
+  "keepTabs": {
+    "message": "Save open tabs to the folder"
+  },
+  "tabsKept": {
+    "message": "Saved to the folder: $1"
+  },
+  "folderNotOpen": {
+    "message": "This folder has no open pages in this window."
+  },
+  "sleepFolder": {
+    "message": "Put its tabs to sleep"
+  },
+  "folderSleeps": {
+    "message": "Tabs asleep: $1. They load again when you open them."
+  },
+  "nothingToSleep": {
+    "message": "This folder has no tabs to put to sleep."
+  },
+  "deleteNamed": {
+    "message": "Delete “$1”?"
+  },
+  "color": {
+    "message": "Color"
+  },
+  "color_none": {
+    "message": "No color"
+  },
+  "color_pink": {
+    "message": "Pink"
+  },
+  "color_purple": {
+    "message": "Purple"
+  },
+  "color_blue": {
+    "message": "Blue"
+  },
+  "color_cyan": {
+    "message": "Cyan"
+  },
+  "color_green": {
+    "message": "Green"
+  },
+  "color_yellow": {
+    "message": "Yellow"
+  },
+  "color_orange": {
+    "message": "Orange"
+  },
+  "color_red": {
+    "message": "Red"
+  },
+  "color_grey": {
+    "message": "Grey"
+  },
+  "openItem": {
+    "message": "Open"
+  },
+  "rename": {
+    "message": "Rename"
+  },
+  "itemName": {
+    "message": "Name"
+  },
+  "moveUp": {
+    "message": "Move up"
+  },
+  "moveDown": {
+    "message": "Move down"
+  },
+  "removeItem": {
+    "message": "Remove from the folder"
+  },
+  "action": {
+    "message": "Action"
+  },
+  "noteSavedOn": {
+    "message": "Saved to the board “$1”"
+  },
+  "newBoard": {
+    "message": "New board"
+  },
+  "boardName": {
+    "message": "Board name"
+  },
+  "editBoard": {
+    "message": "Board settings"
+  },
+  "deleteBoard": {
+    "message": "Delete board"
+  },
+  "deleteBoardNote": {
+    "message": "Its cards go to the trash. You can restore them from there to the shared board."
+  },
+  "undoStep": {
+    "message": "Undo"
+  },
+  "redoStep": {
+    "message": "Redo"
+  },
+  "actualSize": {
+    "message": "Actual size"
+  },
+  "keys": {
+    "message": "Keyboard and mouse"
+  },
+  "keyBoards": {
+    "message": "Previous and next board"
+  },
+  "keyDrag": {
+    "message": "drag"
+  },
+  "keyFrame": {
+    "message": "Select several cards"
+  },
+  "keyPaste": {
+    "message": "Copy, cut and paste, also between boards"
+  },
+  "keyUndo": {
+    "message": "Undo and redo"
+  },
+  "keyZoom": {
+    "message": "Zoom"
+  },
+  "keyMarks": {
+    "message": "Bold and italic while you write"
+  },
+  "markdownHint": {
+    "message": "Drop or paste photos, videos and files right here. Select text to format it."
+  },
+  "emptyTrash": {
+    "message": "Empty the trash"
+  },
+  "emptyTrashNote": {
+    "message": "Cards that will be erased for good: $1. This cannot be undone."
+  },
+  "selectAll": {
+    "message": "Select all cards"
+  },
+  "branchHow": {
+    "message": "Click to add a branch, or pull to another card to connect them"
+  },
+  "trashedMany": {
+    "message": "Cards moved to the trash: $1"
+  },
+  "movedTo": {
+    "message": "Moved to “$1”"
+  },
+  "edit": {
+    "message": "Edit"
+  },
+  "duplicate": {
+    "message": "Duplicate"
+  },
+  "selectBranch": {
+    "message": "Select with branches"
+  },
+  "detach": {
+    "message": "Disconnect from its card"
+  },
+  "moveToBoard": {
+    "message": "Move to another board"
+  },
+  "riskyPasswords": {
+    "message": "Passwords worth changing: $1"
+  },
+  "risk_weak": {
+    "message": "Weak"
+  },
+  "risk_reused": {
+    "message": "Used twice"
+  },
+  "copyCode": {
+    "message": "Copy one-time code"
+  },
+  "codeCopied": {
+    "message": "One-time code copied. It works for $1 more seconds."
+  },
+  "field_otp": {
+    "message": "Key for one-time codes"
+  },
+  "otpHelp": {
+    "message": "The site shows it next to the QR code when you turn on two-step sign-in."
+  },
+  "error_bad_setup": {
+    "message": "This is not a key for one-time codes. Copy the key or the otpauth address from the site."
+  },
+  "tools": {
+    "message": "Tools"
+  },
+  "lookOfDrawing": {
+    "message": "Color and line"
+  },
+  "tool_select": {
+    "message": "Select"
+  },
+  "tool_hand": {
+    "message": "Move the board"
+  },
+  "tool_pen": {
+    "message": "Pen"
+  },
+  "tool_marker": {
+    "message": "Marker"
+  },
+  "tool_eraser": {
+    "message": "Eraser"
+  },
+  "tool_line": {
+    "message": "Line"
+  },
+  "tool_arrow": {
+    "message": "Arrow"
+  },
+  "tool_shape": {
+    "message": "Shape"
+  },
+  "tool_poly": {
+    "message": "Polygon by corners"
+  },
+  "tool_text": {
+    "message": "Text"
+  },
+  "shape_rect": {
+    "message": "Rectangle"
+  },
+  "shape_ellipse": {
+    "message": "Ellipse"
+  },
+  "shape_triangle": {
+    "message": "Triangle"
+  },
+  "shape_diamond": {
+    "message": "Diamond"
+  },
+  "shape_hexagon": {
+    "message": "Hexagon"
+  },
+  "shape_star": {
+    "message": "Star"
+  },
+  "width_2": {
+    "message": "Thin"
+  },
+  "width_4": {
+    "message": "Medium"
+  },
+  "width_8": {
+    "message": "Thick"
+  },
+  "fill_none": {
+    "message": "No fill"
+  },
+  "fill_tint": {
+    "message": "Light fill"
+  },
+  "fill_solid": {
+    "message": "Solid fill"
+  },
+  "dashed": {
+    "message": "Dashed"
+  },
+  "snapToGrid": {
+    "message": "Snap to the grid"
+  },
+  "addFiles": {
+    "message": "Add pictures, video and files"
+  },
+  "editText": {
+    "message": "Edit text"
+  },
+  "saveToMac": {
+    "message": "Save to this Mac"
+  },
+  "toFront": {
+    "message": "Bring to front"
+  },
+  "toBack": {
+    "message": "Send to back"
+  },
+  "aDrawing": {
+    "message": "Drawing"
+  },
+  "aShape": {
+    "message": "Shape"
+  },
+  "aText": {
+    "message": "Text"
+  },
+  "aFile": {
+    "message": "File"
+  },
+  "noDirectories": {
+    "message": "Folders cannot be added. Drop the files from inside."
+  },
+  "error_too_large_file": {
+    "message": "Files on a board can be up to 500 MB."
+  },
+  "keyHands": {
+    "message": "Select, move the board"
+  },
+  "keyInk": {
+    "message": "Pen, marker, eraser"
+  },
+  "keyShapes": {
+    "message": "Rectangle, ellipse, line, arrow, polygon"
+  },
+  "keyStraight": {
+    "message": "Even sides and straight angles"
+  },
+  "keyWait": {
+    "message": "Hold still"
+  },
+  "keyHold": {
+    "message": "A drawn stroke becomes an even shape"
+  },
+  "keySpace": {
+    "message": "Space"
+  },
+  "keyPan": {
+    "message": "Move the board with any tool"
+  },
+  "openWindows": {
+    "message": "Switch windows"
+  },
+  "windows": {
+    "message": "Windows"
+  },
+  "window": {
+    "message": "Window"
+  },
+  "thisWindow": {
+    "message": "this window"
+  },
+  "tabCount": {
+    "message": "Tabs: $1"
+  },
+  "windowSetup": {
+    "message": "Window name and sets"
+  },
+  "windowName": {
+    "message": "Window name"
+  },
+  "modes": {
+    "message": "Window modes"
+  },
+  "sets": {
+    "message": "Saved sets"
+  },
+  "modeTabs": {
+    "message": "Tabs"
+  },
+  "modeTabsAbout": {
+    "message": "Show this window's tabs as a vertical list"
+  },
+  "modeFolder": {
+    "message": "Folder"
+  },
+  "modeFolderAbout": {
+    "message": "Show only tabs of the current folder"
+  },
+  "modeQuiet": {
+    "message": "Quiet"
+  },
+  "modeQuietAbout": {
+    "message": "Mute all tabs in this window"
+  },
+  "modeFull": {
+    "message": "Full screen"
+  },
+  "modeFullAbout": {
+    "message": "Open this window in full screen"
+  },
+  "noModes": {
+    "message": "No modes"
+  },
+  "saveSetAs": {
+    "message": "Save the current modes as a set"
+  },
+  "saveSet": {
+    "message": "Save set"
+  },
+  "findTab": {
+    "message": "Find a tab"
+  },
+  "noTabsHere": {
+    "message": "No tabs here yet."
+  },
+  "newTab": {
+    "message": "New tab"
+  },
+  "closeTab": {
+    "message": "Close: $1"
+  },
+  "pinTab": {
+    "message": "Pin"
+  },
+  "unpinTab": {
+    "message": "Unpin"
+  },
+  "tabGroup": {
+    "message": "Tab group"
+  },
+  "shortcutIs": {
+    "message": "Shortcut: $1"
+  },
+  "noShortcut": {
+    "message": "No shortcut yet"
+  },
+  "setShortcut": {
+    "message": "Set a shortcut"
+  },
+  "error_too_many_sets": {
+    "message": "There are 30 sets already. Remove one first."
+  },
+  "agents": {
+    "message": "Agents"
+  },
+  "agentsOn": {
+    "message": "Agent access"
+  },
+  "agentsAreOn": {
+    "message": "On"
+  },
+  "agentsAreOff": {
+    "message": "Off"
+  },
+  "agentsWaiting": {
+    "message": "Starting"
+  },
+  "agentsAbout": {
+    "message": "Codex and Claude Code can use this browser: read tabs, open pages, click, type, and manage folders and notes. You decide each time a new program asks."
+  },
+  "agentSecretsNote": {
+    "message": "Agents do not see what is in the vault, or typed passwords and card numbers. Keys in the text of pages are cut out when fnq recognises them. fnq fills in a login itself, and only after asking you."
+  },
+  "agentsCloud": {
+    "message": "What an agent reads goes to its maker, OpenAI or Anthropic."
+  },
+  "agentsPages": {
+    "message": "fnq may not read pages yet, so agents see only tabs, folders and notes."
+  },
+  "agentsAllow": {
+    "message": "Allow"
+  },
+  "agentsConnect": {
+    "message": "Connect a program"
+  },
+  "agentKnows": {
+    "message": "Connected"
+  },
+  "agentWillRun": {
+    "message": "fnq will run this command, which adds fnq to its settings:"
+  },
+  "agentNotFound": {
+    "message": "Not found on this Mac. If you have it, run this command yourself:"
+  },
+  "agentConnect": {
+    "message": "Connect"
+  },
+  "agentDisconnect": {
+    "message": "Disconnect"
+  },
+  "agentConnected": {
+    "message": "$1 is connected. Start a new conversation in it."
+  },
+  "agentDisconnected": {
+    "message": "$1 is disconnected."
+  },
+  "agentsAllowed": {
+    "message": "Until the browser closes"
+  },
+  "agentFrom": {
+    "message": "started by $1"
+  },
+  "agentMode_ask": {
+    "message": "asks before every action"
+  },
+  "agentMode_free": {
+    "message": "acts without asking"
+  },
+  "agentMode_no": {
+    "message": "refused"
+  },
+  "agentForget": {
+    "message": "Ask again"
+  },
+  "agentsLog": {
+    "message": "What agents did"
+  },
+  "agentsLogEmpty": {
+    "message": "Nothing yet. The list is cleared when the browser closes."
+  },
+  "agentResult_done": {
+    "message": "done"
+  },
+  "agentResult_refused": {
+    "message": "refused"
+  },
+  "agentResult_failed": {
+    "message": "failed"
+  },
+  "agentResult_stopped": {
+    "message": "stopped"
+  },
+  "agentResult_waiting": {
+    "message": "waiting"
+  },
+  "agentAccess": {
+    "message": "Let it use the browser?"
+  },
+  "agentAccessNote": {
+    "message": "It will be able to read your open tabs, folders, notes and history. The answer holds until the browser closes."
+  },
+  "agentAsk": {
+    "message": "Yes, ask before every action"
+  },
+  "agentFree": {
+    "message": "Yes, stop asking"
+  },
+  "agentRefuse": {
+    "message": "Refuse"
+  },
+  "agentYes": {
+    "message": "Allow"
+  },
+  "agentNo": {
+    "message": "No"
+  },
+  "agentLoginNote": {
+    "message": "fnq fills in the login itself. The agent does not see it."
+  },
+  "error_agents_elsewhere": {
+    "message": "Agents already work in another browser with fnq. Turn them off there first."
+  },
+  "error_agent_setup": {
+    "message": "The program did not accept the command. Copy it and run it in a terminal to see why."
+  },
+  "agentTool_tabs_list": {
+    "message": "See the list of tabs"
+  },
+  "agentTool_page_read": {
+    "message": "Read a page"
+  },
+  "agentTool_page_look": {
+    "message": "Look at buttons and fields"
+  },
+  "agentTool_folders_list": {
+    "message": "See folders"
+  },
+  "agentTool_notes_list": {
+    "message": "Read notes"
+  },
+  "agentTool_notes_search": {
+    "message": "Search notes"
+  },
+  "agentTool_history_search": {
+    "message": "Search history"
+  },
+  "agentTool_logins_list": {
+    "message": "See names of logins"
+  },
+  "agentTool_tab_open": {
+    "message": "Open a tab"
+  },
+  "agentTool_tab_show": {
+    "message": "Show a tab"
+  },
+  "agentTool_tab_close": {
+    "message": "Close a tab"
+  },
+  "agentTool_tab_go": {
+    "message": "Go to an address"
+  },
+  "agentTool_page_click": {
+    "message": "Click"
+  },
+  "agentTool_page_type": {
+    "message": "Type text"
+  },
+  "agentTool_login_fill": {
+    "message": "Fill in a login"
+  },
+  "agentTool_folder_create": {
+    "message": "Make a folder"
+  },
+  "agentTool_folder_edit": {
+    "message": "Change a folder"
+  },
+  "agentTool_folder_delete": {
+    "message": "Delete a folder"
+  },
+  "agentTool_folder_open": {
+    "message": "Open a folder"
+  },
+  "agentTool_folder_add_site": {
+    "message": "Save a site in a folder"
+  },
+  "agentTool_folder_remove_item": {
+    "message": "Remove from a folder"
+  },
+  "agentTool_item_open": {
+    "message": "Open a saved thing"
+  },
+  "agentTool_note_add": {
+    "message": "Add a note"
+  },
+  "agentTool_note_edit": {
+    "message": "Change a note"
+  },
+  "agentTool_note_delete": {
+    "message": "Move a note to the trash"
+  },
+  "folderLook": {
+    "message": "Look"
+  },
+  "avatar": {
+    "message": "Avatar"
+  },
+  "cover": {
+    "message": "Background"
+  },
+  "emoji": {
+    "message": "Emoji"
+  },
+  "emojiHow": {
+    "message": "Type or paste an emoji"
+  },
+  "noAvatar": {
+    "message": "No avatar"
+  },
+  "ownPicture": {
+    "message": "Own picture"
+  },
+  "cover_plain": {
+    "message": "Plain"
+  },
+  "cover_tint": {
+    "message": "Tinted"
+  },
+  "cover_solid": {
+    "message": "Full color"
+  },
+  "sign_book": {
+    "message": "Book"
+  },
+  "sign_cap": {
+    "message": "Studies"
+  },
+  "sign_work": {
+    "message": "Work"
+  },
+  "sign_code": {
+    "message": "Code"
+  },
+  "sign_game": {
+    "message": "Games"
+  },
+  "sign_music": {
+    "message": "Music"
+  },
+  "sign_film": {
+    "message": "Video"
+  },
+  "sign_camera": {
+    "message": "Camera"
+  },
+  "sign_plane": {
+    "message": "Travel"
+  },
+  "sign_pin": {
+    "message": "Place"
+  },
+  "sign_car": {
+    "message": "Car"
+  },
+  "sign_cart": {
+    "message": "Shopping"
+  },
+  "sign_money": {
+    "message": "Money"
+  },
+  "sign_cup": {
+    "message": "Cup"
+  },
+  "sign_house": {
+    "message": "House"
+  },
+  "sign_heart": {
+    "message": "Heart"
+  },
+  "sign_star": {
+    "message": "Star"
+  },
+  "sign_bolt": {
+    "message": "Lightning"
+  },
+  "sign_leaf": {
+    "message": "Leaf"
+  },
+  "sign_paw": {
+    "message": "Paw"
+  },
+  "sign_ball": {
+    "message": "Ball"
+  },
+  "sign_flask": {
+    "message": "Science"
+  },
+  "sign_chat": {
+    "message": "Chat"
+  },
+  "sign_gift": {
+    "message": "Gift"
+  },
+  "sign_brush": {
+    "message": "Art"
+  },
+  "sign_globe": {
+    "message": "World"
+  },
+  "error_not_a_picture": {
+    "message": "This file is not a picture that fnq can open."
+  },
+  "homeBoard": {
+    "message": "Home"
+  },
+  "tasksAndStickers": {
+    "message": "Tasks and stickers"
+  },
+  "tasks": {
+    "message": "Tasks"
+  },
+  "newTask": {
+    "message": "New task"
+  },
+  "editTask": {
+    "message": "Change the task"
+  },
+  "removeTask": {
+    "message": "Remove the task"
+  },
+  "clearDone": {
+    "message": "Remove done"
+  },
+  "taskRemoved": {
+    "message": "Task removed"
+  },
+  "tasksRemoved": {
+    "message": "Tasks removed: $1"
+  },
+  "stickers": {
+    "message": "Stickers"
+  },
+  "addSticker": {
+    "message": "New sticker"
+  },
+  "addPictureSticker": {
+    "message": "Sticker from a picture"
+  },
+  "openHomeBoard": {
+    "message": "Open as a board"
+  },
+  "stickerHint": {
+    "message": "Write something"
+  },
+  "editSticker": {
+    "message": "Change the sticker"
+  },
+  "removeSticker": {
+    "message": "Remove the sticker"
+  },
+  "stickerRemoved": {
+    "message": "The sticker is in the trash"
+  },
+  "stickerTwice": {
+    "message": "The sticker was changed in another window, so there are two now"
+  },
+  "blockedTitle": {
+    "message": "Blocked"
+  },
+  "blockedOff": {
+    "message": "fnq can count ads and trackers that were blocked. For this the browser lets it see the addresses of requests. Only numbers are kept, on this Mac."
+  },
+  "blockedOn": {
+    "message": "Start counting"
+  },
+  "blockedStop": {
+    "message": "Stop counting"
+  },
+  "blockedClear": {
+    "message": "Clear the numbers"
+  },
+  "blockedClearNote": {
+    "message": "All numbers start from zero. This cannot be undone."
+  },
+  "clear": {
+    "message": "Clear"
+  },
+  "blockedSince": {
+    "message": "Counting since $1"
+  },
+  "blockedPaused": {
+    "message": "Counting is off"
+  },
+  "period": {
+    "message": "Period"
+  },
+  "today": {
+    "message": "Today"
+  },
+  "days7": {
+    "message": "7 days"
+  },
+  "allTime": {
+    "message": "All time"
+  },
+  "more": {
+    "message": "More"
+  },
+  "blocked_ads": {
+    "message": "Ads"
+  },
+  "blocked_trackers": {
+    "message": "Trackers"
+  },
+  "blocked_danger": {
+    "message": "Dangerous sites"
+  },
+  "blocked_other": {
+    "message": "Other"
+  },
+  "blocked_files": {
+    "message": "Harmful files"
+  },
+  "blockedHow_ads": {
+    "message": "Blocked requests that EasyList names"
+  },
+  "blockedHow_trackers": {
+    "message": "Blocked requests that EasyPrivacy and uBlock Privacy name"
+  },
+  "blockedHow_danger": {
+    "message": "Blocked requests to sites from malware and scam lists"
+  },
+  "blockedHow_other": {
+    "message": "Blocked, but the lists do not say what it was"
+  },
+  "blockedHow_files": {
+    "message": "Downloads in which fnq's antivirus found malware"
+  },
+  "agentTool_tasks_list": {
+    "message": "Read tasks"
+  },
+  "agentTool_task_add": {
+    "message": "Add a task"
+  },
+  "agentTool_task_tick": {
+    "message": "Tick a task"
+  },
+  "agentTool_task_remove": {
+    "message": "Remove a task"
+  },
+  "agentTool_sticker_add": {
+    "message": "Add a sticker"
+  },
+  "agentEnter": {
+    "message": "Then it presses Enter, which can send the form."
+  },
+  "agentEmpties": {
+    "message": "The whole text of the note will be erased."
+  },
+  "agentLong": {
+    "message": "Characters in total: $1. Scroll to see everything."
+  },
+  "spaceField": {
+    "message": "Find in the folder or add: a link, a thought"
+  },
+  "spaceCounts": {
+    "message": "Open tabs: $1 · Saved: $2 · Notes: $3 · Files and apps: $4"
+  },
+  "spaceEmpty": {
+    "message": "Empty so far"
+  },
+  "spaceShow": {
+    "message": "What to show"
+  },
+  "spaceAll": {
+    "message": "Everything"
+  },
+  "spaceNotes": {
+    "message": "Notes"
+  },
+  "spaceFiles": {
+    "message": "Files and apps"
+  },
+  "spaceOpen": {
+    "message": "Open"
+  },
+  "spaceSaved": {
+    "message": "Saved"
+  },
+  "openAll": {
+    "message": "Open all"
+  },
+  "spaceWhole": {
+    "message": "Give this block the whole width"
+  },
+  "spaceBack": {
+    "message": "Show everything again"
+  },
+  "spaceRest": {
+    "message": "Show all: $1"
+  },
+  "spaceNewNote": {
+    "message": "Write a thought"
+  },
+  "editNote": {
+    "message": "Change the note"
+  },
+  "noteTwice": {
+    "message": "The note was changed in another window, so now there are two"
+  },
+  "addSite": {
+    "message": "Add a site"
+  },
+  "siteAddress": {
+    "message": "Address of the site"
+  },
+  "addThing": {
+    "message": "Add"
+  },
+  "error_not_an_address": {
+    "message": "This does not look like a web address."
+  },
+  "addFileLink": {
+    "message": "File on this Mac"
+  },
+  "addAppLink": {
+    "message": "App on this Mac"
+  },
+  "addFileCopy": {
+    "message": "Copy files into the folder"
+  },
+  "uploading": {
+    "message": "Copying: $1%"
+  },
+  "orderMine": {
+    "message": "My order"
+  },
+  "orderName": {
+    "message": "By name"
+  },
+  "orderNew": {
+    "message": "Newest first"
+  },
+  "orderHow": {
+    "message": "Order"
+  },
+  "willOpen": {
+    "message": "Open “$1”"
+  },
+  "willSite": {
+    "message": "Save the site"
+  },
+  "willSites": {
+    "message": "Save sites: $1"
+  },
+  "willNote": {
+    "message": "Write a note"
+  },
+  "spaceAdded": {
+    "message": "Added to the folder"
+  },
+  "spaceKnown": {
+    "message": "The folder has this already"
+  },
+  "pick": {
+    "message": "Select"
+  },
+  "pickThis": {
+    "message": "Select “$1”"
+  },
+  "thingActions": {
+    "message": "Actions for “$1”"
+  },
+  "spacePickedBar": {
+    "message": "Selected things"
+  },
+  "pickedCount": {
+    "message": "Selected: $1"
+  },
+  "unpick": {
+    "message": "Clear the selection"
+  },
+  "keepIt": {
+    "message": "Save to the folder"
+  },
+  "toFolder": {
+    "message": "Move to a folder"
+  },
+  "closeIt": {
+    "message": "Close"
+  },
+  "takeOut": {
+    "message": "Remove"
+  },
+  "openedMany": {
+    "message": "Tabs opened: $1"
+  },
+  "openedSome": {
+    "message": "Opened $1 of $2. Press again for the rest."
+  },
+  "openAlready": {
+    "message": "All of them are open already"
+  },
+  "removedMany": {
+    "message": "Removed: $1"
+  },
+  "closedOne": {
+    "message": "Tab closed"
+  },
+  "removedNote": {
+    "message": "The note is in the trash of the board"
+  },
+  "movedInto": {
+    "message": "Moved to “$1”: $2"
+  },
+  "spaceFirst": {
+    "message": "Where shall we start?"
+  },
+  "spaceFirstHow": {
+    "message": "Paste a link into the field above, drop a link or a file here, or choose:"
+  },
+  "startTabs": {
+    "message": "Save tabs and windows"
+  },
+  "startTabsHow": {
+    "message": "tabs open: $1, windows: $2"
+  },
+  "startNote": {
+    "message": "Write a note"
+  },
+  "startNoteHow": {
+    "message": "it goes onto the folder's board"
+  },
+  "startFile": {
+    "message": "Add a file"
+  },
+  "startFileHow": {
+    "message": "or an app from this Mac"
+  },
+  "readAloud": {
+    "message": "Read aloud"
+  },
+  "readPause": {
+    "message": "Pause"
+  },
+  "readResume": {
+    "message": "Go on"
+  },
+  "readBack": {
+    "message": "Previous sentence"
+  },
+  "readNext": {
+    "message": "Next sentence"
+  },
+  "readStop": {
+    "message": "Close"
+  },
+  "readSpeed": {
+    "message": "Speed"
+  },
+  "readVoice": {
+    "message": "Voice"
+  },
+  "readQuality": {
+    "message": "Voice model"
+  },
+  "readQuality_auto": {
+    "message": "Automatic"
+  },
+  "readQuality_good": {
+    "message": "Always best"
+  },
+  "readQuality_fast": {
+    "message": "Always fast"
+  },
+  "readPlace": {
+    "message": "$1 of $2"
+  },
+  "readPreparing": {
+    "message": "Getting ready…"
+  },
+  "readFast": {
+    "message": "fast model"
+  },
+  "readDownloadTitle": {
+    "message": "Voices for reading aloud"
+  },
+  "readDownloadAbout": {
+    "message": "The voices work on this Mac and need $1 GB. They are downloaded once from Hugging Face. Your texts are not sent anywhere."
+  },
+  "readDownload": {
+    "message": "Download"
+  },
+  "readDownloadGoOn": {
+    "message": "Continue the download"
+  },
+  "readAmount": {
+    "message": "$1 of $2 GB"
+  },
+  "error_nothing_to_read": {
+    "message": "Select some text first."
+  },
+  "error_voice_missing": {
+    "message": "This copy of fnq was built without a voice. See “Read aloud” in the README."
+  },
+  "error_voice_crashed": {
+    "message": "The voice stopped unexpectedly. Try again."
+  },
+  "error_voice_failed": {
+    "message": "This sentence could not be read."
+  },
+  "error_models_missing": {
+    "message": "The voices are not downloaded yet."
+  },
+  "error_models_busy": {
+    "message": "The voices are already being downloaded."
+  },
+  "error_models_offline": {
+    "message": "The download was interrupted. What is here is kept."
+  },
+  "error_models_damaged": {
+    "message": "A downloaded file was damaged and has been removed. Try again."
+  },
+  "error_disk_full": {
+    "message": "The file could not be written. Is there enough free space?"
+  },
+  "readRemove": {
+    "message": "Delete the voices"
+  },
+  "readRemoveSure": {
+    "message": "This deletes the voices from this Mac and frees 3.3 GB. Click again if you are sure."
+  },
+  "updateReady": {
+    "message": "fnq has new files. Until it restarts, some things may not work."
+  },
+  "updateNow": {
+    "message": "Restart fnq"
+  },
+  "updateFailed": {
+    "message": "fnq could not restart. Save what you are editing and try again."
+  },
+  "videoTitle": {
+    "message": "Video on top"
+  },
+  "videoAbout": {
+    "message": "When you leave a tab, its video goes on in a small window, even over other apps. This needs access to all sites."
+  },
+  "videoOn": {
+    "message": "Turn on"
+  },
+  "videoIsOn": {
+    "message": "The small window appears by itself when you leave a tab with a video."
+  },
+  "videoStep": {
+    "message": "No window appears? The browser needs one more step, and only you can do it:"
+  },
+  "videoFind": {
+    "message": "Open the settings and find the list of sites that are allowed to enter picture-in-picture automatically, at the bottom."
+  },
+  "videoAdd": {
+    "message": "Press “Add” there and paste $1. The button below copies it."
+  },
+  "videoSettings": {
+    "message": "Open settings"
+  },
+  "helperTitle": {
+    "message": "Sign next to text"
+  },
+  "helperAbout": {
+    "message": "Select text on any page, and fnq offers to read it aloud or keep it. For this it needs access to all sites. It takes the text only when you pick an action."
+  },
+  "helperOn": {
+    "message": "Show it"
+  },
+  "helperIsOn": {
+    "message": "It appears when you select text."
+  },
+  "helperHidden": {
+    "message": "Hidden sites: $1"
+  },
+  "helperRead": {
+    "message": "Aloud"
+  },
+  "helperTask": {
+    "message": "Task"
+  },
+  "helperSticker": {
+    "message": "Sticker"
+  },
+  "helperFind": {
+    "message": "Look up in fnq"
+  },
+  "helperHide": {
+    "message": "Hide on this site"
+  },
+  "helperOff": {
+    "message": "Turn the sign off"
+  },
+  "helperReading": {
+    "message": "The controls are in the side panel"
+  },
+  "helperTaskSaved": {
+    "message": "Added to your tasks"
+  },
+  "helperStickerSaved": {
+    "message": "Sticker is on the new tab"
+  },
+  "helperFailed": {
+    "message": "That did not work. Try once more."
+  },
+  "error_helper_access": {
+    "message": "Without access to all sites the sign cannot appear."
+  },
+  "error_helper_long": {
+    "message": "This text is too long. Select less."
+  },
+  "uploadTitle": {
+    "message": "Clean uploads"
+  },
+  "uploadAbout": {
+    "message": "When you give a site a photo or a PDF, fnq first takes out the place, the date, the author and other private details. HEIC photos become JPG. The file on your Mac stays as it is. For this it needs access to all sites."
+  },
+  "uploadOn": {
+    "message": "Turn on"
+  },
+  "uploadIsOn": {
+    "message": "Photos and PDFs go to sites clean. Videos, Word files and text hidden under black boxes in a PDF are not cleaned."
+  },
+  "uploadHidden": {
+    "message": "Off on sites: $1"
+  },
+  "uploadShowAgain": {
+    "message": "Clean again on $1"
+  },
+  "uploadReload": {
+    "message": "It is on. Load your open tabs again, so that it works there for sure."
+  },
+  "uploadBusy": {
+    "message": "Cleaning $1…"
+  },
+  "uploadBusyMany": {
+    "message": "Cleaning files: $1…"
+  },
+  "uploadDone": {
+    "message": "$1 went out without $2"
+  },
+  "uploadDoneMany": {
+    "message": "$1 files went out without $2"
+  },
+  "uploadNothing": {
+    "message": "Nothing private found in $1"
+  },
+  "uploadNothingMany": {
+    "message": "Nothing private found in the files"
+  },
+  "uploadAsIs": {
+    "message": "$1 went out as it is, not cleaned"
+  },
+  "uploadAsIsMany": {
+    "message": "$1 files went out as they are, not cleaned"
+  },
+  "uploadNote": {
+    "message": "$1 went out as it was. fnq does not clean this kind of file."
+  },
+  "uploadNoteMany": {
+    "message": "$1 files went out as they were. fnq does not clean this kind of file."
+  },
+  "uploadMissed": {
+    "message": "$1 is a photo or a PDF under another name. It went out without being cleaned."
+  },
+  "uploadMissed_picker": {
+    "message": "This site opens files in its own way. fnq did not clean what you chose."
+  },
+  "uploadMissed_clipboard": {
+    "message": "This site read the clipboard by itself. fnq did not clean the picture."
+  },
+  "uploadJpg": {
+    "message": "$1 went out as a JPG without $2"
+  },
+  "uploadJpgPlain": {
+    "message": "$1 went out as a JPG. Nothing private was in it."
+  },
+  "uploadJpgMany": {
+    "message": "Turned from HEIC into JPG: $1"
+  },
+  "uploadKept_not_converted": {
+    "message": "$1 could not be turned into a JPG."
+  },
+  "uploadKept_signed": {
+    "message": "$1 is signed. Cleaning would break the signature."
+  },
+  "uploadKept_locked": {
+    "message": "$1 is locked. Cleaning would take the lock off."
+  },
+  "uploadKept_damaged": {
+    "message": "$1 could not be cleaned: the file is damaged."
+  },
+  "uploadKept_unsupported": {
+    "message": "$1 could not be cleaned: fnq does not know this format yet."
+  },
+  "uploadKept_too_big": {
+    "message": "$1 could not be cleaned: it is too large."
+  },
+  "uploadKept_timeout": {
+    "message": "$1 could not be cleaned: it took too long."
+  },
+  "uploadKept_crashed": {
+    "message": "$1 could not be cleaned."
+  },
+  "uploadKept_not_clean": {
+    "message": "$1 could not be cleaned completely."
+  },
+  "uploadKept_unreadable": {
+    "message": "$1 could not be read."
+  },
+  "uploadKept_host": {
+    "message": "$1 could not be cleaned: the local part of fnq does not answer."
+  },
+  "uploadStays_comments": {
+    "message": "$1 is clean, but the comments and the names on them are still in it."
+  },
+  "uploadStays_attachments": {
+    "message": "$1 is clean, but the files attached to it are not."
+  },
+  "uploadStays_comments_attachments": {
+    "message": "$1 is clean, but the comments with their names and the attached files are still in it."
+  },
+  "uploadFolder": {
+    "message": "fnq cannot clean a whole folder. It has not been sent."
+  },
+  "uploadNotSent": {
+    "message": "Nothing has been sent yet."
+  },
+  "uploadSendAsIs": {
+    "message": "Send as it is"
+  },
+  "uploadSend": {
+    "message": "Send"
+  },
+  "uploadDont": {
+    "message": "Don't send"
+  },
+  "uploadNext": {
+    "message": "Next one as it is"
+  },
+  "uploadNotHere": {
+    "message": "Not on this site"
+  },
+  "uploadOk": {
+    "message": "OK"
+  },
+  "uploadNextSet": {
+    "message": "The next upload in this tab goes out as it is, not cleaned."
+  },
+  "uploadLost": {
+    "message": "fnq was updated. Nothing has been sent. Load this page again and choose the file once more."
+  },
+  "uploadPart_location": {
+    "message": "the place"
+  },
+  "uploadPart_date": {
+    "message": "the date"
+  },
+  "uploadPart_camera": {
+    "message": "camera details"
+  },
+  "uploadPart_author": {
+    "message": "the author"
+  },
+  "uploadPart_title": {
+    "message": "the title"
+  },
+  "uploadPart_program": {
+    "message": "the program's name"
+  },
+  "uploadPart_comment": {
+    "message": "notes"
+  },
+  "uploadPart_preview": {
+    "message": "the small preview"
+  },
+  "uploadPart_history": {
+    "message": "older versions"
+  },
+  "uploadPart_other": {
+    "message": "other hidden data"
+  },
+  "error_upload_access": {
+    "message": "Without access to all sites fnq cannot clean uploads."
+  },
+  "error_upload_host": {
+    "message": "The local part of fnq cannot clean files yet. Build it again and run “fnq-host install”."
+  },
+  "addTabs": {
+    "message": "Tabs and windows"
+  },
+  "noTabsOpen": {
+    "message": "No sites are open right now."
+  },
+  "thisWindowTitle": {
+    "message": "This window"
+  },
+  "pickWindow": {
+    "message": "Pick all tabs: $1"
+  },
+  "keepWindow": {
+    "message": "Whole window"
+  },
+  "keepWindowHow": {
+    "message": "Save all tabs together. Later they open as one window."
+  },
+  "keepPicked": {
+    "message": "Save tabs"
+  },
+  "closeAfter": {
+    "message": "Close what was saved"
+  },
+  "windowKept": {
+    "message": "Window saved, tabs: $1"
+  },
+  "textFont": {
+    "message": "Font"
+  },
+  "textSize": {
+    "message": "Text size"
+  },
+  "textSmaller": {
+    "message": "Smaller"
+  },
+  "textLarger": {
+    "message": "Larger"
+  },
+  "textAlign": {
+    "message": "Alignment"
+  },
+  "textBack": {
+    "message": "Color behind the text"
+  },
+  "textSolid": {
+    "message": "Solid fill"
+  },
+  "textLetter": {
+    "message": "A"
+  },
+  "text_bold": {
+    "message": "Bold (⌘B)"
+  },
+  "text_italic": {
+    "message": "Italic (⌘I)"
+  },
+  "text_underline": {
+    "message": "Underlined (⌘U)"
+  },
+  "text_strike": {
+    "message": "Struck through"
+  },
+  "align_left": {
+    "message": "To the left"
+  },
+  "align_center": {
+    "message": "In the middle"
+  },
+  "align_right": {
+    "message": "To the right"
+  },
+  "font_sans": {
+    "message": "Plain"
+  },
+  "font_serif": {
+    "message": "Serif"
+  },
+  "font_mono": {
+    "message": "Code"
+  },
+  "font_round": {
+    "message": "Round"
+  },
+  "font_hand": {
+    "message": "Handwriting"
+  },
+  "font_poster": {
+    "message": "Poster"
+  },
+  "openChat": {
+    "message": "Chat at the side"
+  },
+  "chatNow": {
+    "message": "Chat at the side: $1. Right click to choose another"
+  },
+  "books": {
+    "message": "Books"
+  },
+  "addBook": {
+    "message": "Book"
+  },
+  "addBookLink": {
+    "message": "Book from the shelf"
+  },
+  "addBooks": {
+    "message": "Add"
+  },
+  "findBooks": {
+    "message": "Title, author or words from a book"
+  },
+  "shelf_recent": {
+    "message": "Recent"
+  },
+  "shelf_added": {
+    "message": "Newest"
+  },
+  "shelf_title": {
+    "message": "By title"
+  },
+  "shelf_author": {
+    "message": "By author"
+  },
+  "shelf_progress": {
+    "message": "By progress"
+  },
+  "shelfEmpty": {
+    "message": "Drop a book here or click “Add”"
+  },
+  "bookNew": {
+    "message": "new"
+  },
+  "bookRead": {
+    "message": "read"
+  },
+  "percent": {
+    "message": "$1%"
+  },
+  "bookReading": {
+    "message": "Reading the file: $1"
+  },
+  "booksReading": {
+    "message": "Reading files, left: $1"
+  },
+  "bookAdded": {
+    "message": "On the shelf: “$1”"
+  },
+  "bookKnown": {
+    "message": "“$1” is on the shelf already"
+  },
+  "booksAdded": {
+    "message": "Books added: $1"
+  },
+  "bookFailed": {
+    "message": "Not added: $1."
+  },
+  "bookFailedMore": {
+    "message": "And more files: $1."
+  },
+  "pageOf": {
+    "message": "Page $1 of $2"
+  },
+  "timeLeft": {
+    "message": "$1 left"
+  },
+  "minutes": {
+    "message": "$1 min"
+  },
+  "hours": {
+    "message": "about $1 h"
+  },
+  "readOn": {
+    "message": "Read on"
+  },
+  "bookActions": {
+    "message": "Actions for the book “$1”"
+  },
+  "bookData": {
+    "message": "Title and author"
+  },
+  "bookAuthor": {
+    "message": "Author"
+  },
+  "bookToFolder": {
+    "message": "Put into a folder"
+  },
+  "bookInFolder": {
+    "message": "The book is in the folder “$1”"
+  },
+  "bookAgain": {
+    "message": "Read again"
+  },
+  "bookMarkRead": {
+    "message": "Mark as read"
+  },
+  "bookDelete": {
+    "message": "Delete the book"
+  },
+  "bookDeleteTitle": {
+    "message": "Delete “$1”?"
+  },
+  "bookDeleteText": {
+    "message": "The book, its bookmarks and marks will be gone from this Mac for good. Quotes on boards stay."
+  },
+  "bookDeleted": {
+    "message": "Deleted: “$1”"
+  },
+  "bookFromMac": {
+    "message": "Another one from this Mac…"
+  },
+  "insideBooks": {
+    "message": "Inside the books"
+  },
+  "searching": {
+    "message": "Searching…"
+  },
+  "toShelf": {
+    "message": "To the shelf"
+  },
+  "contents": {
+    "message": "Contents"
+  },
+  "findInBook": {
+    "message": "Find in the book"
+  },
+  "readFromHere": {
+    "message": "Read aloud from here"
+  },
+  "bookLook": {
+    "message": "Look of the text"
+  },
+  "bookmark": {
+    "message": "Bookmark"
+  },
+  "boardBeside": {
+    "message": "Board beside the book"
+  },
+  "myMarks": {
+    "message": "My marks"
+  },
+  "noContents": {
+    "message": "This book has no contents"
+  },
+  "noMarks": {
+    "message": "Select text to mark it"
+  },
+  "placeInBook": {
+    "message": "Place in the book"
+  },
+  "selection": {
+    "message": "Selected text"
+  },
+  "footnote": {
+    "message": "Footnote"
+  },
+  "goThere": {
+    "message": "Go to the note"
+  },
+  "pageAgain": {
+    "message": "The page could not be drawn. Try again"
+  },
+  "jumped": {
+    "message": "Page $1"
+  },
+  "jumpBack": {
+    "message": "Go back"
+  },
+  "onPage": {
+    "message": "p. $1"
+  },
+  "placeOf": {
+    "message": "$1 of $2"
+  },
+  "chapterLeft": {
+    "message": "$1 min to the end of the chapter"
+  },
+  "bookLeft": {
+    "message": "$1 min to the end of the book"
+  },
+  "markNote": {
+    "message": "Note"
+  },
+  "markNoteHint": {
+    "message": "What do you think about it?"
+  },
+  "removeMark": {
+    "message": "Remove the mark"
+  },
+  "markRemoved": {
+    "message": "The mark is removed"
+  },
+  "quoteToBoard": {
+    "message": "To the board"
+  },
+  "copyText": {
+    "message": "Copy"
+  },
+  "copiedText": {
+    "message": "Copied"
+  },
+  "findOnWeb": {
+    "message": "Search the web"
+  },
+  "foundCount": {
+    "message": "Found: $1"
+  },
+  "foundFirst": {
+    "message": "Found: $1, showing the first $2"
+  },
+  "toStart": {
+    "message": "To the beginning"
+  },
+  "on": {
+    "message": "Yes"
+  },
+  "off": {
+    "message": "No"
+  },
+  "less": {
+    "message": "Less"
+  },
+  "greater": {
+    "message": "More"
+  },
+  "look_theme": {
+    "message": "Color"
+  },
+  "theme_night": {
+    "message": "Night"
+  },
+  "theme_sepia": {
+    "message": "Paper"
+  },
+  "theme_light": {
+    "message": "Day"
+  },
+  "look_face": {
+    "message": "Font"
+  },
+  "face_serif": {
+    "message": "Book"
+  },
+  "face_sans": {
+    "message": "Plain"
+  },
+  "face_clear": {
+    "message": "Clear"
+  },
+  "look_size": {
+    "message": "Size"
+  },
+  "look_lead": {
+    "message": "Lines"
+  },
+  "look_measure": {
+    "message": "Margins"
+  },
+  "margin_small": {
+    "message": "Small"
+  },
+  "margin_middle": {
+    "message": "Medium"
+  },
+  "margin_large": {
+    "message": "Large"
+  },
+  "look_paged": {
+    "message": "Turn"
+  },
+  "byPages": {
+    "message": "By pages"
+  },
+  "byScroll": {
+    "message": "By scrolling"
+  },
+  "look_two": {
+    "message": "Two pages side by side"
+  },
+  "look_even": {
+    "message": "Even right edge"
+  },
+  "look_zoom": {
+    "message": "Zoom"
+  },
+  "zoom_width": {
+    "message": "Fit width"
+  },
+  "zoom_page": {
+    "message": "Whole page"
+  },
+  "look_dim": {
+    "message": "Dark pages"
+  },
+  "error_book_protected": {
+    "message": "The book is copy protected. fnq does not open such books and does not remove the protection."
+  },
+  "error_book_password": {
+    "message": "The file is locked with a password. fnq cannot open such books yet."
+  },
+  "error_book_unknown": {
+    "message": "fnq does not know this kind of book."
+  },
+  "error_book_broken": {
+    "message": "The file is damaged and could not be read."
+  },
+  "error_book_large": {
+    "message": "The book is too large."
+  },
+  "error_book_empty": {
+    "message": "There is neither text nor pages in the file."
+  },
+  "error_book_page": {
+    "message": "The page could not be drawn."
+  },
+  "goalTitle": {
+    "message": "Daily reading goal"
+  },
+  "goalState": {
+    "message": "$1 of $2 min"
+  },
+  "goalDone": {
+    "message": "Today's goal is reached"
+  },
+  "goalLeft": {
+    "message": "$1 min left to the goal"
+  },
+  "goalMinutes": {
+    "message": "minutes a day"
+  },
+  "goalAbout": {
+    "message": "Time counts while a book is open and you turn its pages or listen to it. The data stays on this Mac."
+  },
+  "goalOn": {
+    "message": "Turn on"
+  },
+  "goalOff": {
+    "message": "Turn off"
+  },
+  "miniPlayer": {
+    "message": "Player of the book"
+  },
+  "nextChapter": {
+    "message": "Next chapter"
+  },
+  "sleepTimer": {
+    "message": "Sleep timer"
+  },
+  "sleepOff": {
+    "message": "Off"
+  },
+  "sleepNot": {
+    "message": "Turn off"
+  },
+  "sleepChapter": {
+    "message": "End of chapter"
+  },
+  "sleepLeft": {
+    "message": "$1 min left"
+  },
+  "miniOpen": {
+    "message": "Open the book"
+  },
+  "miniClose": {
+    "message": "Stop and close"
+  },
+  "miniAsk": {
+    "message": "Show the player over web pages too? This needs access to all sites. It does not read the pages."
+  },
+  "miniAskYes": {
+    "message": "Show it"
+  },
+  "miniAskNo": {
+    "message": "No, thanks"
+  },
+  "miniTitle": {
+    "message": "Player of the book"
+  },
+  "miniAbout": {
+    "message": "Listen to a book and open any page: a small player stays in the corner. This needs access to all sites. It does not read the pages."
+  },
+  "miniIsOn": {
+    "message": "While a book sounds, the player lies in a corner of the page."
+  },
+  "miniOn": {
+    "message": "Show over web pages"
+  },
+  "toVoice": {
+    "message": "To the voice"
+  },
+  "listenHere": {
+    "message": "Listen from here"
+  },
+  "listen": {
+    "message": "Listen"
+  },
+  "listening": {
+    "message": "listening"
+  },
+  "listenOffer": {
+    "message": "The book is paused. Go on?"
+  },
+  "listenVoices": {
+    "message": "Download the voices first: open the side panel with the fnq button."
+  },
+  "chapterHeard": {
+    "message": "Heard"
+  },
+  "chapterRead": {
+    "message": "Read"
+  },
+  "error_book_silent": {
+    "message": "This book has no text that could be read aloud."
+  },
+  "columns": {
+    "message": "Side by side"
+  },
+  "columnsAbout": {
+    "message": "Put up to five tabs in columns"
+  },
+  "columnsTitle": {
+    "message": "Tabs side by side"
+  },
+  "columnsCount": {
+    "message": "$1 of $2"
+  },
+  "columnsHow": {
+    "message": "Every tab gets a window of its own. The same button, or a right click on any page, brings them back together."
+  },
+  "columnsNarrow": {
+    "message": "The columns will be narrow, so only the first one keeps its row of tabs."
+  },
+  "columnsPlace": {
+    "message": "Put in columns"
+  },
+  "columnsGather": {
+    "message": "Bring the columns into one window"
+  },
+  "error_columns_count": {
+    "message": "Pick two to five tabs."
+  },
+  "options": {
+    "message": "fnq settings"
+  },
+  "blockedIsOn": {
+    "message": "The numbers are on the new tab, at the side."
+  },
+  "helperShowAgain": {
+    "message": "Show on $1 again"
+  },
+  "columnsMenu": {
+    "message": "Put tabs side by side (up to 5)"
+  },
+  "columnsMore": {
+    "message": "These are the tabs of this window. For more columns, open more sites first."
+  },
+  "addLink": {
+    "message": "Link"
+  },
+  "bold": {
+    "message": "Bold"
+  },
+  "italic": {
+    "message": "Italic"
+  },
+  "strike": {
+    "message": "Strike-through"
+  },
+  "highlight": {
+    "message": "Highlight"
+  },
+  "bulletList": {
+    "message": "Bulleted list"
+  },
+  "numberList": {
+    "message": "Numbered list"
+  },
+  "taskList": {
+    "message": "Tasks"
+  },
+  "quoteBlock": {
+    "message": "Quote"
+  },
+  "codeBlock": {
+    "message": "Block of code"
+  },
+  "codeInline": {
+    "message": "Code in the text"
+  },
+  "divider": {
+    "message": "Dividing line"
+  },
+  "moreStyles": {
+    "message": "More"
+  },
+  "addToNote": {
+    "message": "Photo or file"
+  },
+  "removeFile": {
+    "message": "Take out of the note"
+  },
+  "linkAddress": {
+    "message": "Address of the site"
+  },
+  "linkRemove": {
+    "message": "Remove the link"
+  },
+  "linkOpenHow": {
+    "message": "⌘-click opens it"
+  },
+  "styleText": {
+    "message": "Text"
+  },
+  "styleTitle": {
+    "message": "Heading 1"
+  },
+  "styleHeading": {
+    "message": "Heading 2"
+  },
+  "styleSmall": {
+    "message": "Heading 3"
+  },
+  "textStyle": {
+    "message": "Text style"
+  },
+  "fileArriving": {
+    "message": "Waiting for the file…"
+  },
+  "error_bad_link": {
+    "message": "This is not the address of a site."
+  }
+}

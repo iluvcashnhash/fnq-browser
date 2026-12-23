@@ -1,0 +1,30 @@
+[package]
+name = "fnq-host"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+# For automated tests only: keeps the key in a file next to the data.
+insecure-test-key = []
+
+[dependencies]
+fnq-core = { path = "../fnq-core" }
+fnq-wire = { path = "../fnq-wire" }
+serde.workspace = true
+serde_json.workspace = true
+getrandom.workspace = true
+zeroize = "1"
+sha2 = "0.10"
+base64 = "0.22"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = "3"
+nix = { version = "0.32", default-features = false, features = ["socket"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

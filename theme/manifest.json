@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "fnq night",
+  "version": "0.1.0",
+  "description": "Dark navy colors for the tabs and the address bar.",
+  "theme": {
+    "colors": {
+      "frame": [13, 16, 33],
+      "frame_inactive": [13, 16, 33],
+      "background_tab": [13, 16, 33],
+      "background_tab_inactive": [13, 16, 33],
+      "toolbar": [28, 33, 64],
+      "toolbar_text": [232, 234, 247],
+      "toolbar_button_icon": [155, 162, 198],
+      "tab_text": [232, 234, 247],
+      "tab_background_text": [155, 162, 198],
+      "tab_background_text_inactive": [155, 162, 198],
+      "bookmark_text": [232, 234, 247],
+      "omnibox_background": [13, 16, 33],
+      "omnibox_text": [232, 234, 247],
+      "ntp_background": [13, 16, 33],
+      "ntp_text": [232, 234, 247],
+      "button_background": [13, 16, 33, 0]
+    }
+  }
+}

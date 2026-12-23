@@ -1,0 +1,52 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"><title>fnq</title>
+  <link rel="icon" href="icons/board.svg">
+  <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="board.css"><link rel="stylesheet" href="rich.css">
+  <script type="module" src="board.js"></script><script src="mini.js" defer></script>
+</head>
+<body>
+  <header>
+    <img src="icons/board.svg" alt="">
+    <button id="where" aria-haspopup="menu"><span class="dot"></span><b class="ellipsis"></b><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#chevron"/></svg></button>
+    <div id="find">
+      <svg class="icon" aria-hidden="true"><use href="icons/ui.svg#search"/></svg>
+      <input type="search" autocomplete="off" data-t-hint="findCards" data-t-label="findCards">
+      <div id="hits" hidden></div>
+    </div>
+    <span class="space"></span>
+    <button id="undo" class="square" data-t-label="undoStep" disabled><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#undo"/></svg></button>
+    <button id="redo" class="square" data-t-label="redoStep" disabled><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#redo"/></svg></button>
+    <button id="zoom" class="square" data-t-label="actualSize"></button>
+    <button id="fit" class="square" data-t-label="resetView"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#fit"/></svg></button>
+    <button id="export" class="square" data-t-label="export"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#export"/></svg></button>
+    <button id="trash" class="square" data-t-label="trash"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#trash"/></svg></button>
+    <button id="help" class="square" data-t-label="keys"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#help"/></svg></button>
+    <button id="new" class="button main"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#plus"/></svg><span data-t="newCard"></span></button>
+  </header>
+  <section id="stage">
+  <main id="view">
+    <div id="plane"><svg id="lines" aria-hidden="true"></svg></div>
+    <div id="marquee" hidden></div>
+    <p id="hint" class="muted" data-t="boardEmpty" hidden></p>
+    <output id="measure" hidden></output>
+  </main>
+  <div id="look" role="toolbar" data-t-label="lookOfDrawing" hidden></div>
+  <div id="tools" role="toolbar" data-t-label="tools"></div>
+  </section>
+  <aside id="editor" hidden>
+    <div class="row"><span id="state" class="muted" role="status"></span><span class="space"></span>
+      <button id="discard" class="square" data-t-label="moveToTrash"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#trash"/></svg></button>
+      <button id="done" class="square" data-t-label="close"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#close"/></svg></button></div>
+    <input id="title" maxlength="200" autocomplete="off" data-t-hint="cardTitle" data-t-label="cardTitle">
+    <figure id="source" hidden><blockquote></blockquote><a target="_blank" rel="noreferrer noopener"></a></figure>
+    <div id="format" role="toolbar" data-t-label="textStyle"></div>
+    <div id="body" contenteditable="true" role="textbox" aria-multiline="true" data-t-label="cardBody"></div>
+    <p class="muted" data-t="markdownHint"></p>
+  </aside>
+  <dialog id="bin"><h2 data-t="trash"></h2><div class="stack"><div id="binned" class="stack"></div>
+    <div class="row end"><button class="button danger" id="bin-empty" data-t="emptyTrash"></button><button class="button" id="bin-close" data-t="close"></button></div></div></dialog>
+  <dialog id="keys"><h2 data-t="keys"></h2><dl></dl><div class="row end"><button class="button" id="keys-close" data-t="close"></button></div></dialog>
+</body>
+</html>

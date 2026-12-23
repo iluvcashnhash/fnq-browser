@@ -1,0 +1,10 @@
+body { display: flex; flex-direction: column; gap: 10px; height: 100vh; padding: 14px; }
+h1 { font-size: 15px; padding-left: 10px; }
+#windows { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding: 3px; }
+#windows button { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center; padding: 10px 12px; text-align: left; border: 1px solid transparent; }
+#windows button:hover { background: var(--surface); }
+#windows button:focus { background: var(--hover); border-color: var(--line); }
+#windows small { grid-column: 1; color: var(--soft); font-size: 12.5px; }
+.modes { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 6px; color: var(--accent); }
+.modes .icon { width: 18px; height: 18px; }
+footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 10px; font-size: 12.5px; }

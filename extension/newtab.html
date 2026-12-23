@@ -1,0 +1,74 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"><title>fnq</title>
+  <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="newtab.css"><link rel="stylesheet" href="look.css"><link rel="stylesheet" href="paper.css"><link rel="stylesheet" href="home.css"><link rel="stylesheet" href="shelf.css"><link rel="stylesheet" href="keep.css">
+  <script type="module" src="newtab.js"></script><script src="mini.js" defer></script>
+</head>
+<body>
+  <nav class="rail">
+    <button id="add" class="square" data-t-label="openPanel"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#folder"/></svg></button>
+    <button id="columns" class="square" data-t-label="columnsMenu" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#columns"/></svg></button>
+    <button id="vault" class="square" data-t-label="passwords"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#lock"/></svg></button>
+    <button id="shield" class="square" data-t-label="antivirus"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#shield"/></svg></button>
+    <button id="archive" class="square" data-t-label="archive"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#archive"/></svg></button>
+    <button id="history" class="square" data-t-label="history"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#history"/></svg></button>
+    <button id="agents" class="square" data-t-label="agents"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#robot"/></svg></button>
+    <span class="space"></span>
+    <button id="options-open" class="square" data-t-label="options" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#options"/></svg></button>
+    <button id="board" class="board-button" data-t-label="openBoard"><img src="icons/board.svg" alt=""></button>
+  </nav>
+  <button id="books" data-t-label="books" aria-expanded="false" aria-controls="shelf"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#books"/></svg></button>
+  <button id="goal" aria-haspopup="dialog" hidden></button>
+  <aside id="shelf" popover="manual" data-t-label="books">
+    <header><h2 data-t="books"></h2>
+      <label class="field"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#search"/></svg><input type="search" autocomplete="off" spellcheck="false" data-t-hint="findBooks" data-t-label="findBooks"></label>
+      <button id="shelf-sort" class="button" aria-haspopup="menu"><span></span><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#chevron"/></svg></button>
+      <button id="shelf-goal" class="square" data-t-label="goalTitle" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#clock"/></svg></button>
+      <button id="shelf-add" class="button main"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#plus"/></svg><span data-t="addBooks"></span></button></header>
+    <p id="shelf-work" class="notice" role="status" hidden></p>
+    <div id="shelf-now"></div>
+    <div id="shelf-list"></div>
+    <div id="shelf-hits"></div>
+  </aside>
+  <main>
+    <svg class="mark" aria-hidden="true"><use href="icons/ui.svg#fnq"/></svg>
+    <h1 data-t="whereTo"></h1>
+    <form id="go">
+      <textarea name="q" rows="1" autocomplete="off" spellcheck="false" autofocus role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" data-t-hint="searchOrAddress" data-t-label="searchOrAddress"></textarea>
+      <div class="tools">
+        <div class="modes">
+          <label><input type="radio" name="mode" value="search" checked><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#search"/></svg><span data-t="search"></span></label>
+          <label><input type="radio" name="mode" value="note"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#file"/></svg><span data-t="toBoard"></span></label>
+        </div>
+        <button id="run" data-t-label="go"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#up"/></svg></button>
+      </div>
+      <div id="hits" role="listbox" data-t-label="foundHere" hidden></div>
+    </form>
+    <div id="spaces"></div>
+    <p id="problem" class="notice" hidden></p>
+  </main>
+  <button id="side-open" class="button" popovertarget="side" data-t-label="tasksAndStickers"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#check"/></svg><small></small></button>
+  <aside id="side" popover="auto">
+    <p id="side-problem" class="notice" hidden></p>
+    <section id="tasks">
+      <header><h2 data-t="tasks"></h2><button id="tasks-clear" class="link" data-t="clearDone" hidden></button></header>
+      <ul></ul>
+      <form><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#plus"/></svg><input name="text" autocomplete="off" maxlength="1000" data-t-hint="newTask" data-t-label="newTask"></form>
+    </section>
+    <section id="stickers">
+      <header><h2 data-t="stickers"></h2>
+        <button id="home-board" class="square" data-t-label="openHomeBoard"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#board"/></svg></button>
+        <button id="sticker-picture" class="square" data-t-label="addPictureSticker"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#picture"/></svg></button>
+        <button id="sticker-add" class="square" data-t-label="addSticker"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#plus"/></svg></button></header>
+      <div class="list"></div>
+    </section>
+    <section id="ask" hidden></section>
+    <section id="blocked" hidden>
+      <header><h2 data-t="blockedTitle"></h2><button id="blocked-more" class="square" data-t-label="more" aria-haspopup="menu"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#more"/></svg></button></header>
+      <div class="inside"></div>
+    </section>
+  </aside>
+  <dialog id="options"></dialog>
+</body>
+</html>

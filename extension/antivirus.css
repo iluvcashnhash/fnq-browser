@@ -1,0 +1,9 @@
+main .stack:empty { display: none; }
+.finding { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 8px; border-radius: 12px; }
+.finding .icon { color: var(--soft); }
+.finding[data-verdict="match"] .icon { color: var(--danger); }
+.finding[data-verdict="suspicious"] .icon, .finding[data-verdict="unchecked"] .icon { color: #f7c744; }
+.finding > div { min-width: 0; }
+.finding p { overflow-wrap: anywhere; font-size: 13px; }
+.finding .acts { display: flex; gap: 4px; }
+.finding .button { min-height: 32px; padding: 4px 11px; font-size: 13px; }

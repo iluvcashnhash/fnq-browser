@@ -1,0 +1,37 @@
+/* Written cards as paper, and the boxes of tasks. The home page and the page of a folder share this. */
+.box, .sticker .words input { appearance: none; width: 18px; height: 18px; margin: 7px 0 0; padding: 0; border: 1.5px solid var(--soft); border-radius: 6px; background: none; cursor: pointer; }
+.box:hover { border-color: var(--accent); }
+.box:checked, .sticker .words input:checked { border-color: var(--accent); background: var(--accent) url("icons/tick.svg") center / 100%; }
+.remove, .pen { width: 28px; height: 28px; opacity: 0; }
+.remove .icon, .pen .icon { width: 16px; height: 16px; }
+@media (hover: none) { .remove, .pen { opacity: 1; } }
+.sticker { position: relative; min-width: 0; padding: 10px 12px; border-radius: 14px; background: color-mix(in oklab, var(--tint, var(--soft)) 22%, var(--bg)); cursor: text; }
+.sticker .words { max-height: 220px; overflow: auto; overflow-wrap: anywhere; scrollbar-width: thin; }
+.sticker .words > * { margin: 0 0 4px; }
+.sticker .words > :last-child { margin-bottom: 0; }
+.sticker h3 { font-size: 15px; }
+.sticker a { color: inherit; text-underline-offset: 2px; }
+.sticker ul, .sticker ol { padding-left: 18px; }
+.sticker li.task { list-style: none; padding: 2px 0; margin-left: -18px !important; display: grid; grid-template-columns: 18px 1fr; gap: 8px; }
+.sticker .words input { margin-top: 1px; }
+.sticker li.done span { color: var(--soft); text-decoration: line-through; }
+.sticker pre { white-space: pre-wrap; }
+.sticker.big { font-size: 40px; line-height: 1.2; text-align: center; }
+.sticker > .square { position: absolute; top: 4px; right: 4px; background: var(--raised); }
+.sticker > .pen { right: 34px; }
+.sticker.image { padding: 0; overflow: hidden; background: var(--surface); cursor: default; }
+.sticker.image img { display: block; width: 100%; min-height: 40px; }
+.sticker.editing { display: grid; gap: 10px; }
+.sticker textarea { width: 100%; field-sizing: content; min-height: 60px; max-height: 40vh; padding: 0; border: 0; background: none; resize: none; outline: none; }
+.sticker .colors { gap: 7px; }
+.sticker .swatch { width: 18px; height: 18px; }
+.sticker:hover .square, .sticker .square:focus-visible { opacity: 1; }
+/* Files inside a note. */
+.words .media { margin: 4px 0; border-radius: 10px; background: color-mix(in srgb, var(--bg) 45%, transparent); }
+.words .media :is(img, video) { display: block; width: 100%; border-radius: 10px; }
+.words .media audio { display: block; width: 100%; height: 40px; }
+.words .media .caption { display: flex; align-items: center; gap: 6px; padding: 6px 8px; }
+.words .media .caption span { flex: 1; min-width: 0; }
+.words .media .caption :is(b, small) { display: block; }
+.words .media .caption .square { width: 28px; height: 28px; }
+.words mark { padding: 0 2px; border-radius: 4px; background: color-mix(in srgb, #ffd84d 38%, transparent); color: inherit; }

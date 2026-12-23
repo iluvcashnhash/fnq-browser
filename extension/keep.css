@@ -1,0 +1,26 @@
+/* The dialog that shows all open windows with their tabs. */
+#keep-tabs { width: min(620px, calc(100vw - 24px)); }
+#keep-tabs .windows { display: grid; gap: 14px; max-height: min(56vh, 560px); margin: 0 -6px; padding: 0 6px; overflow-y: auto; }
+#keep-tabs .window { min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+#keep-tabs .window header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+#keep-tabs h3 { flex: 1 1 160px; min-width: 0; margin: 0; font-size: 14px; font-weight: 600; }
+:is(#keep-tabs, .pick-tabs) small { color: var(--soft); font-variant-numeric: tabular-nums; }
+#keep-tabs .main small { margin-left: 6px; color: inherit; opacity: .7; }
+:is(#keep-tabs, .pick-tabs) ul { list-style: none; margin: 6px 0 0; padding: 0; }
+:is(#keep-tabs, .pick-tabs) label { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 34px; padding: 4px 8px; border-radius: 10px; cursor: pointer; }
+:is(#keep-tabs, .pick-tabs) li label:hover { background: var(--hover); }
+:is(#keep-tabs, .pick-tabs) li img { flex: none; width: 16px; height: 16px; border-radius: 4px; }
+:is(#keep-tabs, .pick-tabs) li b { min-width: 0; font-weight: 400; }
+:is(#keep-tabs, .pick-tabs) input { appearance: none; flex: none; width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; border: 1.5px solid var(--soft); border-radius: 6px; background: none; cursor: pointer; }
+:is(#keep-tabs, .pick-tabs) input:checked { border-color: var(--accent); background: var(--accent) url("icons/tick.svg") center / 100%; }
+#keep-tabs input:indeterminate { border-color: var(--accent); background: linear-gradient(var(--accent), var(--accent)) center / 8px 2px no-repeat; }
+#keep-tabs .whole-window { display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 5px 11px; font-size: 13px; background: var(--raised); }
+#keep-tabs .whole-window:hover { background: var(--hover); }
+#keep-tabs .whole-window .icon { width: 15px; height: 15px; }
+:is(#keep-tabs, .pick-tabs) .main:disabled { opacity: .45; pointer-events: none; }
+/* The dialog that puts tabs side by side. */
+.pick-tabs { width: min(460px, calc(100vw - 24px)); }
+.pick-tabs header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.pick-tabs ul { max-height: min(48vh, 420px); overflow-y: auto; }
+.pick-tabs p { margin: 0; font-size: 13px; }
+.pick-tabs label:has(:disabled) { opacity: .45; cursor: default; }

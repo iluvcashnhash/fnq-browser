@@ -1,0 +1,16 @@
+#player { grid-column: 2; min-width: 0; display: grid; gap: 8px; padding: 12px; border-left: 1px solid var(--line); border-top: 1px solid var(--line); background: var(--surface); }
+#player .top { flex-wrap: nowrap; align-items: flex-start; justify-content: space-between; }
+#player .top .square { flex: none; margin: -6px -6px 0 0; }
+/* The title of a book has a line of its own above the sentence. */
+#player .top:has(> b:not([hidden]) + .said) { flex-wrap: wrap; }
+#player .top > b:has(+ .said) { flex: 1 1 100%; }
+.said { flex: 1; min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+#player select { padding: 7px 8px; border-radius: 10px; background: var(--raised); min-width: 0; font-size: 13px; }
+#player .row > select:last-child { margin-left: auto; }
+#player .picks { flex-wrap: nowrap; }
+#player .picks select { flex: 1 1 0; }
+#player .square:is([data-order="pause"], [data-order="resume"]) { background: var(--ink); color: var(--bg); border-radius: 50%; }
+#player .square:is([data-order="pause"], [data-order="resume"]):hover { background: #fff; }
+#player .square:disabled { opacity: .35; cursor: default; }
+#player progress { width: 100%; accent-color: var(--accent); }
+#player .button { justify-content: center; }
