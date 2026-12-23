@@ -193,6 +193,33 @@ test("the new tab asks one thing at a time, and an answer takes the question awa
   assert.equal(await ask.isVisible(), false);
 });
 
+test("a row in the corner leads to the AI chats and covers nothing", async () => {
+  const home = await b.open(url("newtab.html"));
+  const links = home.locator("#chats a");
+  assert.deepEqual(await links.evaluateAll((all) => all.map((a) => [a.querySelector("img").alt, a.href])), [
+    ["ChatGPT", "https://chatgpt.com/"], ["Claude", "https://claude.ai/new"], ["Grok", "https://grok.com/"],
+    ["Gemini", "https://gemini.google.com/app"], ["Perplexity", "https://www.perplexity.ai/"],
+  ]);
+  await until(() => links.locator("img").evaluateAll((all) => all.every((img) => img.naturalWidth > 0)), "the logos are drawn");
+  await home.locator(".space-card").first().waitFor();
+  for (const [width, height] of [[1720, 960], [1280, 800], [1000, 700], [420, 500]]) {
+    await home.setViewportSize({ width, height });
+    const { chats, main, side, spaces, page: whole } = await home.evaluate(() => {
+      const box = (s) => { const { left, right, top, bottom } = document.querySelector(s).getBoundingClientRect(); return { left, right, top, bottom }; };
+      return { chats: box("#chats"), main: box("main"), side: box("#side"), spaces: box("#spaces"), page: { width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight } };
+    });
+    const at = `${width}x${height}: ${JSON.stringify({ chats, main, side, spaces, whole })}`;
+    assert.equal(chats.right, (width >= 1160 ? side.left : width) - 12, at);
+    assert.ok(Math.abs(whole.height - 12 - chats.bottom) < 1, at); // the height of the page is rounded
+    assert.ok(chats.top >= spaces.bottom && whole.width <= width, at);
+  }
+  await b.context.route("https://claude.ai/**", (route) => route.fulfill({ contentType: "text/html", body: "<title>Claude</title>" }));
+  await home.setViewportSize({ width: 1280, height: 800 });
+  await links.nth(1).click();
+  await home.waitForURL("https://claude.ai/new");
+  await home.close();
+});
+
 test("numbers of blocked requests are shown by kind and period", async () => {
   assert.equal(await page.evaluate(() => askBrowser({ permissions: ["webRequest"] })), true);
   await options(page, "blocked", flip);
