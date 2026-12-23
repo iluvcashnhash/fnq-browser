@@ -42,4 +42,8 @@ fn engine() {
         println!("cargo::rustc-link-lib=framework={framework}");
     }
     println!("cargo::rustc-link-lib=c++");
+    // The engine asks which macOS it runs on. The answer is in clang's own library, which Rust leaves out.
+    let clang = std::process::Command::new("cc").arg("--print-runtime-dir").output().expect("cc is missing; install it with: xcode-select --install");
+    println!("cargo::rustc-link-search=native={}", String::from_utf8_lossy(&clang.stdout).trim());
+    println!("cargo::rustc-link-lib=static=clang_rt.osx");
 }
