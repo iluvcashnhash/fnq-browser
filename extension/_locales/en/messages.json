@@ -2722,5 +2722,38 @@
   },
   "loginChooseCode": {
     "message": "Code for $1"
+  },
+  "offerSave": {
+    "message": "Save this login?"
+  },
+  "offerUpdate": {
+    "message": "Update the password?"
+  },
+  "offerUpdateYes": {
+    "message": "Update"
+  },
+  "offerExists": {
+    "message": "The vault already has $1 for this site. Update the password?"
+  },
+  "offerPick": {
+    "message": "Whose password is this?"
+  },
+  "offerNew": {
+    "message": "Save as new"
+  },
+  "offerFresh": {
+    "message": "Save it if the site accepted the new password."
+  },
+  "offerLater": {
+    "message": "Not now"
+  },
+  "offerNever": {
+    "message": "Never for this site"
+  },
+  "offerSame": {
+    "message": "This login is already saved."
+  },
+  "offerLate": {
+    "message": "The time is over, so fnq has forgotten this password."
   }
 }

@@ -55,7 +55,7 @@ folders.onSwitch(() => announce("folder"));
 modes.onModes(() => announce("window"));
 columns.onColumns(() => announce("window"));
 onNotice((event, message) => {
-  if (event === "vault") announce("vault-locked");
+  if (event === "vault") { announce("vault-locked"); login.check(); }
   if (event === "books") announce("books", { work: message.work });
   if (event === "voice_sound") reading.sound(message);
   if (event === "voice_models") reading.modelsChanged().catch((e) => console.warn("fnq:", e.code, e.message));
@@ -358,9 +358,12 @@ const actions = {
   login: () => login.state(),
   login_turn: (m) => login.turn(m.on),
   login_show: (m) => login.allow(m.site),
-  login_look: (m) => login.look(m.tab),
+  login_look: (m) => login.look(m.tab, m.offer),
   login_unlock: (m) => login.unlock(m.tab),
   login_pick: (m) => login.pick(m.tab, m.id),
+  login_keep: (m) => login.keep(m.tab, m.login, m.username),
+  login_drop: (m) => login.drop(m.tab),
+  login_never: (m) => login.never(m.tab),
   video: () => video.state(),
   video_turn: (m) => video.turn(m.on),
   agents: () => agents.state(),
@@ -440,7 +443,7 @@ helper.start({
   find: async (text, { tab }) => { await chrome.storage.session.set({ find: text }); await chrome.tabs.create({ windowId: tab.windowId, index: tab.index + 1, url: chrome.runtime.getURL("newtab.html") }); },
 });
 
-login.start({ request, fill, small: openSmall });
+login.start({ request, fill, small: openSmall, badge });
 upload.start();
 blocked.start();
 video.start();

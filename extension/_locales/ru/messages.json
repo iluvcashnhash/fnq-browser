@@ -2722,5 +2722,38 @@
   },
   "loginChooseCode": {
     "message": "Код для $1"
+  },
+  "offerSave": {
+    "message": "Сохранить этот логин?"
+  },
+  "offerUpdate": {
+    "message": "Обновить пароль?"
+  },
+  "offerUpdateYes": {
+    "message": "Обновить"
+  },
+  "offerExists": {
+    "message": "В хранилище уже есть $1 для этого сайта. Обновить пароль?"
+  },
+  "offerPick": {
+    "message": "Чей это пароль?"
+  },
+  "offerNew": {
+    "message": "Сохранить как новый"
+  },
+  "offerFresh": {
+    "message": "Сохраняйте, если сайт принял новый пароль."
+  },
+  "offerLater": {
+    "message": "Не сейчас"
+  },
+  "offerNever": {
+    "message": "Никогда для этого сайта"
+  },
+  "offerSame": {
+    "message": "Этот логин уже сохранён."
+  },
+  "offerLate": {
+    "message": "Время вышло, fnq уже забыл этот пароль."
   }
 }

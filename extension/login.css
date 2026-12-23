@@ -11,3 +11,7 @@ h1 { font-size: 16px; overflow-wrap: anywhere; }
 form { display: grid; gap: 8px; }
 label { display: grid; gap: 4px; color: var(--soft); }
 label input { color: var(--ink); }
+.place { display: flex; align-items: center; gap: 8px; }
+.place img { width: 16px; height: 16px; }
+.button { justify-content: center; }
+.row .button { flex: 1 1 auto; }

@@ -3,7 +3,9 @@ import { attempt, el, explain, favicon, host, icon, onEvent, send, t, translate 
 
 const WAIT = 500; // a click or a key meant for the page must not answer here
 const view = document.querySelector("#view");
-const tab = Number(new URLSearchParams(location.search).get("tab"));
+const query = new URLSearchParams(location.search);
+const tab = Number(query.get("tab"));
+const offer = query.has("offer");
 chrome.runtime.connect({ name: `login:${tab}` });
 const own = await chrome.tabs.getCurrent();
 document.body.classList.toggle("window", Boolean(own));
@@ -28,16 +30,19 @@ async function openVault(site) {
 }
 const vaultButton = (label, site) => el("button", { class: "button main", onclick: attempt(() => openVault(site)) }, t(label));
 
+/** Opens the vault with the recovery code, and then goes on with `then`. */
+function byCode(then) {
+  const field = el("input", { name: "code", required: true, autocomplete: "off", spellcheck: false, placeholder: "XXXX-XXXX-…", "aria-label": t("codeTitle") });
+  show(el("h1", {}, t("codeEnter")), el("form", { onsubmit: attempt(async (e) => { e.preventDefault(); await host("vault_unlock_code", { code: field.value }); await then(); }) }, field, el("button", { class: "button main" }, t("unlock"))));
+}
+
 let asked = false; // Touch ID comes by itself only once
 async function unlock() {
   const { cancelled } = await send({ action: "login_unlock", tab });
   if (!cancelled) await draw();
 }
 function locked({ touch }) {
-  const code = () => {
-    const field = el("input", { name: "code", required: true, autocomplete: "off", spellcheck: false, placeholder: "XXXX-XXXX-…", "aria-label": t("codeTitle") });
-    show(el("h1", {}, t("codeEnter")), el("form", { onsubmit: attempt(async (e) => { e.preventDefault(); await host("vault_unlock_code", { code: field.value }); await draw(); }) }, field, el("button", { class: "button main" }, t("unlock"))));
-  };
+  const code = () => byCode(draw);
   if (!touch) return code();
   show(el("h1", {}, t("vaultLocked")), el("button", { class: "button main", onclick: attempt(unlock) }, t("unlockTouch")), el("button", { class: "button", onclick: code }, t("useCode")));
   if (!asked) { asked = true; attempt(unlock)(); }
@@ -54,25 +59,84 @@ function choose({ mode, logins }) {
     el("div", { class: "list" }, ...logins.map((login) => line(login, async () => { await send({ action: "login_pick", tab, id: login.id }); close(); }))));
 }
 
+/* ---------- an offer to save ---------- */
+
+let ending = false; // an answer was given, so nothing new is drawn
+const answer = (work) => attempt(async (e) => {
+  e?.preventDefault();
+  ending = true;
+  try { await work(); } catch (error) {
+    ending = false;
+    if (error.code === "offer_late" || error.code === "not_found") return late();
+    throw error;
+  }
+});
+const late = () => show(el("p", {}, t("offerLate")), el("button", { class: "button main", onclick: close }, t("close")));
+
+async function keep(login, username) {
+  let said;
+  try { said = await send({ action: "login_keep", tab, login, username }); } catch (e) {
+    if (e.code !== "vault_locked") throw e;
+    return byCode(async () => { ending = false; before = ""; await draw(); });
+  }
+  if (said.done === "same") { show(el("p", { role: "status" }, t("offerSame"))); return setTimeout(close, 1500); }
+  if (said.done) return close();
+  ending = false;
+  if (said.exists) return update({ site, logins: [said.exists] }, "offerExists");
+  before = "";
+  if (said.again) await draw();
+}
+
+const place = () => el("p", { class: "place" }, el("img", { src: favicon(site), alt: "" }), el("span", { class: "ellipsis" }, hostOf(site)));
+const dots = () => el("p", { class: "muted" }, `${t("field_password")}: ••••••••`);
+const others = (...more) => el("div", { class: "row" }, ...more.filter(Boolean),
+  el("button", { type: "button", class: "button", onclick: answer(async () => { await send({ action: "login_drop", tab }); close(); }) }, t("offerLater")),
+  el("button", { type: "button", class: "button", onclick: answer(async () => { await send({ action: "login_never", tab }); close(); }) }, t("offerNever")));
+const asNew = (now) => el("button", { type: "button", class: "button", onclick: () => save({ ...now, username: "" }) }, t("offerNew"));
+const fresh = (now) => (now.fresh ? el("p", { class: "muted" }, t("offerFresh")) : null);
+
+function save(now) {
+  const name = el("input", { name: "username", value: now.username, autocomplete: "off", spellcheck: false });
+  show(el("h1", {}, t("offerSave")), place(), fresh(now), el("form", { onsubmit: answer(() => keep(null, name.value)) },
+    el("label", {}, t("field_username"), name), dots(), el("button", { class: "button main" }, t("save"))), others());
+}
+function update(now, title = "offerUpdate") {
+  const [login] = now.logins;
+  const name = login.username || login.title;
+  show(el("h1", {}, t(title, name)), place(), title === "offerUpdate" ? el("p", {}, el("b", {}, name)) : null, fresh(now), dots(),
+    el("button", { class: "button main", onclick: answer(() => keep(login.id, "")) }, t("offerUpdateYes")), others(asNew(now)));
+}
+function whose(now) {
+  show(el("h1", {}, t("offerPick")), place(), fresh(now),
+    el("div", { class: "list" }, ...now.logins.map((login) => line(login, answer(() => keep(login.id, ""))))), others(asNew(now)));
+}
+function drawOffer(now) {
+  if (!now.exists) return show(el("h1", {}, t("offerSave")), el("p", {}, t("loginNoVault")), el("button", { class: "button main", onclick: attempt(() => openVault()) }, t("loginOpenVault")), others());
+  ({ save, locked: save, update, pick: whose, none: late })[now.ask](now);
+}
+
 let drawing = 0, before = "";
 async function draw() {
+  if (ending) return;
   const mine = ++drawing;
   let now;
-  try { now = await send({ action: "login_look", tab }); } catch (e) { return view.replaceChildren(el("p", { class: "notice" }, icon("alert"), explain(e))); }
-  if (mine !== drawing) return;
+  try { now = await send({ action: "login_look", tab, offer }); } catch (e) { return view.replaceChildren(el("p", { class: "notice" }, icon("alert"), explain(e))); }
+  if (mine !== drawing || ending) return;
   if (now.mode === "gone") return close();
+  if (now.mode === "late") { before = ""; return late(); }
   // Drawing the same again would take away the focus and a click.
   const same = JSON.stringify(now);
   if (same === before) return;
   before = same;
   site = now.site;
+  if (offer) return drawOffer(now);
   if (!now.exists) return show(el("p", {}, t("loginNoVault")), vaultButton("loginOpenVault"));
   if (now.locked) return locked(now);
   choose(now);
 }
 
 translate();
-chrome.tabs.onUpdated.addListener((id, change) => { if (id === tab && change.status) draw(); });
-chrome.tabs.onRemoved.addListener((id) => { if (id === tab) close(); });
+chrome.tabs.onUpdated.addListener((id, change) => { if (id === tab && change.status && !offer) draw(); });
+chrome.tabs.onRemoved.addListener((id) => { if (id === tab && !ending) close(); });
 onEvent((event) => { if (["login", "vault", "vault-locked"].includes(event)) draw(); });
 await draw();
