@@ -221,7 +221,7 @@ test("the board keeps cards, branches and edits", async () => {
   await board.locator(".hit").click();
   assert.equal(await board.locator("#body").evaluate((e) => e.value), "SECRETBOARDTEXT");
   await board.locator("#discard").click();
-  await board.getByRole("button", { name: await msg(board, "undo") }).click();
+  await board.locator(".toast button").click();
   await card.waitFor();
   await board.close();
 });
@@ -419,7 +419,7 @@ test("an item is edited, trashed and brought back in the page", async () => {
   await page.locator("#item .main").click();
   await page.locator(".entry .open", { hasText: "Renamed" }).click();
   await page.locator("#item-trash").click();
-  await page.getByRole("button", { name: await msg(page, "undo") }).click();
+  await page.locator(".toast button").click();
   await page.locator(".entry .open", { hasText: "Renamed" }).waitFor();
   await page.close();
 });
