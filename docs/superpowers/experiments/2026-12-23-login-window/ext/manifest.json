@@ -1,0 +1,4 @@
+{ "manifest_version": 3, "name": "window trial", "version": "1", "minimum_chrome_version": "140",
+  "action": { "default_title": "trial" }, "permissions": ["tabs", "sidePanel"], "side_panel": { "default_path": "popup.html" },
+  "background": { "service_worker": "worker.js" }, "host_permissions": ["http://127.0.0.1/*"],
+  "content_scripts": [{ "matches": ["http://127.0.0.1/*"], "js": ["page.js"], "run_at": "document_start" }] }

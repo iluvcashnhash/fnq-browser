@@ -1,6 +1,6 @@
 # Signing in and saving logins: design
 
-Status: waits for the owner's approval. Nothing is built.
+Status: approved by the owner on 2026-12-23. The [trial](../experiments/2026-12-23-login-window/README.md) is done, the rest is not built.
 
 ## Why
 
@@ -63,7 +63,9 @@ Closing the window by a click elsewhere is no answer. The offer stays on fnq's b
 
 - A page of fnq shown as the popup of its toolbar button (`action.setPopup` for that tab, then `action.openPopup`). As soon as it closes, the button opens the side panel again, except while an offer waits.
 - **For signing in** it belongs to one tab and one document. If the page moves on, the window closes and fills nothing. **An offer** belongs to the tab. Redirects after a sign-in do not close it, also not to another site, and the window names the site it is about.
-- **Touch ID can take the focus, and the popup may close because of that.** So the service worker carries the work: after Touch ID it opens the window again with the list, and a save goes on to its end and shows "✓" on the button.
+- **Touch ID.** In the trial the popup stayed open through it. In case it closes after all, the service worker carries the work: it opens the window again with the list, and a save goes on to its end and shows "✓" on the button.
+- **The browser shows a popup only in the window that has the focus.** After Touch ID fnq gives the focus back to that window first. An offer never takes the focus from another app: it waits with its mark on the button and opens when the person returns to the window.
+- The page set for a tab is forgotten when the tab moves on, so it is set again while an offer waits.
 - **If the popup cannot open,** the same page opens as a small window of its own, like the question about an agent. This is needed for windows without a toolbar, and many sites sign in through exactly such a window. The side panel is no way out: it needs a normal window and the moment of the click.
 
 ## Noticing a sign-in
@@ -129,7 +131,7 @@ Before the rest, a small throwaway extension in a separate profile, in the insta
 4. Does the small window work where there is no toolbar?
 5. Does the popup of an offer survive a redirect? Values set for one tab may be gone after the page changes.
 
-If 1 fails, the small window takes over everywhere. That changes how it feels, so it goes back to the owner first.
+Answers: the popup opens by itself and survives Touch ID and redirects. Windows without a toolbar need the small window. What this changed is written above.
 
 ## Tests
 
