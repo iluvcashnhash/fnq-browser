@@ -143,7 +143,9 @@ before(async () => {
   const maker = join(b.tmp, "heic");
   execFileSync("swiftc", ["-O", fileURLToPath(new URL("heic.swift", import.meta.url)), "-o", maker]);
   for (const [name, ...rest] of [["phone.heic", 400, 300, 6], ["Lens.HEIF", 400, 300, 1], ["black.heic", 400, 300, 1, "plain"], ["clear.heic", 400, 300, 1, "alpha"], ["hdr.heic", 400, 300, 3, "wide"], ["whole.heic", 8064, 6048, 6]]) execFileSync(maker, [file(name), ...rest.map(String)]);
-  writeFileSync(file("half.heic"), readFileSync(file("phone.heic")).subarray(0, 3000));
+  // How small macOS makes the photo depends on its version.
+  const phone = readFileSync(file("phone.heic"));
+  writeFileSync(file("half.heic"), phone.subarray(0, phone.length * 0.7));
   copyFileSync(file("phone.heic"), file("wrong.jpg"));
   copyFileSync(file("photo.jpg"), file("really-jpeg.webp"));
   copyFileSync(file("photo.jpg"), file("really-jpeg.heic"));
