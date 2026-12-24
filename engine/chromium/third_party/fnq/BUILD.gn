@@ -1,0 +1,52 @@
+# Copyright 2026 The fnq Authors
+# You can use, redistribute, and/or modify this source code under
+# the terms of the GPL-3.0 license that can be found in the LICENSE file.
+
+# fnq's pages and scripts, packed into the browser. Made after Helium's
+# //third_party/ublock.
+
+import("//tools/grit/grit_rule.gni")
+import("//ui/webui/resources/tools/generate_grd.gni")
+
+file_list = "$target_gen_dir/files.json"
+generated_grd = "$target_gen_dir/fnq_resources.grd"
+
+source_set("id") {
+  sources = [ "extension_id.h" ]
+}
+
+action("generate_file_list") {
+  script = "generate_file_list.py"
+  args = [
+    rebase_path("extension", root_build_dir),
+    rebase_path(file_list, root_build_dir),
+    rebase_path("$target_gen_dir/files.d", root_build_dir),
+  ]
+  inputs = [ "extension/manifest.json" ]
+  outputs = [ file_list ]
+  depfile = "$target_gen_dir/files.d"
+}
+
+generate_grd("fnq_grd") {
+  out_grd = generated_grd
+  grd_prefix = "fnq"
+  resource_path_prefix = "fnq"
+  manifest_files = [ file_list ]
+  deps = [ ":generate_file_list" ]
+}
+
+grit("fnq") {
+  source = generated_grd
+
+  # Required because the .grd is generated.
+  enable_input_discovery_for_gn_analyze = false
+
+  output_dir = "$target_gen_dir/resources"
+  outputs = [
+    "grit/fnq_resources.h",
+    "grit/fnq_resources_map.cc",
+    "grit/fnq_resources_map.h",
+    "fnq_resources.pak",
+  ]
+  deps = [ ":fnq_grd" ]
+}

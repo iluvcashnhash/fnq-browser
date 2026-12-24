@@ -6,7 +6,8 @@ use std::process::Command;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::{Failure, data_dir, home, storage};
+use crate::install::programs;
+use crate::{Failure, home, storage};
 
 const NAME: &str = "fnq";
 
@@ -115,7 +116,7 @@ fn newest(versions: &Path) -> Option<PathBuf> {
 }
 
 fn host() -> Result<String, Failure> {
-    let path = data_dir().map_err(storage)?.join("bin/fnq-host");
+    let path = programs().map_err(storage)?.join("fnq-host");
     path.to_str().map(str::to_owned).ok_or(Failure { code: "invalid", message: "unsupported folder name".into() })
 }
 

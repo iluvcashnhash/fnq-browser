@@ -1,0 +1,257 @@
+fnq as a part of the browser, with no more rights than its manifest asks for.
+
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -6876,7 +6876,7 @@ void ChromeContentBrowserClient::AddChromeSchemeFactories(
+   // Support for chrome:// scheme if appropriate.
+   if ((extension->is_extension() || extension->is_platform_app()) &&
+       Manifest::IsComponentLocation(extension->location())
+-      && !Manifest::IsUBlockComponent(extension->id())) {
++      && !Manifest::IsComponentWithoutPrivileges(extension->id())) {
+     // Components of chrome that are implemented as extensions or platform apps
+     // are allowed to use chrome://resources/ and chrome://theme/ URLs.
+     allowed_webui_hosts.emplace_back(content::kChromeUIResourcesHost);
+--- a/chrome/browser/extensions/BUILD.gn
++++ b/chrome/browser/extensions/BUILD.gn
+@@ -649,6 +649,8 @@ source_set("extensions") {
+     "//services/device/public/mojom",
+     "//services/metrics/public/cpp:ukm_builders",
+     "//storage/browser",
++    "//third_party/fnq",
++    "//third_party/fnq:id",
+     "//third_party/ublock",
+     "//third_party/zlib/google:zip",
+     "//ui/base/accelerators/global_accelerator_listener",
+--- a/chrome/browser/extensions/chrome_component_extension_resource_manager.cc
++++ b/chrome/browser/extensions/chrome_component_extension_resource_manager.cc
+@@ -33,6 +33,7 @@
+ #include "extensions/common/extension_id.h"
+ #include "pdf/buildflags.h"
+ #include "ui/base/resource/resource_bundle.h"
++#include "third_party/fnq/resources/grit/fnq_resources_map.h"
+ #include "third_party/ublock/resources/grit/ublock_resources_map.h"
+ #include "ui/webui/buildflags.h"
+ 
+@@ -142,6 +143,7 @@ ChromeComponentExtensionResourceManager::Data::Data() {
+           extensions_features::kApiContextualTasksPrivateAba)) {
+     AddComponentResourceEntries(kContextualTasksExtensionResources);
+   }
++  AddComponentResourceEntries(kFnqResources);
+   AddComponentResourceEntries(kUblockResources);
+   AddComponentResourceEntries(kExtstoreFixupsResources);
+ 
+--- a/chrome/browser/extensions/component_extensions_allowlist/allowlist.cc
++++ b/chrome/browser/extensions/component_extensions_allowlist/allowlist.cc
+@@ -24,6 +24,8 @@
+ #include "extensions/buildflags/buildflags.h"
+ #include "extensions/common/constants.h"
+ #include "printing/buildflags/buildflags.h"
++#include "third_party/fnq/extension_id.h"
++#include "third_party/fnq/resources/grit/fnq_resources.h"
+ #include "third_party/ublock/resources/grit/ublock_resources.h"
+ #include "ui/webui/buildflags.h"
+ 
+@@ -52,6 +54,7 @@ bool IsComponentExtensionAllowlisted(const std::string& extension_id) {
+       extension_misc::kNewTabPageExtensionId,
+ #endif  // BUILDFLAG(ENABLE_WEBUI_NTP)
+       extension_misc::kPdfExtensionId,
++      fnq::kExtensionId,
+       helium::kUBlockOriginComponentId,
+       helium::kExtstoreFixupsExtensionId,
+ #if BUILDFLAG(IS_CHROMEOS)
+@@ -115,6 +118,7 @@ bool IsComponentExtensionAllowlisted(int manifest_resource_id) {
+     case IDR_NETWORK_SPEECH_SYNTHESIS_MANIFEST:
+     case IDR_NETWORK_SPEECH_SYNTHESIS_MANIFEST_MV3:
+     case IDR_WEBSTORE_MANIFEST:
++    case IDR_FNQ_MANIFEST_JSON:
+     case IDR_UBLOCK_MANIFEST_JSON:
+     case IDR_EXTSTORE_FIXUPS_MANIFEST_JSON:
+ 
+--- a/chrome/browser/extensions/component_loader.cc
++++ b/chrome/browser/extensions/component_loader.cc
+@@ -70,6 +70,7 @@
+ #include "ui/accessibility/accessibility_features.h"
+ #include "ui/base/l10n/l10n_util.h"
+ #include "ui/base/resource/resource_bundle.h"
++#include "third_party/fnq/resources/grit/fnq_resources.h"
+ #include "third_party/ublock/resources/grit/ublock_resources.h"
+ #include "ui/webui/buildflags.h"
+ 
+@@ -645,6 +646,20 @@ void ComponentLoader::AddWebStoreApp() {
+   }
+ }
+ 
++void ComponentLoader::AddFnq() {
++  Add(IDR_FNQ_MANIFEST_JSON, base::FilePath(FILE_PATH_LITERAL("fnq")));
++
++  ComponentExtensionInfo& info = component_extensions_.back();
++  std::string error;
++  if (!extension_l10n_util::LocalizeExtension(
++          info.root_directory, &info.manifest,
++          extension_l10n_util::GzippedMessagesPermission::
++              kAllowForTrustedSource,
++          &error, /*is_component=*/true)) {
++    LOG(ERROR) << "Failed to localize fnq: " << error;
++  }
++}
++
+ void ComponentLoader::AddUBlock() {
+   Add(IDR_UBLOCK_MANIFEST_JSON, base::FilePath(FILE_PATH_LITERAL("ublock")));
+ 
+@@ -742,6 +757,7 @@ void ComponentLoader::AddDefaultComponentExtensions(
+ 
+   if (!skip_session_components) {
+     AddWebStoreApp();
++    AddFnq();
+     AddUBlock();
+     AddExtstoreFixups();
+ #if BUILDFLAG(IS_CHROMEOS)
+--- a/chrome/browser/extensions/component_loader.h
++++ b/chrome/browser/extensions/component_loader.h
+@@ -248,6 +248,7 @@ class ComponentLoader : public KeyedService {
+                                  const std::string& name_string,
+                                  const std::string& description_string);
+   void AddWebStoreApp();
++  void AddFnq();
+   void AddUBlock();
+   void AddExtstoreFixups();
+ 
+--- a/chrome/browser/ui/extensions/settings_api_bubble_helpers.cc
++++ b/chrome/browser/ui/extensions/settings_api_bubble_helpers.cc
+@@ -28,6 +28,7 @@
+ #include "extensions/browser/extension_prefs.h"
+ #include "extensions/common/constants.h"
+ #include "extensions/common/manifest_handlers/chrome_url_overrides_handler.h"
++#include "third_party/fnq/extension_id.h"
+ #include "ui/base/base_window.h"
+ 
+ namespace extensions {
+@@ -195,6 +196,9 @@ void MaybeShowExtensionControlledNewTabPage(
+   if (!active_url.SchemeIs(extensions::kExtensionScheme)) {
+     return;  // Not a URL that we care about.
+   }
++  if (active_url.host() == fnq::kExtensionId) {
++    return;  // This is the browser's own new tab.
++  }
+ 
+   // See if the current active URL matches a transformed NewTab URL.
+   GURL ntp_url = chrome::ChromeUINewTabURLAsGURL();
+--- a/chrome/chrome_paks.gni
++++ b/chrome/chrome_paks.gni
+@@ -157,6 +157,7 @@ template("chrome_extra_paks") {
+       "$root_gen_dir/third_party/blink/public/resources/blink_resources.pak",
+       "$root_gen_dir/third_party/blink/public/resources/inspector_overlay_resources.pak",
+       "$root_gen_dir/third_party/blink/public/strings/permission_element_generated_strings.pak",
++      "$root_gen_dir/third_party/fnq/resources/fnq_resources.pak",
+       "$root_gen_dir/third_party/ublock/resources/ublock_resources.pak",
+       "$root_gen_dir/ui/resources/ui_lottie_resources.pak",
+       "$root_gen_dir/ui/webui/resources/webui_resources.pak",
+@@ -195,6 +196,7 @@ template("chrome_extra_paks") {
+       "//third_party/blink/public:devtools_inspector_resources",
+       "//third_party/blink/public:resources",
+       "//third_party/blink/public/strings:permission_element_generated_strings",
++      "//third_party/fnq",
+       "//third_party/ublock",
+       "//ui/resources:ui_lottie_resources_grd",
+       "//ui/webui/resources",
+--- a/chrome/common/extensions/chrome_extensions_client.cc
++++ b/chrome/common/extensions/chrome_extensions_client.cc
+@@ -246,7 +246,7 @@ void ChromeExtensionsClient::AddOriginAccessPermissions(
+   // or blocking access to the webstore so they get the highest priority
+   // allowlist entry.
+   if (extensions::Manifest::IsComponentLocation(extension.location())
+-      && !extensions::Manifest::IsUBlockComponent(extension.id())
++      && !extensions::Manifest::IsComponentWithoutPrivileges(extension.id())
+       && is_extension_active) {
+     std::vector<const char*> hosts = {chrome::kChromeUIThemeHost};
+     // chrome://webui-test only exists in browser tests, and is only granted
+--- a/extensions/common/features/simple_feature.cc
++++ b/extensions/common/features/simple_feature.cc
+@@ -785,7 +785,7 @@ Feature::Availability SimpleFeature::GetManifestAvailability(
+   // Component extensions can access any feature.
+   // NOTE: Deliberately does not match EXTERNAL_COMPONENT.
+   if (component_extensions_auto_granted() &&
+-      !Manifest::IsUblockComponentHashed(hashed_id) &&
++      !Manifest::IsComponentWithoutPrivilegesHashed(hashed_id) &&
+       location == ManifestLocation::kComponent) {
+     return CreateAvailability(AvailabilityResult::kIsAvailable);
+   }
+--- a/extensions/common/manifest.h
++++ b/extensions/common/manifest.h
+@@ -17,6 +17,7 @@
+ #include "extensions/common/hashed_extension_id.h"
+ #include "extensions/common/mojom/manifest.mojom-shared.h"
+ #include "components/helium_services/extension_ids.h"
++#include "third_party/fnq/extension_id.h"
+ 
+ namespace extensions {
+ struct InstallWarning;
+@@ -95,6 +96,19 @@ class Manifest final {
+     return extension_id == helium::kUBlockOriginComponentId;
+   }
+ 
++  // These come with the browser, but they work with pages from the web. So they
++  // get only the rights that their manifests ask for, not those of a component.
++  static inline bool IsComponentWithoutPrivileges(
++      std::string_view extension_id) {
++    return IsUBlockComponent(extension_id) || extension_id == fnq::kExtensionId;
++  }
++
++  static inline bool IsComponentWithoutPrivilegesHashed(
++      const HashedExtensionId& id) {
++    return IsUblockComponentHashed(id) ||
++           id.value() == fnq::kExtensionIdHashed;
++  }
++
+   static inline bool IsUblockComponentHashed(const HashedExtensionId& id) {
+     return id.value() == helium::kUblockOriginComponentIdHashed;
+   }
+--- a/extensions/common/permissions/permissions_data.cc
++++ b/extensions/common/permissions/permissions_data.cc
+@@ -117,7 +117,7 @@ bool PermissionsData::CanExecuteScriptEverywhere(
+     const ExtensionId& extension_id,
+     mojom::ManifestLocation location) {
+   if (location == mojom::ManifestLocation::kComponent
+-      && !Manifest::IsUBlockComponent(extension_id))
++      && !Manifest::IsComponentWithoutPrivileges(extension_id))
+     return true;
+ 
+   const ExtensionsClient::ScriptingAllowlist& allowlist =
+@@ -516,7 +516,7 @@ bool PermissionsData::CanCaptureVisiblePage(
+     // than nothing (and policy hosts can set their x-frame options
+     // accordingly).
+     if ((location_ != mojom::ManifestLocation::kComponent
+-          || Manifest::IsUBlockComponent(extension_id_)) &&
++          || Manifest::IsComponentWithoutPrivileges(extension_id_)) &&
+         IsPolicyBlockedHostUnsafe(origin_url)) {
+       if (error)
+         *error = extension_misc::kPolicyBlockedScripting;
+@@ -668,7 +668,7 @@ bool PermissionsData::IsUrlBlockedByUser(const GURL& document_url) const {
+ 
+   if (!context_id_ ||
+       (location_ == mojom::ManifestLocation::kComponent &&
+-       !Manifest::IsUBlockComponent(extension_id_)) ||
++       !Manifest::IsComponentWithoutPrivileges(extension_id_)) ||
+       Manifest::IsPolicyLocation(location_)) {
+     return false;
+   }
+@@ -694,7 +694,7 @@ PermissionsData::PageAccess PermissionsData::CanRunOnPage(
+     std::string* error) const {
+   runtime_lock_.AssertAcquired();
+   if ((location_ != mojom::ManifestLocation::kComponent
+-          || Manifest::IsUBlockComponent(extension_id_)) &&
++          || Manifest::IsComponentWithoutPrivileges(extension_id_)) &&
+       IsPolicyBlockedHostUnsafe(document_url)) {
+     if (error)
+       *error = extension_misc::kPolicyBlockedScripting;
+--- a/tools/gritsettings/resource_ids.spec
++++ b/tools/gritsettings/resource_ids.spec
+@@ -236,7 +236,7 @@
+     "META": {"sizes": {"includes": [20]}},
+     "includes": [2840],
+   },
+-  "<(SHARED_INTERMEDIATE_DIR)/chrome/browser/resources/ash/print_preview/resources.grd": {
++  "<(SHARED_INTERMEDIATE_DIR)/third_party/fnq/fnq_resources.grd": {
+     "META": {"sizes": {"includes": [500]}},
+     "includes": [2850],
+   },

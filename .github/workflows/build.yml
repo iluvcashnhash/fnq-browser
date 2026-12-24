@@ -42,7 +42,7 @@ jobs:
         with: { persist-credentials: false }
       - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST"
       - run: cargo build --locked -p fnq-host -p fnq-scan -p fnq-clean -p fnq-voice -p fnq-book --features fnq-host/insecure-test-key,fnq-voice/fake --target-dir target/e2e
-      - run: tar -czf programs.tar.gz target/e2e/debug/fnq-{host,scan,clean,voice,book}
+      - run: tar -czf programs.tar.gz target/e2e/debug/fnq-{host,scan,clean,voice,russian,book}
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with: { name: test-programs, path: programs.tar.gz, compression-level: 0, retention-days: 3 }
 

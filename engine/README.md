@@ -1,0 +1,40 @@
+# FnQ, the browser
+
+*Fast and Cute FnQ*, in the Dock just **FnQ**, is [Helium](https://github.com/imputnet/helium) with fnq built in. Nothing has to be installed on top.
+
+> Status: being built for the first time. There is no download yet.
+
+## How it is made
+
+Helium is a set of patches on Chromium, and it gets a new version about twice a week, most of them with security fixes. So FnQ is not a rewritten copy. It is a layer that lies on Helium: small patches and files of its own. For a new version of Helium, `helium.txt` gets another commit, and the layer goes on top again. A patch that no longer fits stops the build.
+
+| Part | What it does |
+|---|---|
+| `helium.txt` | the commit of `helium-macos` that FnQ is built from |
+| `patches/` | our changes to the engine, in the order of `series` |
+| `chromium/` | our new files, copied into the source tree |
+| `branding/` | the star in every form that the browser needs |
+| `prepare.sh` | lays all this on a fresh checkout of `helium-macos` |
+| `package.sh` | puts fnq's programs into the finished app, signs and packs it |
+| `tools/tree.py` | a small source tree for writing a patch, without a hundred gigabytes of Chromium |
+
+## What is different from Helium
+
+- **Name.** App, menus, settings and translations say FnQ, and internal pages are at `fnq://`. Helium's own tool renames Chromium's texts, and `tools/brand.py` only gives it another name. Where Helium's services, servers or authors are meant, their name stays. Its licenses and credits stay too.
+- **Apart from Helium.** Own bundle (`browser.fnq.FnQ`), own folder for profiles, own key in the Keychain. Both browsers can run next to each other.
+- **fnq inside.** The `extension/` folder is packed into the browser, as Helium does it with uBlock Origin. It keeps its id. The rights that the extension asks for later are there from the start, but it gets no more than its manifest names, and none of the special rights of a built-in part.
+- **fnq's programs inside.** They are in `Contents/Helpers`, and the browser looks there first. The data stays where it was, in `~/Library/Application Support/fnq`, so folders, boards, books and passwords are the same as with the extension in Helium. Two small programs, for the calendar and for iCloud Drive, are copied to the data folder, because macOS ties the owner's permission to the exact program.
+- **No updates from Helium.** Its updater is left out of the build. Until FnQ has one of its own, a new version is a new download.
+- **No crash reports.** They stay on the Mac.
+- **Google is the first search.** It can be changed in the settings.
+- **No setup page at the first start.** Helium's page asks whether its services may be used, for example to install extensions from the Chrome Web Store. Without an answer they stay off. The page is at `fnq://setup`.
+
+## Build
+
+GitHub builds it: a push to the branch `build/fnq-engine` starts `.github/workflows/fnq-engine.yml`. It takes many hours, in parts of up to six. The files that our patches change are compiled first, so a mistake shows early.
+
+The app has no Apple certificate. macOS asks before its first start.
+
+## Next
+
+One at a time, each as a patch of its own: fnq's tab strip, a cross on every tab group, four or five tabs in one window, and videos that stay on top without a visit to the settings.
