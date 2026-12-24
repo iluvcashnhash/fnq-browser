@@ -49,6 +49,11 @@ jobs:
         if: ${{ inputs.resume }}
         uses: actions/download-artifact@v4
         with: { name: progress }
+      # A broken download can end without an error. The sums come last, so without them it was cut short.
+      - name: Get it again if the download was cut short
+        if: ${{ inputs.resume && hashFiles('sums.txt') == '' }}
+        uses: actions/download-artifact@v4
+        with: { name: progress }
       - name: Unpack what is built so far
         if: ${{ inputs.resume }}
         run: ./github_unpack_archive.sh
@@ -66,12 +71,14 @@ jobs:
           df -h /; sysctl vm.swapusage
           { echo '```'; tail -n 25 build.log | cut -c1-300; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
 
+      # Siso knows a finished file by its exact time. The tar of macOS keeps whole seconds unless told
+      # to write pax, and then the next part builds everything anew.
       - name: Pack what is built so far
         run: |
           set -o pipefail
           gsync --file-system build/src
           mkdir progress
-          tar -C build -c -f - src | zstd -6 -T0 -o progress/build_src.tar.zst
+          tar --format pax -C build -c -f - src | zstd -6 -T0 -o progress/build_src.tar.zst
           (cd progress && sha256sum ./build_src.tar.zst > sums.txt && ls -lh)
       - uses: actions/upload-artifact@v4
         with:
