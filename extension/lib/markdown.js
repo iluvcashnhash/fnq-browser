@@ -4,24 +4,50 @@
  */
 import { el } from "./ui.js";
 import { mediaView } from "./canvas/art.js";
+import { blockAt, formulas } from "./math/find.js";
+import { mathView, withMath } from "./math/view.js";
 
 const INLINE = /`([^`]+)`|\*\*(.+?)\*\*(?!\*)|~~(.+?)~~|==(?=\S)(.+?)(?<=\S)==|(?<![\p{L}\p{N}*])\*([^\s*](?:[^*]*[^\s*])?)\*|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>]*[^\s<>.,;:!?)\]'"»])/u;
 
-/** Text and the marked parts in it: `{ name, inside }`, for code `{ name, text }`, for a link `{ name, href, label }` or `{ name, href, bare }`. */
+/**
+ * Text and the marked parts in it: `{ name, inside }`, for code `{ name, text }`, for a link `{ name, href, label }` or
+ * `{ name, href, bare }`, and for a formula `{ name, source, tex, block }`.
+ */
 export function pieces(text) {
+  const found = formulas(text);
+  if (!found.length || HELD.test(text)) return marked(text);
+  // A formula is held by one sign that nobody types, because its own signs would be taken for marks.
+  let held = "", at = 0;
+  found.forEach(({ from, to }, i) => { held += text.slice(at, from) + String.fromCharCode(FIRST + i); at = to; });
+  const source = ({ from, to }) => text.slice(from, to);
+  const back = (part) => part.replace(new RegExp(HELD, "g"), (sign) => source(found[sign.charCodeAt(0) - FIRST]));
+  const put = (part) => {
+    if (typeof part === "string") return part.split(new RegExp(`(${HELD.source})`)).filter(Boolean).map((s) => {
+      if (!HELD.test(s)) return s;
+      const { tex, block, ...place } = found[s.charCodeAt(0) - FIRST];
+      return { name: "math", source: source(place), tex, block };
+    });
+    if (part.inside) return [{ ...part, inside: part.inside.flatMap(put) }];
+    return [Object.fromEntries(Object.entries(part).map(([name, value]) => [name, typeof value === "string" ? back(value) : value]))];
+  };
+  return marked(held + text.slice(at)).flatMap(put);
+}
+const FIRST = 0xe000;
+const HELD = /[\ue000-\uf8ff]/;
+function marked(text) {
   const out = [];
   for (let m; (m = INLINE.exec(text)); text = text.slice(m.index + m[0].length)) {
     if (m.index) out.push(text.slice(0, m.index));
     const [, code, strong, s, mark, em, label, href, bare] = m;
     if (code) out.push({ name: "code", text: code });
     else if (href ?? bare) out.push({ name: "a", href: href ?? bare, label, bare });
-    else for (const [name, inside] of Object.entries({ strong, s, mark, em })) if (inside) out.push({ name, inside: pieces(inside) });
+    else for (const [name, inside] of Object.entries({ strong, s, mark, em })) if (inside) out.push({ name, inside: marked(inside) });
   }
   if (text) out.push(text);
   return out;
 }
-const view = (part) => (typeof part === "string" ? part : part.name === "code" ? el("code", {}, part.text)
-  : part.name === "a" ? el("a", { href: part.href, target: "_blank", rel: "noreferrer noopener", draggable: false }, part.label ?? part.bare.replace(/^https?:\/\/(www\.)?/, ""))
+const view = (part) => (typeof part === "string" ? part : part.name === "math" ? mathView(part) : part.name === "code" ? el("code", {}, part.text)
+  : part.name === "a" ? el("a", { href: part.href, target: "_blank", rel: "noreferrer noopener", draggable: false }, ...withMath(part.label ?? part.bare.replace(/^https?:\/\/(www\.)?/, "")))
     : el(part.name, {}, ...part.inside.map(view)));
 export const inline = (text) => pieces(readable(text)).map(view);
 
@@ -45,6 +71,8 @@ export function markdown(text, onTick) {
   const lines = text.split("\n");
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
+    const block = blockAt(lines, i);
+    if (block) { list = null; out.push(el("p", {}, ...withMath(block.text.trim()))); i = block.last; continue; }
     const item = /^(\s*)(?:[-*]|(\d+)[.)]) (.*)$/.exec(line);
     if (item) {
       const tag = item[2] ? "OL" : "UL";

@@ -1,0 +1,17 @@
+#flash.working { color: var(--accent); animation: flash-work 1.4s ease-in-out infinite alternate; }
+@keyframes flash-work { to { opacity: .35; } }
+#flash-ask, #flash-work { width: min(440px, calc(100vw - 24px)); }
+#flash-draft { width: min(680px, calc(100vw - 24px)); }
+.choice { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.choice:has(:disabled) { cursor: default; }
+.choice input { flex: none; width: 17px; height: 17px; margin: 0; padding: 0; accent-color: var(--accent); }
+.choice b, .choice small { display: block; }
+.login { display: flex; align-items: center; gap: 6px; margin-left: 27px; }
+.login code { flex: 1; min-width: 0; max-height: 5.4em; overflow-y: auto; padding: 7px 9px; border-radius: 9px; background: var(--bg); font: 12px/1.4 ui-monospace, monospace; overflow-wrap: anywhere; user-select: all; }
+.login .square { flex: none; }
+#flash-work progress { width: 100%; accent-color: var(--accent); }
+.drafts { display: grid; gap: 10px; max-height: 58vh; margin-right: -8px; padding-right: 8px; overflow-y: auto; }
+.draft-card { position: relative; display: grid; gap: 6px; min-width: 0; margin: 0; padding: 12px 48px 12px 12px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); }
+.draft-card textarea { width: 100%; field-sizing: content; resize: none; padding: 7px 10px; background: var(--bg); }
+.draft-card textarea[name="front"] { font-weight: 600; }
+.draft-card .square { position: absolute; top: 8px; right: 6px; }

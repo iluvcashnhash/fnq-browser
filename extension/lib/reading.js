@@ -2,13 +2,19 @@
 import { call } from "./host.js";
 import { addTime } from "./goal.js";
 import { after, chapterAt } from "./book/text.js";
+import { sentences } from "./speech.js";
 
-const FIRST = { speed: 1, russian: "serena", english: "ryan", quality: "auto", power: 2.2 };
+const FIRST = { speed: 1, russian: "eugene", english: "ryan", quality: "auto", power: 2.2 };
 export const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2, 2.5];
-export const VOICES = ["serena", "vivian", "sohee", "ono_anna", "ryan", "aiden", "eric", "dylan", "uncle_fu"];
+/** Russian is read by Silero, everything else by Qwen. */
+export const VOICES = {
+  russian: ["eugene", "aidar", "baya", "kseniya", "xenia"],
+  english: ["serena", "vivian", "sohee", "ono_anna", "ryan", "aiden", "eric", "dylan", "uncle_fu"],
+};
 const IDLE = { status: "idle", error: null, index: 0, count: 0, text: "", lang: null, model: null, book: null };
 /** What the hidden page may ask the host about the book that sounds. */
-const ABOUT_BOOK = new Set(["book_get", "book_part", "book_place"]);
+const ABOUT_BOOK = new Set(["book_get", "book_part", "book_place", "book_cover"]);
+const PRESSED = new Set(["pause", "resume", "back", "next"]);
 export const SLEEP = [15, 30, 60, "chapter", null];
 
 let port, arrived, coming;
@@ -18,18 +24,26 @@ let settings;
 let waiting = null;
 let announce = () => {};
 let openPage = async () => {};
-export function setUp(deps) { ({ announce, openPage } = deps); }
+let begins = () => {}; // is called when something begins to sound
+export function setUp(deps) { ({ announce, openPage, begins } = deps); }
 
 async function load() {
-  return settings ??= { ...FIRST, ...(await chrome.storage.local.get("reading")).reading };
+  if (settings) return settings;
+  const kept = { ...FIRST, ...(await chrome.storage.local.get("reading")).reading };
+  // One list of voices used to serve both languages, so an old choice may be a voice that speaks no Russian.
+  if (!VOICES.russian.includes(kept.russian)) kept.russian = FIRST.russian;
+  return settings ??= kept;
 }
 async function save(change) {
   settings = { ...await load(), ...change };
   await chrome.storage.local.set({ reading: settings });
 }
 
+const sounds = () => ["preparing", "playing"].includes(state.status);
 function tell(next) {
+  const before = sounds();
   state = { ...IDLE, ...next };
+  if (!before && sounds()) begins();
   announce("reading");
 }
 
@@ -62,8 +76,10 @@ chrome.runtime.onConnect.addListener((p) => {
       tell(now);
       if (now.error || (now.book && (now.count || now.status === "paused"))) begun?.(now.error);
     }
-    if (m.listened) addTime(m.listened).catch((e) => console.warn("fnq:", e.message));
+    if (m.listened) addTime(m.listened, Date.now(), m.book).catch((e) => console.warn("fnq:", e.message));
     if (m.power) save({ power: m.power });
+    // A button of the system: "Now Playing", or a media key.
+    if (PRESSED.has(m.press)) control({ order: m.press }).catch((e) => console.warn("fnq:", e.code, e.message));
     if (m.call) {
       const answer = (more) => { try { p.postMessage({ answer: m.call, ...more }); } catch { /* the page has gone */ } };
       const work = async () => {
@@ -105,6 +121,8 @@ const awake = chrome.runtime.sendMessage({ reader: "connect" }).then((now) => {
 }).catch(() => {});
 
 export const reading = () => ["preparing", "playing", "paused"].includes(state.status);
+/** Whether the voice sounds now, or is about to. */
+export async function aloud() { await awake; return sounds(); }
 /** An error must not hide the controls of a text that is still being read. */
 function refuse(code) {
   if (reading()) throw Object.assign(new Error(code), { code });
@@ -131,14 +149,29 @@ export async function readSelection(tab, info = {}) {
     const found = await chrome.scripting.executeScript({ target, func: selected });
     text = found.map((f) => f.result).find((t) => t?.trim()) ?? "";
   } catch { /* a PDF or a page of the browser */ }
+  // On a page of fnq a drawn formula is known by its source.
+  if (!text.trim() && tab.url?.startsWith(chrome.runtime.getURL(""))) text = await chrome.runtime.sendMessage({ marked: tab.url }).catch(() => "") ?? "";
   await read(text.trim() ? text : info.selectionText ?? "");
+}
+
+/** Whether the files of the Russian voice are here. Without them the other voice says a Russian sentence inside another text. */
+let russian = true;
+const orders = async () => { const now = await load(); return russian ? now : { ...now, russian: null }; };
+
+/** Whether something is mainly Russian. A book tells its language, and one that does not may be. */
+async function isRussian({ text, id }) {
+  if (id) return /^(?:$|ru|uk|be|bg|und|mul)/i.test((await call({ op: "book_get", id })).lang ?? "");
+  const list = sentences(text);
+  return list.filter((s) => s.lang === "russian").length * 2 >= list.length;
 }
 
 /** Says whether the voice can begin. Without its models it waits for them with what it should read. */
 async function ready(what) {
   const voices = await call({ op: "voice_status" });
   if (!voices.supported) throw Object.assign(new Error("no voice"), { code: "voice_missing" });
-  waiting = voices.installed ? null : what;
+  russian = voices.russian;
+  const both = !russian && await isRussian(what);
+  waiting = voices.installed && !both ? null : { ...what, both };
   if (!waiting) return true;
   port?.postMessage({ order: "stop" });
   tell({ status: "download" });
@@ -148,7 +181,7 @@ async function ready(what) {
 async function read(text) {
   if (!text.trim()) return refuse("nothing_to_read");
   try {
-    if (await ready({ text })) (await page()).postMessage({ order: "start", text, settings: await load() });
+    if (await ready({ text })) (await page()).postMessage({ order: "start", text, name: chrome.i18n.getMessage("readingAloud"), settings: await orders() });
   } catch (e) {
     refuse(e.code ?? "unknown");
   }
@@ -165,7 +198,7 @@ export async function listen({ id, at = null }) {
   await remember(id);
   const reader = await page();
   const started = new Promise((resolve) => { begun = resolve; setTimeout(resolve, PATIENCE); });
-  reader.postMessage({ order: "book", book: id, at, settings: await load() });
+  reader.postMessage({ order: "book", book: id, at, settings: await orders() });
   if (await started === "book_silent") {
     // The book that sounded before can still go on.
     if (await sounding() === id) await remember(before === id ? null : before);
@@ -204,8 +237,9 @@ export const sound = ({ ticket, pcm }) => port?.postMessage({ ticket, pcm });
 export async function modelsChanged() {
   announce("reading");
   if (!waiting) return;
-  const { installed } = await call({ op: "voice_status" });
-  if (!installed || !waiting) return;
+  const voices = await call({ op: "voice_status" });
+  // A text in English need not wait for the Russian voice.
+  if (!waiting || !voices.installed || waiting.both && !voices.russian) return;
   const { text, id, at } = waiting;
   waiting = null;
   await (id ? listen({ id, at }).catch((e) => refuse(e.code ?? "unknown")) : read(text));
@@ -213,8 +247,8 @@ export async function modelsChanged() {
 
 const CHOICES = {
   speed: (v) => SPEEDS.includes(v),
-  russian: (v) => VOICES.includes(v),
-  english: (v) => VOICES.includes(v),
+  russian: (v) => VOICES.russian.includes(v),
+  english: (v) => VOICES.english.includes(v),
   quality: (v) => ["auto", "good", "fast"].includes(v),
 };
 
@@ -224,7 +258,7 @@ export async function control({ order, change, what }) {
   if (order === "change") {
     if (!Object.entries(change).every(([k, v]) => Object.hasOwn(CHOICES, k) && CHOICES[k](v))) throw Object.assign(new Error("not a setting"), { code: "invalid" });
     await save(change);
-    port?.postMessage({ order, settings });
+    port?.postMessage({ order, settings: await orders() });
     announce("reading");
   } else if (order === "download") await call({ op: "voice_download" });
   else if (order === "close") {
@@ -242,7 +276,7 @@ export async function control({ order, change, what }) {
   } else if (order === "sleep") {
     if (!SLEEP.includes(what)) throw Object.assign(new Error("not a time"), { code: "invalid" });
     port?.postMessage({ order, what });
-  } else if (["pause", "resume", "back", "next", "chapter"].includes(order)) port?.postMessage({ order, settings: await load() });
+  } else if (["pause", "resume", "back", "next", "chapter"].includes(order)) port?.postMessage({ order, settings: await orders() });
   const voices = state.status === "download" ? await call({ op: "voice_status" }) : null;
   return { ...state, offer: await offer(), settings: await load(), voices, speeds: SPEEDS, names: VOICES };
 }

@@ -23,13 +23,13 @@
     }
   },
   "permissions": [
-    "activeTab", "alarms", "clipboardWrite", "contextMenus", "downloads", "favicon", "history", "nativeMessaging",
+    "activeTab", "alarms", "clipboardWrite", "contextMenus", "downloads", "favicon", "history", "idle", "nativeMessaging",
     "notifications", "offscreen", "scripting", "sessions", "sidePanel", "storage", "tabGroups", "tabs"
   ],
   "optional_permissions": ["webRequest"],
   "optional_host_permissions": ["http://*/*", "https://*/*"],
   "content_security_policy": {
-    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
   },
   "commands": {
     "next-folder": { "suggested_key": { "default": "Ctrl+Period", "mac": "MacCtrl+Period" }, "description": "__MSG_nextFolder__" },

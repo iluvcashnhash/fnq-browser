@@ -10,6 +10,7 @@ const msg = (key, ...v) => home.evaluate(([k, a]) => chrome.i18n.getMessage(k, a
 const folderOf = async (id) => (await b.host(home, "folder_list")).find((f) => f.id === id);
 const saved = async (id = trip) => (await folderOf(id)).items.map((i) => i.title).join();
 const cards = async (id = trip) => (await b.host(home, "card_list", { folder: id, trashed: false, offset: 0 })).cards;
+const marks = async () => (await b.host(home, "shelf_list", { folder: trip, offset: 0 })).entries.map((x) => x.what.url);
 /** Addresses of the tabs that lie in the group of this folder, without its page. */
 const inGroup = (title) => home.evaluate(async (name) => {
   const [g] = await chrome.tabGroups.query({ title: name });
@@ -89,9 +90,9 @@ test("one field finds and adds", async () => {
   await type("two");
   await until(async () => (await page.locator(".thing:visible").count()) === 2, "one open and one saved");
   await type(`${b.base}/added`);
-  assert.ok((await page.locator("#will button").first().innerText()).includes(await msg("willSite")));
+  assert.ok((await page.locator("#will button").first().innerText()).includes(await msg("willMark")));
   await page.keyboard.press("Enter");
-  await until(async () => (await folderOf(trip)).items.some((i) => i.target.url.endsWith("/added")), "the site is saved");
+  await until(async () => (await marks()).some((u) => u.endsWith("/added")), "the address is a bookmark");
   await until(async () => (await page.locator("#go textarea").inputValue()) === "", "the field is empty again");
   await type("Buy a rope\nand a map");
   await page.keyboard.press("Enter");
@@ -199,19 +200,21 @@ test("files are copied into the folder, removed and brought back", async () => {
     data.setData("text/uri-list", u);
     document.querySelector("#panels").dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: data }));
   }, `${b.base}/dropped`);
-  await until(async () => (await folderOf(trip)).items.some((i) => i.target.url?.endsWith("/dropped")), "a dropped address is saved");
+  await until(async () => (await marks()).some((u) => u.endsWith("/dropped")), "a dropped address is saved");
 });
 
 test("everything can be removed at once and comes back in order", async () => {
   const before = [await saved(), (await cards()).length, (await inGroup("Trip")).length];
+  const kept = await marks();
+  assert.equal(kept.length, 2);
   await page.locator("#head h1").click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.locator('#picked [data-do="remove"]').click();
   await page.locator("#first").waitFor();
-  assert.deepEqual([await saved(), (await cards()).length, (await inGroup("Trip")).length], ["", 0, 0]);
+  assert.deepEqual([await saved(), (await cards()).length, (await inGroup("Trip")).length, (await marks()).length], ["", 0, 0, 0]);
   await undo();
   await until(async () => (await inGroup("Trip")).length === before[2], "the tabs are back");
-  await until(async () => (await saved()) === before[0] && (await cards()).length === before[1], "the rest is back");
+  await until(async () => (await saved()) === before[0] && (await cards()).length === before[1] && (await marks()).join() === kept.join(), "the rest is back");
 });
 
 test("the rail of an empty folder leads to the others and home", async () => {
@@ -247,7 +250,7 @@ test("a full folder stays quick and fits a narrow window", async () => {
   await p.locator("#go textarea").fill("");
   for (const width of [620, 380]) {
     await p.setViewportSize({ width, height: 800 });
-    for (const name of ["all", "tabs", "notes", "files"]) {
+    for (const name of ["all", "tabs", "marks", "notes", "files"]) {
       await p.locator(`#views [data-name="${name}"]`).click();
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} fits ${width}`);
     }

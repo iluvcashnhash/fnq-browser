@@ -129,12 +129,12 @@ function desk(count) {
     audio: { push() {}, end() {}, clear(r) { round.now = r; }, speed() {}, play(p) { played.push(p); } }, tell() {}, now: () => clock, measured() {},
     say: (s) => new Promise((done, fail) => { orders.push({ ...s, done, fail }); }),
     silence: async (tickets) => { silenced.push(...tickets); },
-  }, { speed: 1, quality: "good", power: 2, russian: "serena", english: "ryan" });
+  }, { speed: 1, quality: "good", power: 2, russian: "eugene", english: "ryan" });
   const answer = async (length) => {
     for (const o of orders.splice(0)) { clock += 1000; reader.sound(o.ticket, new Float32Array(length * 24_000)); o.done(); }
     await new Promise((r) => setImmediate(r));
   };
-  const text = Array.from({ length: count }, (_, i) => `Это предложение под номером ${i} в тексте.`).join(" ");
+  const text = Array.from({ length: count }, (_, i) => `This is the sentence number ${i} of the text.`).join(" ");
   return { reader, orders, silenced, played, round, answer, text, settings: reader.settings };
 }
 
@@ -147,7 +147,7 @@ test("going back to a sentence whose sound is gone makes it again", async () => 
   for (let i = 0; i < 6; i++) reader.move(-1);
   const made = [];
   while (orders.length) { made.push(...orders.map((o) => o.text)); await answer(10); }
-  assert.ok(made.some((t) => t.includes("номером 6 ")), made.join());
+  assert.ok(made.some((t) => t.includes("number 6 ")), made.join());
 });
 
 test("a new text ends exactly the old sentences", async () => {
@@ -159,7 +159,7 @@ test("a new text ends exactly the old sentences", async () => {
   assert.equal(orders.length, 2, "only the last of two quick starts speaks");
 });
 
-const PHRASES = (from, count) => Array.from({ length: count }, (_, i) => ({ text: `Это фраза книги под номером ${from + i} из многих.`, lang: "russian", rest: 0.4 }));
+const PHRASES = (from, count) => Array.from({ length: count }, (_, i) => ({ text: `This is phrase number ${from + i} of a whole book.`, lang: "english", rest: 0.4 }));
 const settle = () => new Promise((r) => setImmediate(r));
 
 test("a long text goes on with the next phrases, and tells which were heard", async () => {
@@ -209,7 +209,7 @@ test("a phrase of a book that comes out wrong is made once more and then left ou
 
 /**
  * The reader with a voice that is as quick as measured on an M3: one sentence alone grows by `alone` seconds in a
- * second, each of two by `both`. Time is simulated. Every sample of a sentence is 1, and every pause is 0.
+ * second, each of two by `both`. That voice is Qwen, so the texts are English. Time is simulated. Every sample of a sentence is 1, and every pause is 0.
  */
 async function listen(text, { speed = 1, power = 2.2, quality = "good", alone = 1.15, both = 0.88, load = 5, until = 200, slow = () => 1, pace = 12 } = {}) {
   let now = 0, round = 0, playing = false, fed = [], heard = 0, ended = false;
@@ -218,7 +218,7 @@ async function listen(text, { speed = 1, power = 2.2, quality = "good", alone = 
     audio: { push(s) { fed.push({ length: s.length, loud: s[0] !== 0 }); pieces.push(fed.at(-1)); }, end() { ended = true; }, clear(r) { round = r; fed = []; heard = 0; playing = false; ended = false; }, speed() {}, play(p) { playing = p; } },
     tell() {}, now: () => now * 1000, measured() {}, silence: async () => {},
     say: (s) => new Promise((done) => { making.push({ ...s, done, left: s.text.length / pace, made: 0, piece: 0.08 }); }),
-  }, { speed, quality, power, russian: "serena", english: "ryan" });
+  }, { speed, quality, power, russian: "eugene", english: "ryan" });
   const total = () => fed.reduce((n, p) => n + p.length, 0);
   await reader.start(text, reader.settings);
   let quiet = null, began = null, sentence = false;
@@ -243,11 +243,11 @@ async function listen(text, { speed = 1, power = 2.2, quality = "good", alone = 
   }
   return { began, holes, pieces, status: reader.status };
 }
-const ARTICLE = `Как устроен сон
-Сон занимает примерно треть жизни человека, однако учёные до сих пор спорят о том, зачем он нужен. Во время сна мозг не выключается: он перебирает дневные впечатления, укрепляет одни связи и ослабляет другие.
-Почему это важно?
-Недостаток сна влияет на память, внимание и настроение. Например, после суток без сна человек реагирует на события так же медленно, как после бокала вина, и сам этого не замечает.
-Врачи отвечают: наверстать упущенное за два дня почти невозможно, потому что организм живёт по часам, а не по календарю. Лучше спать на полчаса дольше каждый день, чем проспать до обеда в воскресенье.`;
+const ARTICLE = `How sleep works
+Sleep takes about a third of a person's life, and yet scientists still argue about what it is really for. During sleep the brain does not switch off: it goes through the impressions of the day, makes some links stronger and others weaker.
+Why does it matter?
+A lack of sleep changes memory, attention and mood. For example, after a day without sleep a person reacts to events as slowly as after a glass of wine, and does not even notice it.
+Doctors answer: it is almost impossible to make up for the loss in two days, because the body lives by the clock and not by the calendar. It is better to sleep half an hour longer every day than to stay in bed until noon on Sunday.`;
 
 test("no sentence breaks off in the middle, at any speed that the voice can keep", async () => {
   for (const speed of [0.75, 1, 1.25, 1.5]) {
@@ -282,7 +282,7 @@ test("a voice that slows down a little does not break off, whenever that happens
 });
 
 test("there is a breath between sentences, and a longer one between paragraphs", async () => {
-  const { pieces } = await listen("Первое предложение этого текста. Второе предложение этого текста.\nТретье предложение стоит отдельно.");
+  const { pieces } = await listen("This is the first sentence of the text. This is the second one of the text.\nThe third sentence stands alone.");
   const rests = pieces.filter((p) => !p.loud).map((p) => p.length / 24_000);
   assert.equal(rests.length, 2);
   assert.ok(rests[0] >= 0.3 && rests[0] <= 0.5, `${rests[0]}`);
@@ -302,4 +302,73 @@ test("after a stumble it waits for enough sound", async () => {
   assert.equal(played.length, 1, "a little is not enough now");
   give(1.5);
   assert.equal(played.length, 2);
+});
+
+test("Russian goes to its own voice in words, and the rest to the other one", async () => {
+  const { reader, orders, answer, settings } = desk(0);
+  await reader.start("Он родился 5 мая в городе Apple Valley.\nThis is an English sentence with the number 5.\n这是一个中文句子。这是另一个很长的中文句子，没有别的语言。", settings);
+  const made = [];
+  while (orders.length) { made.push(...orders.map(({ model, text, lang, voice }) => [model, lang, voice, text])); await answer(3); }
+  assert.deepEqual(made.map((m) => m.slice(0, 3)), [["russian", "russian", "eugene"], ["good", "english", "ryan"], ...made.slice(2).map(() => ["good", "auto", "ryan"])]);
+  assert.ok(made.length > 2);
+  assert.equal(made[0][3], "Он родился пятого мая в городе эпл вали.");
+  assert.equal(made[1][3], "This is an English sentence with the number 5.");
+});
+
+test("the text on the screen keeps its numbers", async () => {
+  const { reader, orders, settings } = desk(0);
+  await reader.start("Скидка 25% действует до 21:00.", settings);
+  assert.equal(orders[0].text, "Скидка двадцать пять процентов действует до двадцати одного ноль ноль.");
+  assert.equal(reader.state.text, "Скидка 25% действует до 21:00.");
+});
+
+test("a sentence that is all numbers and signs is neither refused nor called too long", async () => {
+  const { reader, orders, silenced, settings } = desk(0);
+  const phrases = ["9".repeat(300), "±".repeat(290) + "½ 1", "²", "Конец этого странного текста."].map((text) => ({ text, lang: "russian", rest: 0.1 }));
+  await reader.start(phrases, settings);
+  const made = [];
+  for (let i = 0; i < 12; i++) {
+    // These are minutes long, and nothing more is made ahead of them until they are passed.
+    if (!orders.length) reader.move(1);
+    made.push(...orders.map((o) => o.text));
+    for (const o of orders.splice(0)) { reader.sound(o.ticket, new Float32Array(Math.round(o.text.length / 14 * 24_000))); o.done(); }
+    await settle();
+  }
+  assert.ok(made.every((text) => text.trim() && text.length <= 4000), made.map((t) => t.length).join());
+  assert.equal(new Set(made).size, 4);
+  assert.deepEqual(silenced, []);
+  assert.equal(reader.error, null);
+});
+
+test("the quick Russian voice does not count as the speed of the other one", async () => {
+  const powers = [];
+  const orders = [];
+  let clock = 0;
+  const reader = new Reader({
+    audio: { push() {}, end() {}, clear() {}, speed() {}, play() {} }, tell() {}, now: () => clock, measured: (p) => powers.push(p), silence: async () => {},
+    say: (s) => new Promise((done) => { orders.push({ ...s, done }); }),
+  }, { speed: 1, quality: "auto", power: 2, russian: "eugene", english: "ryan" });
+  await reader.start(Array.from({ length: 12 }, (_, i) => `Это русское предложение под номером ${i}.`).join(" "), reader.settings);
+  while (orders.length) {
+    for (const o of orders.splice(0)) { for (let i = 0; i < 3; i++) { clock += 10; reader.sound(o.ticket, new Float32Array(24_000)); } o.done(); }
+    await settle();
+  }
+  assert.deepEqual(powers, []);
+});
+
+test("a Russian name does not make an English sentence Russian, nor the other way round", () => {
+  const lang = (text) => sentences(text)[0].lang;
+  assert.equal(lang("Vladimir Nabokov (Владимир Набоков) was a novelist."), "english");
+  assert.equal(lang('How to say "спокойной ночи" in Russian'), "english");
+  assert.equal(lang("Купил MacBook Air."), "russian");
+  assert.equal(lang("Я люблю Counter-Strike Global Offensive."), "russian");
+});
+
+test("without its files the Russian voice is replaced by the other one", async () => {
+  const { reader, orders, settings } = desk(0);
+  await reader.start("Это русское предложение с числом 5.", { ...settings, russian: null });
+  assert.deepEqual(orders.map(({ model, voice, text }) => [model, voice, text]), [["good", "ryan", "Это русское предложение с числом 5."]]);
+  reader.change(settings);
+  await settle();
+  assert.deepEqual([orders.at(-1).model, orders.at(-1).text], ["russian", "Это русское предложение с числом пять."]);
 });

@@ -8,7 +8,8 @@ let closed = { by: null, when: 0 };
 /**
  * `at` is a contextmenu event or the button that the menu belongs to.
  * An item is `{ label, run, icon?, color?, font?, hint?, checked?, danger? }`,
- * `{ colors, run }` for a row of colors, or null for a line between groups.
+ * `{ colors, run }` for a row of colors, or null for a line between groups. A function builds an element of its own;
+ * it gets what turns a click into a choice, which closes the menu first.
  */
 export function openMenu(at, items) {
   const button = at instanceof Element ? at : null;
@@ -19,6 +20,7 @@ export function openMenu(at, items) {
   const pick = (run) => () => { box.hidePopover(); closed = { by: null, when: 0 }; run(); };
   const box = el("div", { class: "menu", role: "menu", popover: "auto" }, ...items.map((item) => {
     if (!item) return el("hr");
+    if (typeof item === "function") return item(pick);
     if (item.colors !== undefined) return el("div", { class: "colors", role: "group", "aria-label": t("color") },
       ...[...(item.none ? [null] : []), ...COLORS].map((c) => el("button", {
         class: "swatch", role: "menuitemradio", tabIndex: -1, "aria-checked": c === item.colors, title: t(`color_${c ?? "none"}`), "aria-label": t(`color_${c ?? "none"}`),

@@ -2,7 +2,7 @@
 
 use crate::model::{Card, readable};
 
-fn fold(text: &str) -> String {
+pub(crate) fn fold(text: &str) -> String {
     text.to_lowercase().replace('ё', "е")
 }
 
@@ -30,6 +30,12 @@ pub fn search<'a>(cards: &'a [Card], query: &str) -> Vec<&'a Card> {
 
 fn rest(card: &Card) -> String {
     let mut text = fold(&readable(&card.body));
+    text.push('\n');
+    text.push_str(&fold(&card.label));
+    for link in &card.links {
+        text.push('\n');
+        text.push_str(&fold(&link.label));
+    }
     if let Some(s) = &card.source {
         for part in [&s.quote, &s.title, &s.url] {
             text.push('\n');

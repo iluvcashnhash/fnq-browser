@@ -30,6 +30,10 @@ h1 { margin: 16px 0 36px; font-size: 30px; line-height: 1.2; font-weight: 400; l
 .space-card { display: grid; grid-template-rows: 1fr auto; gap: 14px; min-height: 92px; padding: 14px; text-align: left; border-radius: 16px; border: 1px solid var(--line); transition: background .15s, border-color .15s; }
 .space-card:hover { background: var(--surface); border-color: color-mix(in oklab, var(--tint) 50%, var(--line)); }
 .space-card b { font-weight: 500; }
+.space-card .names { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; }
+.space-card small { color: var(--soft); }
+.space-card[data-cover="solid"] small, .space-card[data-cover="picture"] small { color: inherit; opacity: .8; }
+.tile.target .space-card { outline: 2px dashed var(--accent); outline-offset: 3px; }
 .space-card:not(.add) b::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 3px; background: var(--tint); }
 .space-card.add { border-style: dashed; --tint: var(--soft); color: var(--soft); }
 .space-card.add:hover { color: var(--ink); }
@@ -37,10 +41,17 @@ h1 { margin: 16px 0 36px; font-size: 30px; line-height: 1.2; font-weight: 400; l
 .pic { display: grid; place-items: center; min-width: 18px; height: 20px; font-size: 12px; }
 .pic img, .pic .icon { width: 18px; height: 18px; border-radius: 4px; }
 #problem { margin-top: 28px; max-width: 520px; }
-/* The chats in the corner under the middle. The space below `main` is theirs, so they never cover a folder. */
-#chats { grid-area: 1 / 2; align-self: end; justify-self: end; display: flex; gap: 8px; margin: 0 12px 12px; }
-#chats a { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; border: 1px solid var(--line); background: var(--surface); transition: background .15s, border-color .15s; }
-#chats a:hover { background: var(--hover); border-color: #4a5388; }
+/* Quick access in the corner under the middle: links of one's own, then the chats. The space below `main` is theirs, so they never cover a folder.
+   Either part has five places at most. Without room for both side by side, they stand one above the other. */
+#chats { grid-area: 1 / 2; align-self: end; justify-self: end; margin: 0 12px 12px; }
+#chats, #chats span { display: flex; justify-content: flex-end; gap: 8px; }
+#chats { flex-wrap: wrap; }
+#chats :is(a, button) { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; border: 1px solid var(--line); background: var(--surface); transition: background .15s, border-color .15s; }
+#chats :is(a, button):hover { background: var(--hover); border-color: #4a5388; }
 #chats img { width: 22px; height: 22px; }
+#chats .own img { border-radius: 5px; }
+#chats #link-add { border-style: dashed; background: none; color: var(--soft); }
+#chats #link-add:hover { background: var(--hover); color: var(--ink); }
+@media (max-width: 580px) { main { padding-bottom: 114px; } }
 /* Here they fit next to `main` and stay in sight while many folders scroll. */
-@media (min-width: 1640px) { #chats { position: sticky; bottom: 12px; } }
+@media (min-width: 1640px) { #chats { position: sticky; bottom: 12px; max-width: calc(50vw - 572px); } }

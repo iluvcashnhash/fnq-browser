@@ -1,5 +1,6 @@
 /** Draws everything on a board that is not a written card. */
 import { attempt, el, icon, t } from "../ui.js";
+import { withMath } from "../math/view.js";
 import { headOf, pairs, pathOf } from "./geometry.js";
 import { kindOf, urlOf } from "./media.js";
 
@@ -74,12 +75,12 @@ export function artView(card) {
   const { art } = card;
   if (art.kind === "media") return mediaView(card);
   if (art.kind === "text") {
-    const words = el("div", { class: "words" }, card.body);
+    const words = el("div", { class: "words" }, ...withMath(card.body));
     const { back, solid } = dress(words, art);
     if (back) { words.dataset.color = back; words.classList.add("back"); words.classList.toggle("solid", solid); }
     return [words];
   }
-  return [svg("svg", { "aria-hidden": "true" }, ...outline(art, card.w ?? 0, card.h ?? 0)), ...(card.body ? [el("div", { class: "words" }, card.body)] : [])];
+  return [svg("svg", { "aria-hidden": "true" }, ...outline(art, card.w ?? 0, card.h ?? 0)), ...(card.body ? [el("div", { class: "words" }, ...withMath(card.body))] : [])];
 }
 export const artClass = ({ art }) => (art.kind === "media" ? `media ${kindOf(art)}` : art.kind === "text" ? "text-art" : "drawing");
 export const artName = (card) => card.title || card.body.slice(0, 80) || t({ path: "aDrawing", rect: "aShape", ellipse: "aShape", text: "aText", media: "aFile" }[card.art.kind]);

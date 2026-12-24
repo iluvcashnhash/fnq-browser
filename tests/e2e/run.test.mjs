@@ -203,10 +203,10 @@ test("the board keeps cards, branches and edits", async () => {
   await board.locator("#editor").waitFor({ state: "hidden" });
   const card = board.locator(".card", { hasText: "Корень идеи" });
   await card.hover();
-  await card.locator(".branch").click();
+  await card.locator(".branch[data-side=right]").click();
   await board.locator("#title").fill("Ветка");
   await board.getByText(await msg(board, "saved"), { exact: true }).waitFor();
-  assert.equal(await board.locator("#lines path").count(), 1);
+  assert.equal(await board.locator("#lines .line").count(), 1);
   await board.locator("#done").click();
 
   const before = await card.boundingBox();
@@ -573,7 +573,7 @@ test("idle tabs move to the archive and come back", async () => {
   const page = await open(url("archive.html"));
   await page.getByText(await msg(page, "archiveEmpty")).waitFor();
   await page.locator("#days").selectOption("3");
-  await until(() => worker.evaluate(async () => (await chrome.alarms.getAll()).length === 1), "the check is planned");
+  await until(() => worker.evaluate(async () => Boolean(await chrome.alarms.get("archive"))), "the check is planned");
   const tabs = () => page.evaluate(async (u) => (await chrome.tabs.query({ url: `${u}/idle-*` })).length, base);
   // Three days have not passed, so nothing moves.
   await page.evaluate(async () => (await import("./lib/archive.js")).sweep());
@@ -590,7 +590,7 @@ test("idle tabs move to the archive and come back", async () => {
   await page.locator("#tabs .open", { hasText: "127.0.0.1" }).first().click();
   await until(async () => await tabs() === 1 && await page.locator("#tabs li").count() === 1, "one tab is back and has left the archive");
   await page.locator("#days").selectOption("0");
-  await until(() => worker.evaluate(async () => (await chrome.alarms.getAll()).length === 0), "the check is off");
+  await until(() => worker.evaluate(async () => !(await chrome.alarms.get("archive"))), "the check is off");
   await page.locator("#tabs .square").click({ force: true });
   await until(async () => await page.locator("#tabs li").count() === 0, "the entry is removed");
   for (const p of context.pages()) if (p.url().includes("/idle-")) await p.close();

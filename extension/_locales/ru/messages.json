@@ -45,7 +45,7 @@
     "message": "Удалить папку"
   },
   "deleteFolderNote": {
-    "message": "Список содержимого удалится. Карточки перейдут на общую доску, открытые вкладки останутся."
+    "message": "Список содержимого удалится. Её доски вернутся в общий список. Карточки основной доски перейдут на общую, открытые вкладки останутся."
   },
   "moveLeft": {
     "message": "Сдвинуть влево"
@@ -722,6 +722,30 @@
   "noteSavedOn": {
     "message": "Записано на доску «$1»"
   },
+  "mainBoard": {
+    "message": "Основная"
+  },
+  "newBoardIn": {
+    "message": "Новая доска в папке «$1»"
+  },
+  "boardToFolder": {
+    "message": "Перенести в папку"
+  },
+  "boardOut": {
+    "message": "Вынести из папки"
+  },
+  "boardMovedTo": {
+    "message": "Доска «$1» теперь в папке «$2»"
+  },
+  "boardMovedOut": {
+    "message": "Доска «$1» теперь вне папок"
+  },
+  "boardsHere": {
+    "message": "Доски папки"
+  },
+  "startBoardHow": {
+    "message": "Для схем, рисунков и карточек"
+  },
   "newBoard": {
     "message": "Новая доска"
   },
@@ -771,7 +795,7 @@
     "message": "Жирный и курсив во время письма"
   },
   "markdownHint": {
-    "message": "Фото, видео и файлы можно перетащить или вставить прямо сюда. Выдели текст, чтобы оформить его."
+    "message": "Фото, видео и файлы можно перетащить или вставить прямо сюда. Выдели текст, чтобы оформить его. Формулы пишутся между знаками доллара: $$x^2$$."
   },
   "emptyTrash": {
     "message": "Очистить корзину"
@@ -1521,7 +1545,7 @@
     "message": "Найти в папке или добавить: ссылка, мысль"
   },
   "spaceCounts": {
-    "message": "Открыто вкладок: $1 · Сохранено: $2 · Заметок: $3 · Файлов и программ: $4"
+    "message": "Открыто вкладок: $1 · Сохранено: $2 · Закладок: $3 · Заметок: $4 · Файлов и программ: $5"
   },
   "spaceEmpty": {
     "message": "Пока пусто"
@@ -1565,9 +1589,6 @@
   "noteTwice": {
     "message": "Заметку изменили в другом окне, поэтому теперь их две"
   },
-  "addSite": {
-    "message": "Добавить сайт"
-  },
   "siteAddress": {
     "message": "Адрес сайта"
   },
@@ -1603,12 +1624,6 @@
   },
   "willOpen": {
     "message": "Открыть «$1»"
-  },
-  "willSite": {
-    "message": "Сохранить сайт"
-  },
-  "willSites": {
-    "message": "Сохранить сайтов: $1"
   },
   "willNote": {
     "message": "Записать заметку"
@@ -1688,11 +1703,8 @@
   "startNoteHow": {
     "message": "она ляжет на доску папки"
   },
-  "startFile": {
-    "message": "Добавить файл"
-  },
-  "startFileHow": {
-    "message": "или программу с этого Mac"
+  "readingAloud": {
+    "message": "Чтение вслух"
   },
   "readAloud": {
     "message": "Прочитать вслух"
@@ -1717,6 +1729,21 @@
   },
   "readVoice": {
     "message": "Голос"
+  },
+  "voice_eugene": {
+    "message": "Евгений"
+  },
+  "voice_aidar": {
+    "message": "Айдар"
+  },
+  "voice_baya": {
+    "message": "Байя"
+  },
+  "voice_kseniya": {
+    "message": "Ксения"
+  },
+  "voice_xenia": {
+    "message": "Ксения 2"
   },
   "readQuality": {
     "message": "Модель голоса"
@@ -1743,7 +1770,7 @@
     "message": "Голоса для чтения вслух"
   },
   "readDownloadAbout": {
-    "message": "Голоса работают прямо на этом Mac и занимают $1 ГБ. Они скачиваются один раз с Hugging Face. Твои тексты никуда не отправляются."
+    "message": "Голоса работают прямо на этом Mac и занимают $1 ГБ. Они скачиваются один раз с Hugging Face и GitHub. Твои тексты никуда не отправляются."
   },
   "readDownload": {
     "message": "Скачать"
@@ -1785,7 +1812,7 @@
     "message": "Удалить голоса"
   },
   "readRemoveSure": {
-    "message": "Голоса удалятся с этого Mac, освободится 3,3 ГБ. Нажми ещё раз, если это точно нужно."
+    "message": "Голоса удалятся с этого Mac, освободится 3,6 ГБ. Нажми ещё раз, если это точно нужно."
   },
   "updateReady": {
     "message": "Файлы fnq обновились. Пока он не перезапустится, что-то может не работать."
@@ -2138,8 +2165,29 @@
   "font_poster": {
     "message": "Плакатный"
   },
-  "aiChats": {
-    "message": "Нейросети"
+  "quickAccess": {
+    "message": "Быстрый доступ"
+  },
+  "newLink": {
+    "message": "Добавить ссылку"
+  },
+  "editLink": {
+    "message": "Изменить ссылку"
+  },
+  "removeLink": {
+    "message": "Убрать ссылку"
+  },
+  "linkRemoved": {
+    "message": "Ссылка убрана"
+  },
+  "linkName": {
+    "message": "Название (необязательно)"
+  },
+  "error_bad_address": {
+    "message": "Это не похоже на адрес сайта."
+  },
+  "error_links_full": {
+    "message": "Своих ссылок может быть не больше пяти. Сначала убери одну."
   },
   "openChat": {
     "message": "Чат сбоку"
@@ -2680,5 +2728,1964 @@
   },
   "error_bad_link": {
     "message": "Это не похоже на адрес сайта."
+  },
+  "copyBoardForAi": {
+    "message": "Скопировать весь холст для ИИ"
+  },
+  "copyBranchForAi": {
+    "message": "Скопировать с ветками для ИИ"
+  },
+  "nothingToCopy": {
+    "message": "Здесь пока нет текста, который можно скопировать."
+  },
+  "copiedWithout": {
+    "message": "Без содержимого файлов и рисунков: $1."
+  },
+  "flashcards": {
+    "message": "Карточки для повторения"
+  },
+  "flashMake": {
+    "message": "Сделать карточки для повторения"
+  },
+  "flashMakeBranch": {
+    "message": "Карточки для повторения из ветки"
+  },
+  "flashWho": {
+    "message": "Кто составит карточки"
+  },
+  "flashLooking": {
+    "message": "Ищу Codex и Claude Code…"
+  },
+  "flashGo": {
+    "message": "Составить"
+  },
+  "flashSize": {
+    "message": "Карточек холста: $1, символов: $2."
+  },
+  "flashAgain": {
+    "message": "Взять и те, по которым карточки уже есть: $1"
+  },
+  "flashCloud": {
+    "message": "Этот текст уйдёт в $1 и потратит твои лимиты. Доступа к файлам и браузеру у ИИ не будет."
+  },
+  "flashSignedOut": {
+    "message": "Не выполнен вход. Вставь эту команду в Терминал и войди:"
+  },
+  "flashLoginCopied": {
+    "message": "Команда скопирована. Вставь её в Терминал."
+  },
+  "flashWorking": {
+    "message": "Составляю карточки…"
+  },
+  "flashMayClose": {
+    "message": "Окно можно закрыть. Готовые карточки подождут на этом холсте."
+  },
+  "flashStop": {
+    "message": "Остановить"
+  },
+  "flashNone": {
+    "message": "ИИ не нашёл, из чего сделать карточки."
+  },
+  "flashFailed": {
+    "message": "Карточки не получились. Ответ программы: $1"
+  },
+  "flashDraft": {
+    "message": "Проверь карточки"
+  },
+  "flashDraftNote": {
+    "message": "Поправь или убери лишнее. Повторять начнёшь только то, что сохранишь."
+  },
+  "flashDraftReady": {
+    "message": "Карточки готовы, осталось проверить."
+  },
+  "flashDrop": {
+    "message": "Убрать"
+  },
+  "flashDropAll": {
+    "message": "Удалить черновик"
+  },
+  "later": {
+    "message": "Позже"
+  },
+  "flashSave": {
+    "message": "Сохранить: $1"
+  },
+  "flashSaveNone": {
+    "message": "Закрыть без карточек"
+  },
+  "flashSaved": {
+    "message": "Сохранено карточек: $1."
+  },
+  "flashStart": {
+    "message": "Повторять"
+  },
+  "flashLook": {
+    "message": "Как это будет выглядеть"
+  },
+  "flash_front": {
+    "message": "Вопрос"
+  },
+  "flash_back": {
+    "message": "Ответ"
+  },
+  "flashEdit": {
+    "message": "Изменить карточку"
+  },
+  "flashNew": {
+    "message": "Новая карточка для повторения"
+  },
+  "flashRemove": {
+    "message": "Удалить карточку"
+  },
+  "flashRemoved": {
+    "message": "Карточка удалена."
+  },
+  "flashHome": {
+    "message": "На главную"
+  },
+  "flashUndo": {
+    "message": "Вернуть последний ответ (⌘Z)"
+  },
+  "flashFind": {
+    "message": "Поиск по карточкам"
+  },
+  "flashToday": {
+    "message": "Осталось на сегодня: $1"
+  },
+  "flashFrom": {
+    "message": "Открыть на холсте"
+  },
+  "flashShow": {
+    "message": "Показать ответ"
+  },
+  "flash_again": {
+    "message": "Не помню"
+  },
+  "flash_hard": {
+    "message": "Трудно"
+  },
+  "flash_good": {
+    "message": "Помню"
+  },
+  "flash_easy": {
+    "message": "Легко"
+  },
+  "flashEmpty": {
+    "message": "Карточек пока нет"
+  },
+  "flashEmptyHow": {
+    "message": "Открой холст и нажми значок карточек вверху: Codex или Claude Code составит их по твоим записям. Свою карточку можно добавить кнопкой «плюс»."
+  },
+  "flashDone": {
+    "message": "На сегодня всё"
+  },
+  "flashNext": {
+    "message": "Следующее повторение: $1."
+  },
+  "flashWaiting": {
+    "message": "Новые карточки приходят по 20 в день. Ждут своей очереди: $1."
+  },
+  "flashMore": {
+    "message": "Взять ещё новых: $1"
+  },
+  "flashFresh": {
+    "message": "Новая"
+  },
+  "error_flash_busy": {
+    "message": "Карточки уже составляются. Подожди, пока закончится."
+  },
+  "error_flash_missing": {
+    "message": "Программа не найдена. Установи Codex или Claude Code."
+  },
+  "error_flash_signed_out": {
+    "message": "В этой программе не выполнен вход."
+  },
+  "error_flash_large": {
+    "message": "Слишком много текста за один раз. Выбери ветку: правый клик по карточке."
+  },
+  "error_flash_stopped": {
+    "message": "Остановлено, карточки не созданы."
+  },
+  "error_flash_timeout": {
+    "message": "ИИ не ответил за пять минут. Попробуй ветку поменьше."
+  },
+  "flashCheck": {
+    "message": "Проверить"
+  },
+  "flashNotFound": {
+    "message": "На этом Mac не найден."
+  },
+  "skyTitle": {
+    "message": "Время, погода и луна"
+  },
+  "skyAbout": {
+    "message": "Строка над логотипом на новой вкладке."
+  },
+  "skyIsOn": {
+    "message": "Строка над логотипом на новой вкладке. Город выбирают в ней самой, по клику."
+  },
+  "skyCity": {
+    "message": "Найти город"
+  },
+  "skyPrivacy": {
+    "message": "Для поиска города и прогноза fnq обращается к сервису Open-Meteo. Он увидит IP-адрес, запрос города и примерное место, с точностью около 11 км, и хранит журналы до 90 дней. Координаты своего места тоже округляются. Без места запросов нет."
+  },
+  "skyNothing": {
+    "message": "Такой город не нашёлся."
+  },
+  "skyChange": {
+    "message": "Сменить город"
+  },
+  "skyForget": {
+    "message": "Убрать город"
+  },
+  "skyAsOf": {
+    "message": "данные на $1"
+  },
+  "skyCityTime": {
+    "message": "время города: $1"
+  },
+  "skyNoWeather": {
+    "message": "Погоду сейчас узнать не получилось. fnq попробует ещё раз сам."
+  },
+  "skyDetails": {
+    "message": "ощущается как $1, облачность $2, ветер $3 м/с"
+  },
+  "skyHours": {
+    "message": "Погода по часам"
+  },
+  "skyDays": {
+    "message": "Погода по дням"
+  },
+  "error_sky_unavailable": {
+    "message": "Сервис погоды не ответил. Попробуй ещё раз чуть позже."
+  },
+  "sun": {
+    "message": "Солнце"
+  },
+  "moon": {
+    "message": "Луна"
+  },
+  "sun_up": {
+    "message": "сегодня не заходит"
+  },
+  "sun_down": {
+    "message": "сегодня не восходит"
+  },
+  "moon_up": {
+    "message": "сегодня не заходит"
+  },
+  "moon_down": {
+    "message": "сегодня не восходит"
+  },
+  "riseAndSet": {
+    "message": "восход $1, заход $2"
+  },
+  "macTime": {
+    "message": "$1 по часам Мака"
+  },
+  "skyAsking": {
+    "message": "Узнаю погоду…"
+  },
+  "skyRain": {
+    "message": "вероятность осадков"
+  },
+  "moonLit": {
+    "message": "освещена на $1"
+  },
+  "moonAtTime": {
+    "message": "$1 в $2"
+  },
+  "moonFolk": {
+    "message": "Имя из североамериканского фольклора, известно по фермерским альманахам."
+  },
+  "planetsTonight": {
+    "message": "Планеты этой ночью"
+  },
+  "planetWhen": {
+    "message": "$1–$2, выше всего $3"
+  },
+  "noPlanets": {
+    "message": "Этой ночью планет простым глазом не видно."
+  },
+  "noNight": {
+    "message": "Сейчас здесь не темнеет, и планет не видно."
+  },
+  "phase_new": {
+    "message": "Новолуние"
+  },
+  "phase_waxingCrescent": {
+    "message": "Растущий серп"
+  },
+  "phase_firstQuarter": {
+    "message": "Первая четверть"
+  },
+  "phase_waxingGibbous": {
+    "message": "Растущая луна"
+  },
+  "phase_full": {
+    "message": "Полнолуние"
+  },
+  "phase_waningGibbous": {
+    "message": "Убывающая луна"
+  },
+  "phase_lastQuarter": {
+    "message": "Последняя четверть"
+  },
+  "phase_waningCrescent": {
+    "message": "Убывающий серп"
+  },
+  "weather_clear": {
+    "message": "ясно"
+  },
+  "weather_partly": {
+    "message": "переменная облачность"
+  },
+  "weather_cloudy": {
+    "message": "пасмурно"
+  },
+  "weather_fog": {
+    "message": "туман"
+  },
+  "weather_drizzle": {
+    "message": "морось"
+  },
+  "weather_rain": {
+    "message": "дождь"
+  },
+  "weather_snow": {
+    "message": "снег"
+  },
+  "weather_storm": {
+    "message": "гроза"
+  },
+  "planet_Mercury": {
+    "message": "Меркурий"
+  },
+  "planet_Venus": {
+    "message": "Венера"
+  },
+  "planet_Mars": {
+    "message": "Марс"
+  },
+  "planet_Jupiter": {
+    "message": "Юпитер"
+  },
+  "planet_Saturn": {
+    "message": "Сатурн"
+  },
+  "direction_0": {
+    "message": "на севере"
+  },
+  "direction_1": {
+    "message": "на северо-востоке"
+  },
+  "direction_2": {
+    "message": "на востоке"
+  },
+  "direction_3": {
+    "message": "на юго-востоке"
+  },
+  "direction_4": {
+    "message": "на юге"
+  },
+  "direction_5": {
+    "message": "на юго-западе"
+  },
+  "direction_6": {
+    "message": "на западе"
+  },
+  "direction_7": {
+    "message": "на северо-западе"
+  },
+  "moon_wolf": {
+    "message": "Волчья луна"
+  },
+  "moonAbout_wolf": {
+    "message": "Зимними ночами слышнее всего воют волки."
+  },
+  "moon_snow": {
+    "message": "Снежная луна"
+  },
+  "moonAbout_snow": {
+    "message": "В феврале снега обычно больше всего."
+  },
+  "moon_worm": {
+    "message": "Червячная луна"
+  },
+  "moonAbout_worm": {
+    "message": "Земля оттаивает, и появляются дождевые черви."
+  },
+  "moon_pink": {
+    "message": "Розовая луна"
+  },
+  "moonAbout_pink": {
+    "message": "Не из-за цвета луны: в апреле цветёт розовый флокс."
+  },
+  "moon_flower": {
+    "message": "Цветочная луна"
+  },
+  "moonAbout_flower": {
+    "message": "В мае всё цветёт."
+  },
+  "moon_strawberry": {
+    "message": "Клубничная луна"
+  },
+  "moonAbout_strawberry": {
+    "message": "В июне поспевают ягоды."
+  },
+  "moon_buck": {
+    "message": "Оленья луна"
+  },
+  "moonAbout_buck": {
+    "message": "У оленей в июле отрастают новые рога."
+  },
+  "moon_sturgeon": {
+    "message": "Осетровая луна"
+  },
+  "moonAbout_sturgeon": {
+    "message": "В августе на Великих озёрах хорошо ловился осётр."
+  },
+  "moon_corn": {
+    "message": "Кукурузная луна"
+  },
+  "moonAbout_corn": {
+    "message": "Время убирать кукурузу."
+  },
+  "moon_harvest": {
+    "message": "Урожайная луна"
+  },
+  "moonAbout_harvest": {
+    "message": "Ближайшая к осеннему равноденствию: при её свете убирали урожай допоздна."
+  },
+  "moon_hunter": {
+    "message": "Охотничья луна"
+  },
+  "moonAbout_hunter": {
+    "message": "Идёт следом за Урожайной: пора охоты и запасов на зиму."
+  },
+  "moon_beaver": {
+    "message": "Бобровая луна"
+  },
+  "moonAbout_beaver": {
+    "message": "Бобры готовят хатки к зиме."
+  },
+  "moon_cold": {
+    "message": "Холодная луна"
+  },
+  "moonAbout_cold": {
+    "message": "Приходят настоящие холода и самые длинные ночи."
+  },
+  "moon_blue": {
+    "message": "Голубая луна"
+  },
+  "moonAbout_blue": {
+    "message": "Второе полнолуние за месяц. Цвет у неё обычный."
+  },
+  "spaceMarks": {
+    "message": "Закладки"
+  },
+  "spaceRepos": {
+    "message": "Репозитории"
+  },
+  "spaceVaults": {
+    "message": "Obsidian"
+  },
+  "mark": {
+    "message": "Закладка"
+  },
+  "group": {
+    "message": "Группа"
+  },
+  "startMark": {
+    "message": "Добавить закладку"
+  },
+  "startMarkHow": {
+    "message": "ссылку, которая нужна надолго"
+  },
+  "startAnyHow": {
+    "message": "репозиторий, книгу, Obsidian, файл"
+  },
+  "addMark": {
+    "message": "Закладка"
+  },
+  "addRepo": {
+    "message": "Репозиторий GitHub"
+  },
+  "addVault": {
+    "message": "Хранилище Obsidian"
+  },
+  "repoAddress": {
+    "message": "Ссылка на репозиторий"
+  },
+  "error_not_a_repo": {
+    "message": "Это не похоже на репозиторий GitHub."
+  },
+  "error_name_taken": {
+    "message": "Такая ссылка в папке уже есть."
+  },
+  "willMark": {
+    "message": "Добавить в закладки"
+  },
+  "willMarks": {
+    "message": "Добавить ссылок: $1"
+  },
+  "willRepo": {
+    "message": "Добавить репозиторий"
+  },
+  "markKnown": {
+    "message": "Эта закладка уже есть в группе «$1»"
+  },
+  "markKnownFree": {
+    "message": "Эта закладка в папке уже есть"
+  },
+  "repoKnown": {
+    "message": "Этот репозиторий в папке уже есть"
+  },
+  "marksRefused": {
+    "message": "Не добавлено ссылок: $1. Это не адреса сайтов, или в них есть пароль."
+  },
+  "noGroup": {
+    "message": "Без группы"
+  },
+  "newGroup": {
+    "message": "Новая группа"
+  },
+  "groupName": {
+    "message": "Название группы"
+  },
+  "removeGroup": {
+    "message": "Удалить группу"
+  },
+  "groupRemoved": {
+    "message": "Группа «$1» удалена, её закладки остались"
+  },
+  "toGroup": {
+    "message": "В группу"
+  },
+  "toMarks": {
+    "message": "В закладки"
+  },
+  "toRepos": {
+    "message": "В репозитории"
+  },
+  "toMark": {
+    "message": "Сделать закладкой"
+  },
+  "noVaults": {
+    "message": "Obsidian на этом Mac не нашёлся, или в нём ещё нет хранилищ."
+  },
+  "deleteFolderShelves": {
+    "message": "Вместе с ней удалятся $1."
+  },
+  "countMarks": {
+    "message": "закладки: $1"
+  },
+  "countRepos": {
+    "message": "репозитории: $1"
+  },
+  "countVaults": {
+    "message": "ссылки на Obsidian: $1"
+  },
+  "oldHost": {
+    "message": "Локальная часть fnq старее самого fnq и ещё не знает закладок. Обнови её и перезапусти браузер."
+  },
+  "noBookmarks": {
+    "message": "Здесь ссылки, которые нужны надолго. Вставь адрес в поле выше или перетащи сюда вкладку."
+  },
+  "pageToMarks": {
+    "message": "В закладки папки"
+  },
+  "newInside": {
+    "message": "Новая папка внутри"
+  },
+  "folderInto": {
+    "message": "Положить в папку"
+  },
+  "folderOut": {
+    "message": "Вынести наверх"
+  },
+  "folderMovedTo": {
+    "message": "«$1» теперь в «$2»"
+  },
+  "folderMovedOut": {
+    "message": "«$1» теперь на верхнем уровне"
+  },
+  "foldersInside": {
+    "message": "Папок внутри: $1"
+  },
+  "deleteFolderInside": {
+    "message": "Папки внутри останутся и поднимутся на уровень выше: $1."
+  },
+  "folderPath": {
+    "message": "Где лежит папка"
+  },
+  "insideHere": {
+    "message": "Папки внутри"
+  },
+  "labelLine": {
+    "message": "Подписать линию"
+  },
+  "labelEdit": {
+    "message": "Изменить подпись"
+  },
+  "labelRemove": {
+    "message": "Убрать подпись"
+  },
+  "labelHint": {
+    "message": "Как это связано?"
+  },
+  "tidyBoard": {
+    "message": "Расставить карточки"
+  },
+  "tidyThese": {
+    "message": "Расставить"
+  },
+  "tidyBoth": {
+    "message": "Ветки в обе стороны"
+  },
+  "tidyRight": {
+    "message": "Ветки вправо"
+  },
+  "tidyDown": {
+    "message": "Ветки вниз"
+  },
+  "tidied": {
+    "message": "Карточки расставлены."
+  },
+  "tidyAlready": {
+    "message": "Двигать нечего, всё уже на местах."
+  },
+  "placeOwn": {
+    "message": "Своё место и UTC"
+  },
+  "placeName": {
+    "message": "Название"
+  },
+  "placeLatitude": {
+    "message": "Широта, юг с минусом"
+  },
+  "placeLongitude": {
+    "message": "Долгота, запад с минусом"
+  },
+  "placeClock": {
+    "message": "Время места"
+  },
+  "clockCity": {
+    "message": "По часам города ($1)"
+  },
+  "clockMac": {
+    "message": "По часам Мака"
+  },
+  "error_sky_latitude": {
+    "message": "Широта это число от −90 до 90, например 55,8."
+  },
+  "error_sky_longitude": {
+    "message": "Долгота это число от −180 до 180, например 37,6."
+  },
+  "planetarium": {
+    "message": "Планетарий"
+  },
+  "planetariumWords": {
+    "message": "небо звёзды звезды созвездия луна солнце планеты planetarium sky"
+  },
+  "domeLabel": {
+    "message": "Небо"
+  },
+  "domeKeys": {
+    "message": "Стрелки поворачивают небо, плюс и минус приближают и отдаляют, косая черта открывает поиск, пробел останавливает время, Escape закрывает сведения."
+  },
+  "domeFind": {
+    "message": "Звезда, планета, созвездие"
+  },
+  "domeNothing": {
+    "message": "Ничего не нашлось."
+  },
+  "domeLook": {
+    "message": "Что показывать"
+  },
+  "domeLines": {
+    "message": "Линии созвездий"
+  },
+  "domeNames": {
+    "message": "Названия"
+  },
+  "domeStars": {
+    "message": "Звёзды даже днём"
+  },
+  "domeWhere": {
+    "message": "Над каким местом небо?"
+  },
+  "domeWhereAbout": {
+    "message": "Звёзды, Луна и планеты встанут так, как их видно оттуда."
+  },
+  "domeBroken": {
+    "message": "Небо не рисуется"
+  },
+  "domeBrokenAbout": {
+    "message": "Браузер не даёт трёхмерную графику (WebGL). Проверь, включено ли аппаратное ускорение в настройках браузера, и открой планетарий заново. Луна и погода на новой вкладке работают и без неё."
+  },
+  "sources": {
+    "message": "Источники"
+  },
+  "sourcePlaces": {
+    "message": "Где Солнце, Луна и планеты."
+  },
+  "sourceStars": {
+    "message": "Звёзды, созвездия и Млечный Путь."
+  },
+  "sourceDrawing": {
+    "message": "Рисует небо и полёт."
+  },
+  "sourceCities": {
+    "message": "Находит города."
+  },
+  "timeBack": {
+    "message": "Время назад"
+  },
+  "timeForward": {
+    "message": "Время вперёд"
+  },
+  "timeStop": {
+    "message": "Остановить время"
+  },
+  "timeRun": {
+    "message": "Пустить время"
+  },
+  "timePaused": {
+    "message": "пауза"
+  },
+  "timeOfDay": {
+    "message": "Время суток"
+  },
+  "timeAndDate": {
+    "message": "Дата и время места"
+  },
+  "timeNow": {
+    "message": "Сейчас"
+  },
+  "timeRange": {
+    "message": "Планетарий знает небо с 1900 по 2100 год."
+  },
+  "pace_0": {
+    "message": "обычный ход"
+  },
+  "pace_1": {
+    "message": "1 мин/с"
+  },
+  "pace_2": {
+    "message": "10 мин/с"
+  },
+  "pace_3": {
+    "message": "1 ч/с"
+  },
+  "pace_4": {
+    "message": "1 сут/с"
+  },
+  "kind_star": {
+    "message": "звезда"
+  },
+  "kind_planet": {
+    "message": "планета"
+  },
+  "kind_sun": {
+    "message": "наша звезда"
+  },
+  "kind_moon": {
+    "message": "спутник Земли"
+  },
+  "kind_constellation": {
+    "message": "созвездие"
+  },
+  "starIn": {
+    "message": "звезда, созвездие $1"
+  },
+  "domeHeight": {
+    "message": "Высота"
+  },
+  "domeSide": {
+    "message": "Где"
+  },
+  "domeRise": {
+    "message": "Восход"
+  },
+  "domeTop": {
+    "message": "Выше всего"
+  },
+  "domeSet": {
+    "message": "Заход"
+  },
+  "magnitude": {
+    "message": "Блеск, меньше значит ярче"
+  },
+  "magnitudeFaint": {
+    "message": "$1, нужен бинокль"
+  },
+  "domeDistance": {
+    "message": "Расстояние от Земли"
+  },
+  "km": {
+    "message": "$1 км"
+  },
+  "millionKm": {
+    "message": "$1 млн км"
+  },
+  "atHour": {
+    "message": "в $1"
+  },
+  "belowUntil": {
+    "message": "Под горизонтом, взойдёт $1"
+  },
+  "risesNever": {
+    "message": "Здесь никогда не восходит"
+  },
+  "setsNever": {
+    "message": "Здесь никогда не заходит"
+  },
+  "risesNeverToday": {
+    "message": "Под горизонтом, в ближайшие сутки не взойдёт"
+  },
+  "setsNeverToday": {
+    "message": "В ближайшие сутки не заходит"
+  },
+  "toRise": {
+    "message": "Перейти к восходу"
+  },
+  "planet_Uranus": {
+    "message": "Уран"
+  },
+  "planet_Neptune": {
+    "message": "Нептун"
+  },
+  "compass_0": {
+    "message": "С"
+  },
+  "compass_1": {
+    "message": "СВ"
+  },
+  "compass_2": {
+    "message": "В"
+  },
+  "compass_3": {
+    "message": "ЮВ"
+  },
+  "compass_4": {
+    "message": "Ю"
+  },
+  "compass_5": {
+    "message": "ЮЗ"
+  },
+  "compass_6": {
+    "message": "З"
+  },
+  "compass_7": {
+    "message": "СЗ"
+  },
+  "planet_Earth": {
+    "message": "Земля"
+  },
+  "viewSky": {
+    "message": "Небо"
+  },
+  "viewFlight": {
+    "message": "Полёт"
+  },
+  "flightLabel": {
+    "message": "Солнечная система"
+  },
+  "flightKeys": {
+    "message": "Стрелки ведут камеру вокруг планеты, плюс и минус приближают и отдаляют, косая черта открывает поиск, пробел останавливает время, Escape закрывает сведения."
+  },
+  "flightFind": {
+    "message": "Планета, Солнце, Луна"
+  },
+  "flightOrbits": {
+    "message": "Орбиты"
+  },
+  "flightGo": {
+    "message": "Лететь"
+  },
+  "flightBack": {
+    "message": "С Земли"
+  },
+  "flightDiameter": {
+    "message": "Диаметр"
+  },
+  "flightFromSun": {
+    "message": "Расстояние от Солнца"
+  },
+  "flightDay": {
+    "message": "Сутки от восхода до восхода"
+  },
+  "flightYear": {
+    "message": "Оборот вокруг Солнца"
+  },
+  "flightMonth": {
+    "message": "Оборот вокруг Земли"
+  },
+  "flightTurn": {
+    "message": "Оборот вокруг оси"
+  },
+  "scaleSmall": {
+    "message": "Размеры и расстояния сжаты"
+  },
+  "scaleTrue": {
+    "message": "Размеры и расстояния настоящие"
+  },
+  "scaleReal": {
+    "message": "Настоящий масштаб"
+  },
+  "wholeSystem": {
+    "message": "Вся система"
+  },
+  "timeOfYear": {
+    "message": "День года"
+  },
+  "pace_5": {
+    "message": "10 сут/с"
+  },
+  "pace_6": {
+    "message": "1 мес/с"
+  },
+  "sourcePlanets": {
+    "message": "Как выглядят Солнце, планеты и Луна."
+  },
+  "flightOpen": {
+    "message": "Полёт по Солнечной системе"
+  },
+  "flightWords": {
+    "message": "планетарий полет планеты кольца сатурна flight solar system"
+  },
+  "alreadyJoined": {
+    "message": "Эти карточки уже связаны."
+  },
+  "cutLine": {
+    "message": "Убрать линию"
+  },
+  "mainLine": {
+    "message": "Расставлять по этой линии"
+  },
+  "calendar": {
+    "message": "Календарь"
+  },
+  "calendars": {
+    "message": "Календари"
+  },
+  "newEvent": {
+    "message": "Новое событие"
+  },
+  "event": {
+    "message": "Событие"
+  },
+  "monthBefore": {
+    "message": "Предыдущий месяц"
+  },
+  "monthAfter": {
+    "message": "Следующий месяц"
+  },
+  "dayFree": {
+    "message": "В этот день ничего нет."
+  },
+  "allDay": {
+    "message": "Весь день"
+  },
+  "eventsCount": {
+    "message": "событий: $1"
+  },
+  "eventsTooMany": {
+    "message": "В этом месяце слишком много событий, показаны не все."
+  },
+  "eventUntitled": {
+    "message": "Без названия"
+  },
+  "eventTitle": {
+    "message": "Название"
+  },
+  "eventStart": {
+    "message": "Начало"
+  },
+  "eventEnd": {
+    "message": "Конец"
+  },
+  "eventTime": {
+    "message": "время"
+  },
+  "eventRepeat": {
+    "message": "Повтор"
+  },
+  "eventRemind": {
+    "message": "Напоминание"
+  },
+  "eventPlace": {
+    "message": "Место"
+  },
+  "eventNote": {
+    "message": "Заметка"
+  },
+  "eventEndsFirst": {
+    "message": "Конец раньше начала."
+  },
+  "eventLocked": {
+    "message": "Это событие здесь не меняется. Календарь: $1"
+  },
+  "deleteEvent": {
+    "message": "Удалить"
+  },
+  "repeatNever": {
+    "message": "Не повторять"
+  },
+  "repeat_day": {
+    "message": "Каждый день"
+  },
+  "repeat_week": {
+    "message": "Каждую неделю"
+  },
+  "repeat_month": {
+    "message": "Каждый месяц"
+  },
+  "repeat_year": {
+    "message": "Каждый год"
+  },
+  "repeat_other": {
+    "message": "Своё правило"
+  },
+  "repeatUntil": {
+    "message": "До какого дня (можно не указывать)"
+  },
+  "remindNever": {
+    "message": "Нет"
+  },
+  "remindOther": {
+    "message": "Как задано в календаре"
+  },
+  "remindStart": {
+    "message": "В момент начала"
+  },
+  "remindBefore": {
+    "message": "За $1"
+  },
+  "remindSameDay": {
+    "message": "В тот же день в 9:00"
+  },
+  "remindDaysBefore": {
+    "message": "За $1 в 9:00"
+  },
+  "changeWhich": {
+    "message": "Что изменить?"
+  },
+  "deleteWhich": {
+    "message": "Что удалить?"
+  },
+  "onlyThis": {
+    "message": "Только это событие"
+  },
+  "thisAndNext": {
+    "message": "Это и все следующие"
+  },
+  "calendarOwn": {
+    "message": "Только в fnq"
+  },
+  "calendarConnectTitle": {
+    "message": "Календари Google и Apple"
+  },
+  "calendarConnectAbout": {
+    "message": "fnq может показать календари, которые добавлены на этом Mac, и менять в них события. Паролей он не видит и в сеть ничего не отправляет: синхронизацией занимается macOS."
+  },
+  "calendarConnect": {
+    "message": "Подключить календари Mac"
+  },
+  "calendarAsking": {
+    "message": "Ответь на вопрос macOS…"
+  },
+  "calendarAccountsAbout": {
+    "message": "Нет Google или другого? Добавь аккаунт в настройках Mac и включи в нём «Календари». Изменения могут приходить с задержкой в несколько минут."
+  },
+  "calendarAccounts": {
+    "message": "Добавить аккаунт"
+  },
+  "calendarDisconnect": {
+    "message": "Отключить"
+  },
+  "calendarDisconnected": {
+    "message": "Календари Mac отключены. В них ничего не удалено."
+  },
+  "calendarAllow": {
+    "message": "Открыть настройки"
+  },
+  "tryAgain": {
+    "message": "Попробовать ещё раз"
+  },
+  "error_calendar_denied": {
+    "message": "macOS не пускает fnq к календарям. В настройках, в разделе «Конфиденциальность и безопасность» → «Календари», дай «fnq Calendar» полный доступ."
+  },
+  "error_calendar_stopped": {
+    "message": "Программа, которая читает календари, не отвечает. Попробуй ещё раз."
+  },
+  "error_calendar_missing": {
+    "message": "Программа, которая читает календари, не установлена. Запусти «fnq-host install»."
+  },
+  "error_calendar_locked": {
+    "message": "Этот календарь можно только читать."
+  },
+  "error_calendar_changed": {
+    "message": "Событие изменили в другом месте. Открой его заново."
+  },
+  "repeatEndsFirst": {
+    "message": "Повтор кончается раньше начала."
+  },
+  "deleteEventTitle": {
+    "message": "Удалить «$1»?"
+  },
+  "deleteEventMac": {
+    "message": "Удалится из календаря «$1» на всех устройствах."
+  },
+  "eventGuests": {
+    "message": "В событии есть гости. Им может прийти письмо об изменении или удалении."
+  },
+  "error_calendar_rule": {
+    "message": "У события особый повтор, и fnq не может перенести его на другой день. Сделай это в Календаре."
+  },
+  "flashSets": {
+    "message": "Наборы"
+  },
+  "flashSet": {
+    "message": "Набор"
+  },
+  "flashSetNew": {
+    "message": "Новый набор"
+  },
+  "flashSetName": {
+    "message": "Название набора"
+  },
+  "flashSetMine": {
+    "message": "Мои карточки"
+  },
+  "flashSetLoose": {
+    "message": "Без набора"
+  },
+  "flashSetEmpty": {
+    "message": "В этом наборе пока нет карточек"
+  },
+  "flashSetCount": {
+    "message": "Карточек: $1"
+  },
+  "flashSetToday": {
+    "message": "На сегодня: $1"
+  },
+  "flashSetRemove": {
+    "message": "Удалить набор с карточками"
+  },
+  "flashSetRemoved": {
+    "message": "Набор «$1» удалён вместе с карточками."
+  },
+  "flashAllSets": {
+    "message": "Все наборы"
+  },
+  "flashMixAll": {
+    "message": "Смешать все"
+  },
+  "flashMixAllHint": {
+    "message": "Все наборы вперемешку"
+  },
+  "flashMixChosen": {
+    "message": "Смешать выбранные"
+  },
+  "flashMixChosenHint": {
+    "message": "Отметь хотя бы два набора ниже"
+  },
+  "flashMixChance": {
+    "message": "Смешать случайные"
+  },
+  "flashMixChanceHint": {
+    "message": "Наборы выберет случай"
+  },
+  "flashMixNeed": {
+    "message": "Нужно хотя бы два набора"
+  },
+  "flashPick": {
+    "message": "Отметить"
+  },
+  "flashPickAll": {
+    "message": "Отметить все"
+  },
+  "flashPickNone": {
+    "message": "Снять отметки"
+  },
+  "flashChosen": {
+    "message": "Выбрано: $1"
+  },
+  "flashMove": {
+    "message": "Переместить в набор"
+  },
+  "flashMoved": {
+    "message": "Перемещено карточек: $1."
+  },
+  "flashPractice": {
+    "message": "Пройти ещё раз"
+  },
+  "flashPracticeNote": {
+    "message": "Повтор всех карточек по кругу не меняет их расписание."
+  },
+  "flashPracticeLeft": {
+    "message": "Осталось: $1, без расписания"
+  },
+  "error_flash_set_there": {
+    "message": "Набор с таким названием уже есть."
+  },
+  "flashModes": {
+    "message": "Как заниматься"
+  },
+  "learnMode": {
+    "message": "Заучивание"
+  },
+  "learnModeAbout": {
+    "message": "Вопросы раунд за раундом, пока не освоишь всё"
+  },
+  "goMode": {
+    "message": "Повторение по дням"
+  },
+  "goModeAbout": {
+    "message": "Освоенное возвращается, когда пора вспомнить"
+  },
+  "learnStart": {
+    "message": "Заучивать"
+  },
+  "learnDone": {
+    "message": "Освоено: $1 из $2"
+  },
+  "learnExamOn": {
+    "message": "экзамен $1"
+  },
+  "learnShares": {
+    "message": "освоено $1 · учу $2 · новых $3"
+  },
+  "learnRoundAt": {
+    "message": "Раунд $1: $2 из $3"
+  },
+  "learnTime": {
+    "message": "Время занятий сегодня"
+  },
+  "learnXp": {
+    "message": "Всего опыта: $1 XP"
+  },
+  "learnRank": {
+    "message": "Уровень $1"
+  },
+  "learnRankAt": {
+    "message": "Уровень $1: $2 из $3 XP"
+  },
+  "flashStar": {
+    "message": "В избранное"
+  },
+  "flashUnstar": {
+    "message": "Убрать из избранного"
+  },
+  "learnSay": {
+    "message": "Прочитать вслух"
+  },
+  "ask_choice": {
+    "message": "Выбери ответ"
+  },
+  "ask_truth": {
+    "message": "Верно или нет?"
+  },
+  "ask_card": {
+    "message": "Вспомни ответ"
+  },
+  "ask_blank": {
+    "message": "Впиши пропущенное слово"
+  },
+  "ask_written": {
+    "message": "Напиши ответ"
+  },
+  "learnHint": {
+    "message": "Подсказка: убрать часть неверных"
+  },
+  "learnTrue": {
+    "message": "Верно"
+  },
+  "learnFalse": {
+    "message": "Неверно"
+  },
+  "learnKnew": {
+    "message": "Помню"
+  },
+  "learnWrite_back": {
+    "message": "Твой ответ"
+  },
+  "learnWrite_front": {
+    "message": "К какому вопросу это ответ?"
+  },
+  "learnGap": {
+    "message": "Пропущенное слово"
+  },
+  "learnDontKnow": {
+    "message": "Не знаю"
+  },
+  "learnCheck": {
+    "message": "Проверить"
+  },
+  "learnRight": {
+    "message": "Верно!"
+  },
+  "learnWrong": {
+    "message": "Пока нет"
+  },
+  "learnYours": {
+    "message": "Твой ответ"
+  },
+  "learnAnswer": {
+    "message": "Правильный ответ"
+  },
+  "learnRetype": {
+    "message": "Перепечатай правильный ответ"
+  },
+  "learnOverride": {
+    "message": "Засчитать как верный"
+  },
+  "learnNext": {
+    "message": "Дальше"
+  },
+  "learnRoundDone": {
+    "message": "Раунд $1 пройден"
+  },
+  "learnAll": {
+    "message": "Всё освоено!"
+  },
+  "learnScore": {
+    "message": "С первого раза: $1 из $2"
+  },
+  "learnMissed": {
+    "message": "Повторить ещё: $1"
+  },
+  "learnNextRound": {
+    "message": "Следующий раунд"
+  },
+  "learnAnew": {
+    "message": "Начать заново"
+  },
+  "learnToSchedule": {
+    "message": "К повторению по дням"
+  },
+  "learnDays": {
+    "message": "Дней до экзамена: $1."
+  },
+  "learnExamToday": {
+    "message": "Экзамен сегодня."
+  },
+  "learnPace": {
+    "message": "План на сегодня, раундов: $1 из $2."
+  },
+  "learnOnTime": {
+    "message": "План на сегодня выполнен, ты успеваешь."
+  },
+  "learnTimeDone": {
+    "message": "Цель по времени на сегодня выполнена."
+  },
+  "learnOptions": {
+    "message": "Настройки заучивания"
+  },
+  "learnReady": {
+    "message": "Готово"
+  },
+  "learnOneKind": {
+    "message": "Нужен хотя бы один вид вопросов."
+  },
+  "learnKinds": {
+    "message": "Виды вопросов"
+  },
+  "kind_choice": {
+    "message": "Выбор из вариантов"
+  },
+  "kind_truth": {
+    "message": "Верно или неверно"
+  },
+  "kind_card": {
+    "message": "Карточка с самооценкой"
+  },
+  "kind_blank": {
+    "message": "Пропущенное слово"
+  },
+  "kind_written": {
+    "message": "Письменный ответ"
+  },
+  "learnRound": {
+    "message": "Раунды"
+  },
+  "learn_length": {
+    "message": "Карточек в раунде"
+  },
+  "learn_answer": {
+    "message": "Отвечать"
+  },
+  "learnAnswer_back": {
+    "message": "ответом на вопрос"
+  },
+  "learnAnswer_front": {
+    "message": "вопросом по ответу"
+  },
+  "learnAnswer_both": {
+    "message": "и так, и так"
+  },
+  "learn_starred": {
+    "message": "Только избранные"
+  },
+  "learnNoStars": {
+    "message": "Пока нет карточек со звёздочкой"
+  },
+  "learn_shuffle": {
+    "message": "Перемешивать карточки"
+  },
+  "learnExam": {
+    "message": "Дата экзамена"
+  },
+  "learnExamAbout": {
+    "message": "Раунды распределятся по дням"
+  },
+  "learnExamAll": {
+    "message": "Для всех выбранных наборов"
+  },
+  "learn_minutes": {
+    "message": "Минут в день"
+  },
+  "learnMinutesAbout": {
+    "message": "0 — без цели"
+  },
+  "learnChecking": {
+    "message": "Проверка письменных ответов"
+  },
+  "learn_smart": {
+    "message": "Умная проверка"
+  },
+  "learnSmartAbout": {
+    "message": "Прощает опечатки, регистр и другие формы слов"
+  },
+  "learn_retype": {
+    "message": "Перепечатывать после ошибки"
+  },
+  "learnRetypeAbout": {
+    "message": "Дальше только с правильным ответом"
+  },
+  "learn_override": {
+    "message": "Можно оспорить оценку"
+  },
+  "learnOverrideAbout": {
+    "message": "Кнопка «Засчитать как верный»"
+  },
+  "learnSound": {
+    "message": "Звук"
+  },
+  "learn_effects": {
+    "message": "Звуки ответов"
+  },
+  "learn_music": {
+    "message": "Фоновая музыка"
+  },
+  "learnNoMusic": {
+    "message": "Нет"
+  },
+  "music_rain": {
+    "message": "Дождь"
+  },
+  "music_waves": {
+    "message": "Волны"
+  },
+  "music_chords": {
+    "message": "Тихие аккорды"
+  },
+  "music_beat": {
+    "message": "Мягкий ритм"
+  },
+  "learn_volume": {
+    "message": "Громкость музыки"
+  },
+  "learn_speak": {
+    "message": "Читать карточки вслух"
+  },
+  "learnSpeakAbout": {
+    "message": "Голосами этого Mac, без интернета"
+  },
+  "backupTitle": {
+    "message": "Резервные копии"
+  },
+  "backupAbout": {
+    "message": "Зашифрованные копии папок, досок, книг, карточек и паролей. Куда их класть, решаешь ты. Сейчас выключено."
+  },
+  "backupToday": {
+    "message": "сегодня, $1"
+  },
+  "backupLast": {
+    "message": "Последняя: $1, проверена"
+  },
+  "backupNone": {
+    "message": "Копий пока нет"
+  },
+  "backupNowhere": {
+    "message": "Выбери, куда класть копии"
+  },
+  "backupGoing": {
+    "message": "Копирую: $1 из $2"
+  },
+  "backupComing": {
+    "message": "Восстанавливаю: $1 из $2"
+  },
+  "backupWhere": {
+    "message": "Куда"
+  },
+  "backup_folder": {
+    "message": "Папка на Mac или диске"
+  },
+  "backup_icloud": {
+    "message": "iCloud Drive"
+  },
+  "backup_drive": {
+    "message": "Google Диск"
+  },
+  "backupChoose": {
+    "message": "Выбрать"
+  },
+  "backupConnect": {
+    "message": "Подключить"
+  },
+  "backupSignout": {
+    "message": "Выйти"
+  },
+  "backupSameDisk": {
+    "message": "На одном диске с fnq: если диск сломается, копия не поможет"
+  },
+  "backupFolderCloud": {
+    "message": "Эта папка уходит в облако, поэтому для паролей действует правило облаков"
+  },
+  "backupWhen": {
+    "message": "Когда"
+  },
+  "backup_every_day": {
+    "message": "Каждый день"
+  },
+  "backup_every_week": {
+    "message": "Раз в неделю"
+  },
+  "backup_every_hand": {
+    "message": "Только вручную"
+  },
+  "backupKeep": {
+    "message": "Сколько копий хранить"
+  },
+  "backup_days": {
+    "message": "по дням"
+  },
+  "backup_weeks": {
+    "message": "по неделям"
+  },
+  "backup_months": {
+    "message": "по месяцам"
+  },
+  "backupVault": {
+    "message": "Копировать пароли"
+  },
+  "backupVaultNear": {
+    "message": "в папку"
+  },
+  "backupVaultCloud": {
+    "message": "в облака"
+  },
+  "backupNow": {
+    "message": "Сделать сейчас"
+  },
+  "backupRestore": {
+    "message": "Восстановить…"
+  },
+  "backupNewCode": {
+    "message": "Ввести новый код"
+  },
+  "backupCodeTitle": {
+    "message": "Код восстановления"
+  },
+  "backupCodeVault": {
+    "message": "Копии открываются кодом восстановления хранилища. Введи его, а fnq проверит, что он верный."
+  },
+  "backupCodeNew": {
+    "message": "Копии открывает только этот код. Запиши его на бумаге: fnq его не хранит и второй раз не покажет."
+  },
+  "backupDriveWhy": {
+    "message": "Для Google Диска нужен твой собственный ключ. С ним fnq видит только файлы, которые создал сам. Это делается один раз."
+  },
+  "backupDrive1": {
+    "message": "Включи Google Drive API в новом проекте"
+  },
+  "backupDrive2": {
+    "message": "Выбери тип «Внешний» (External) и опубликуй приложение: в тестовом режиме вход пропадает через 7 дней"
+  },
+  "backupDrive3": {
+    "message": "Создай клиент типа «Приложение для ПК» (Desktop app) и скачай его файл JSON"
+  },
+  "backupDrive4": {
+    "message": "Выбери этот файл здесь и войди"
+  },
+  "backupDriveFile": {
+    "message": "Выбрать файл"
+  },
+  "backupSigning": {
+    "message": "Войди на открывшейся странице Google и вернись сюда."
+  },
+  "backupSignedPage": {
+    "message": "fnq получил ответ. Эту вкладку можно закрыть."
+  },
+  "backupSigned": {
+    "message": "Google Диск подключён"
+  },
+  "backupRestoreTitle": {
+    "message": "Восстановить из копии"
+  },
+  "backupFrom": {
+    "message": "Где лежит копия?"
+  },
+  "backupLooking": {
+    "message": "Ищу копии…"
+  },
+  "backupNoCopies": {
+    "message": "Копий fnq здесь нет"
+  },
+  "backupOtherFolder": {
+    "message": "Другая папка"
+  },
+  "backupCopy": {
+    "message": "Копия"
+  },
+  "backupOther": {
+    "message": "$1, другой Mac"
+  },
+  "backupOpen": {
+    "message": "Открыть"
+  },
+  "backupMade": {
+    "message": "Копия: $1"
+  },
+  "backup_has_folders": {
+    "message": "Папки: $1"
+  },
+  "backup_has_boards": {
+    "message": "Доски: $1"
+  },
+  "backup_has_cards": {
+    "message": "Записи на досках: $1"
+  },
+  "backup_has_books": {
+    "message": "Книги: $1"
+  },
+  "backup_has_flashes": {
+    "message": "Карточки для повторения: $1"
+  },
+  "backupHasVault": {
+    "message": "Пароли внутри есть"
+  },
+  "backupNoVault": {
+    "message": "Паролей внутри нет, нынешние останутся как есть"
+  },
+  "backupReplaces": {
+    "message": "Копия займёт место нынешних данных. Они не сотрутся, а останутся рядом, в папке данных fnq. Потом fnq перезапустится."
+  },
+  "backupDoRestore": {
+    "message": "Восстановить"
+  },
+  "backupWaiting": {
+    "message": "Восстановленные данные встанут на место после перезапуска. Сначала закрой другие браузеры с fnq."
+  },
+  "backupRestart": {
+    "message": "Перезапустить fnq"
+  },
+  "backupClosed": {
+    "message": "fnq не может открыть свои данные: ключа нет в связке ключей. Копия вернёт и то и другое."
+  },
+  "backupLate": {
+    "message": "Резервные копии не делаются"
+  },
+  "backupLateUnknown": {
+    "message": "Что-то пошло не так"
+  },
+  "error_backup_missing": {
+    "message": "Папки или диска нет на месте"
+  },
+  "error_backup_denied": {
+    "message": "macOS не даёт fnq туда писать"
+  },
+  "error_backup_full": {
+    "message": "Для копии не хватает места"
+  },
+  "error_backup_failed": {
+    "message": "Не получилось сделать копию"
+  },
+  "error_backup_altered": {
+    "message": "Копия дошла с ошибкой, fnq попробует ещё раз"
+  },
+  "error_backup_icloud_denied": {
+    "message": "macOS не пускает fnq-icloud в iCloud Drive. Разреши в Системных настройках: «Конфиденциальность и безопасность», «Файлы и папки»."
+  },
+  "error_backup_icloud_off": {
+    "message": "iCloud Drive на этом Mac выключен"
+  },
+  "error_backup_signin": {
+    "message": "Google просит войти заново"
+  },
+  "error_backup_client": {
+    "message": "Это не ключ приложения для ПК. Создай клиент типа «Приложение для ПК» (Desktop app)."
+  },
+  "error_backup_api_off": {
+    "message": "В твоём проекте не включён Google Drive API"
+  },
+  "error_backup_network": {
+    "message": "Нет связи с Google, fnq попробует ещё раз"
+  },
+  "error_backup_google": {
+    "message": "Google отклонил запрос"
+  },
+  "error_backup_scope": {
+    "message": "На странице Google не отмечен доступ к файлам. Подключи ещё раз."
+  },
+  "error_backup_code": {
+    "message": "У хранилища новый код восстановления. Копии ждут, пока ты его введёшь."
+  },
+  "error_backup_busy": {
+    "message": "Копия уже делается или восстанавливается"
+  },
+  "error_backup_nowhere": {
+    "message": "Сначала выбери, куда класть копии"
+  },
+  "error_backup_use_icloud": {
+    "message": "Эта папка в iCloud Drive. Для него есть отдельная галочка."
+  },
+  "error_backup_inside": {
+    "message": "Эта папка внутри данных самого fnq. Выбери другую."
+  },
+  "error_backup_broken": {
+    "message": "Эта копия повреждена и не открывается. Попробуй другую."
+  },
+  "error_backup_incomplete": {
+    "message": "У этой копии не хватает частей. Ничего не изменилось."
+  },
+  "stats": {
+    "message": "Статистика"
+  },
+  "statsOpen": {
+    "message": "Вся статистика"
+  },
+  "statsSave": {
+    "message": "Сохранить в файл CSV"
+  },
+  "statsMore": {
+    "message": "Удаление данных"
+  },
+  "statsBefore": {
+    "message": "Раньше"
+  },
+  "statsAfter": {
+    "message": "Позже"
+  },
+  "stats_week": {
+    "message": "Неделя"
+  },
+  "stats_month": {
+    "message": "Месяц"
+  },
+  "stats_year": {
+    "message": "Год"
+  },
+  "stats_all": {
+    "message": "Всё время"
+  },
+  "statsHoursMinutes": {
+    "message": "$1 ч $2 мин"
+  },
+  "statsHours": {
+    "message": "$1 ч"
+  },
+  "statsInMinutes": {
+    "message": "минуты"
+  },
+  "statsRead": {
+    "message": "Прочитано"
+  },
+  "statsAverage": {
+    "message": "В среднем за день"
+  },
+  "statsGoal": {
+    "message": "Норма"
+  },
+  "statsOf": {
+    "message": "$1 из $2"
+  },
+  "statsGoalDays": {
+    "message": "дней, когда она выполнена"
+  },
+  "statsStreak": {
+    "message": "Дней подряд"
+  },
+  "statsBest": {
+    "message": "Рекорд: $1"
+  },
+  "statsReading": {
+    "message": "Чтение"
+  },
+  "statsGoalLine": {
+    "message": "Норма: $1 мин"
+  },
+  "statsBooks": {
+    "message": "По книгам"
+  },
+  "statsBookGone": {
+    "message": "Удалённая книга"
+  },
+  "statsMoreBooks": {
+    "message": "Другие книги: $1"
+  },
+  "statsNoBook": {
+    "message": "Без разбивки по книгам"
+  },
+  "statsBlocked": {
+    "message": "Заблокировано"
+  },
+  "statsCards": {
+    "message": "Карточки"
+  },
+  "statsAnswers": {
+    "message": "Ответов: $1"
+  },
+  "statsRight": {
+    "message": "Верно: $1"
+  },
+  "statsRightShort": {
+    "message": "Верно"
+  },
+  "statsRepeated": {
+    "message": "Повторение: $1"
+  },
+  "statsLearned": {
+    "message": "Заучивание: $1"
+  },
+  "statsAgain": {
+    "message": "забыто"
+  },
+  "statsHard": {
+    "message": "трудно"
+  },
+  "statsGood": {
+    "message": "хорошо"
+  },
+  "statsEasy": {
+    "message": "легко"
+  },
+  "statsLearnWrong": {
+    "message": "Заучивание: неверно"
+  },
+  "statsLearnRight": {
+    "message": "Заучивание: верно"
+  },
+  "statsUnit_day": {
+    "message": "День"
+  },
+  "statsUnit_month": {
+    "message": "Месяц"
+  },
+  "statsUnit_year": {
+    "message": "Год"
+  },
+  "statsTable": {
+    "message": "Таблицей"
+  },
+  "statsNothing": {
+    "message": "За это время ничего нет."
+  },
+  "statsSince": {
+    "message": "Данные с $1."
+  },
+  "statsAbout": {
+    "message": "Хранятся бессрочно, в зашифрованном виде и только на этом устройстве. Посещённые сайты и названия программ не записываются."
+  },
+  "statsOld": {
+    "message": "Локальная часть fnq старее самого fnq. Перезапусти браузер, и статистика появится."
+  },
+  "statsDelete": {
+    "message": "Удалить"
+  },
+  "statsDeletePeriod": {
+    "message": "Удалить: $1"
+  },
+  "statsDeletePeriodNote": {
+    "message": "Все числа за эти дни пропадут навсегда: чтение, экранное время, карточки и заблокированное. Сами книги и карточки останутся."
+  },
+  "statsDeleteAll": {
+    "message": "Удалить всю статистику"
+  },
+  "statsDeleteAllNote": {
+    "message": "Все числа за всё время пропадут навсегда. Сами книги и карточки останутся."
+  },
+  "statsDeleted": {
+    "message": "Удалено"
+  },
+  "starsTitle": {
+    "message": "Небо и звезда"
+  },
+  "starsAbout": {
+    "message": "Настоящее звёздное небо за новой вкладкой и живой логотип."
+  },
+  "starsIsOn": {
+    "message": "Звёзды стоят так, как сейчас на самом деле. Место берётся из строки погоды, без него примерно, по часам этого Mac."
+  },
+  "tomorrow": {
+    "message": "Завтра"
+  },
+  "yesterday": {
+    "message": "Вчера"
+  },
+  "taskDay": {
+    "message": "День дела"
+  },
+  "taskSaturday": {
+    "message": "В субботу"
+  },
+  "taskMonday": {
+    "message": "В понедельник"
+  },
+  "taskOtherDay": {
+    "message": "Другой день…"
+  },
+  "taskNoDay": {
+    "message": "Без дня"
+  },
+  "tasksLater": {
+    "message": "Потом"
+  },
+  "taskPlanned": {
+    "message": "Записано: $1"
+  },
+  "taskLate": {
+    "message": "Осталось с прошлого дня"
+  },
+  "helperWhichBoard": {
+    "message": "На какую доску?"
+  },
+  "statsScreen": {
+    "message": "Экранное время"
+  },
+  "statsInBrowser": {
+    "message": "В браузере: $1"
+  },
+  "statsBrowser": {
+    "message": "В браузере"
+  },
+  "statsOtherPrograms": {
+    "message": "В других программах"
+  },
+  "statsScreenAverage": {
+    "message": "В среднем $1 за день"
+  },
+  "statsScreenThan_week": {
+    "message": "$1 к предыдущей неделе"
+  },
+  "statsScreenThan_month": {
+    "message": "$1 к предыдущему месяцу"
+  },
+  "statsScreenThan_year": {
+    "message": "$1 к предыдущему году"
   }
 }

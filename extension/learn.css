@@ -1,0 +1,56 @@
+#learn { display: grid; align-content: start; gap: 22px; width: min(760px, 100% - 32px); margin: 0 auto; padding: 18px 0 9vh; }
+.learn-bar { display: grid; gap: 8px; }
+.learn-bar .row { gap: 4px 12px; }
+.learn-bar small { color: var(--soft); font-variant-numeric: tabular-nums; }
+.learn-bar .xp { padding: 3px 10px; border-radius: 9px; background: color-mix(in oklab, var(--accent) 16%, var(--raised)); color: var(--accent); }
+.shares { display: flex; height: 6px; overflow: hidden; border-radius: 3px; background: var(--raised); }
+.shares i { display: block; height: 100%; background: var(--accent); transition: width .3s; }
+.shares .done { display: block; background: #5cc98b; }
+.shares .begun { background: #f7c744; }
+.learn-card { margin-top: 3vh; }
+.options, .pair { display: grid; gap: 8px; margin-top: 22px; }
+.pair { grid-template-columns: 1fr 1fr; }
+.options > button:not(.hint), .pair > button { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 50px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 15px; background: var(--bg); text-align: left; overflow-wrap: anywhere; }
+.options > button:not(.hint) span { min-width: 0; }
+.options > button:not(.hint):hover, .pair > button:hover { background: var(--hover); border-color: #4a5388; }
+.options > button:disabled { opacity: .3; pointer-events: none; }
+.pair b { color: var(--tint); }
+.hint { justify-self: end; }
+kbd { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--raised); color: var(--soft); font: 600 12px system-ui, sans-serif; }
+.learn-card .reveal { margin-top: 22px; }
+.typed { display: grid; gap: 14px; margin-top: 22px; }
+.typed textarea, #retype { width: 100%; field-sizing: content; min-height: 62px; max-height: 40vh; resize: none; background: var(--bg); font-size: 16px; }
+.sentence { font-size: 17px; line-height: 2.3; }
+.gap { max-width: 100%; margin: 0 4px; padding: 5px 9px; background: var(--bg); }
+.result { display: grid; gap: 14px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.result h2 { display: flex; align-items: center; gap: 8px; font-size: 18px; }
+.result.right h2 { color: #5cc98b; }
+.result.wrong h2 { color: var(--danger); }
+.result small { display: block; margin-bottom: 2px; color: var(--soft); }
+.result .given span { white-space: pre-line; overflow-wrap: anywhere; }
+.result .answer { font-size: 16px; line-height: 1.5; }
+.result .side > :last-child { margin-bottom: 0; }
+.result mark { padding: 1px 6px; border-radius: 6px; background: color-mix(in oklab, #5cc98b 30%, var(--surface)); color: inherit; }
+.learned { margin-top: 6vh; }
+.learned .score { font-size: 17px; }
+.gain { display: grid; grid-template-columns: auto 160px auto; gap: 10px; align-items: center; }
+.gain b { color: var(--accent); }
+.gain small { color: var(--soft); }
+.learned details { width: min(560px, 100%); padding: 12px 16px; border: 1px solid var(--line); border-radius: 15px; text-align: left; }
+.learned summary { cursor: pointer; }
+.learned details p { max-width: none; margin-top: 10px; overflow-wrap: anywhere; }
+.learned details p > * { display: block; }
+#learn-options { width: min(820px, calc(100vw - 24px)); }
+#learn-options .parts { columns: 2; column-gap: 26px; max-height: 68vh; overflow-y: auto; }
+#learn-options fieldset { display: grid; gap: 10px; margin: 0 0 18px; padding: 0; border: 0; break-inside: avoid; }
+#learn-options legend { margin-bottom: 8px; padding: 0; color: var(--soft); font-weight: 600; }
+.option { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 30px; cursor: pointer; }
+.option:has(:disabled) { cursor: default; }
+.option small { display: block; color: var(--soft); }
+.option > :last-child { flex: none; accent-color: var(--accent); }
+.option input[type="checkbox"] { width: 18px; height: 18px; margin: 0 2px; padding: 0; }
+.option input[type="number"] { width: 78px; }
+.option input[type="range"] { width: 130px; padding: 0; }
+.option input, .option select { padding: 6px 10px; }
+.option select { max-width: 190px; }
+@media (max-width: 640px) { #learn-options .parts { columns: 1; } .pair { grid-template-columns: 1fr; } .learn-card { padding: 22px 20px; } }

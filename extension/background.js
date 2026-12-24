@@ -13,15 +13,22 @@ import * as upload from "./lib/upload.js";
 import * as video from "./lib/video.js";
 import * as reading from "./lib/reading.js";
 import * as mini from "./lib/mini.js";
+import * as oneSound from "./lib/one-sound.js";
 import { cardsOf, noteOf } from "./lib/note.js";
 import { addSticker, putTask, taskLine } from "./lib/tasks.js";
 import * as updates from "./lib/update.js";
 import { isPage, openBeside, tabsOf } from "./lib/beside.js";
 import { openChat } from "./lib/chat.js";
 import { bookAt, bookUrl } from "./lib/web.js";
+import * as marks from "./lib/bookmark-menu.js";
+import * as remind from "./lib/calendar/remind.js";
+import * as backup from "./lib/backup.js";
+import * as stats from "./lib/stats/keep.js";
+import { boardsToPick, remember } from "./lib/pick-board.js";
 
 const t = chrome.i18n.getMessage;
-const READ_ONLY = new Set(["ping", "folder_list", "board_list", "card_list", "search", "item_open", "export", "archive_list"]);
+const READ_ONLY = new Set(["ping", "folder_list", "board_list", "card_list", "search", "item_open", "export", "archive_list", "shelf_list", "shelf_find", "shelf_open", "obsidian_list"]);
+const FLASH_CHANGES = new Set(["flash_add", "flash_grade", "flash_put", "flash_edit", "flash_remove", "flash_move", "flash_set_add", "flash_set_name", "flash_set_remove", "flash_set_restore", "flash_set_exam", "flash_star", "flash_unlearn"]);
 
 const VAULT_CHANGES = new Set(["vault_confirm", "vault_unlock", "vault_unlock_code", "vault_lock", "vault_save", "vault_trash", "vault_restore", "vault_erase", "vault_import"]);
 
@@ -29,9 +36,16 @@ const BOOK_CHANGES = new Set(["book_pick", "book_add", "book_edit", "book_mark",
 
 /** `from` is the tab that asked, so that it can tell its own changes from others. */
 async function request(message, from) {
+  // The statistics learn the title of a book when they hear of it, so they hear of the last hour first.
+  if (message.op === "book_remove") await stats.handOver().catch((e) => console.warn("fnq:", e.code, e.message));
   const result = await call(message);
+  if (message.op.startsWith("backup_")) await backup.arm(result);
   if (message.op === "folder_update") await folders.restyle(result);
-  if (message.op === "folder_delete") await folders.forget(message.id);
+  if (message.op === "folder_delete") {
+    await folders.forget(message.id);
+    await chrome.storage.local.remove(`boardIn:${message.id}`);
+  }
+  if (/^folder_(create|update|delete|reorder|move)$/.test(message.op)) marks.renew(call);
   if (VAULT_CHANGES.has(message.op)) announce("vault");
   else if (AV_CHANGES.has(message.op)) announce("quarantine");
   else if (message.op === "archive_remove") announce("archive");
@@ -42,7 +56,10 @@ async function request(message, from) {
       await reading.forget(message.id);
     }
   }
-  else if (!READ_ONLY.has(message.op) && !/^(vault|av|file|book)_/.test(message.op)) announce("data", { from });
+  else if (FLASH_CHANGES.has(message.op)) announce("flash");
+  else if (message.op === "event_change") { announce("calendar"); remind.look(); }
+  else if (message.op === "mac_save" || message.op === "mac_remove") announce("calendar");
+  else if (!READ_ONLY.has(message.op) && !/^(vault|av|file|book|flash|event|mac|stat|backup)_/.test(message.op)) announce("data", { from, by: message.op });
   return result;
 }
 
@@ -56,16 +73,23 @@ columns.onColumns(() => announce("window"));
 onNotice((event, message) => {
   if (event === "vault") announce("vault-locked");
   if (event === "books") announce("books", { work: message.work });
-  if (event === "voice_sound") reading.sound(message);
+  if (event === "flash") announce("flash", { by: "agent" });
+  if (event === "calendar") announce("calendar");
+  if (event === "backup") announce("backup", { signin: message.signin });
+  // The page with the flashcards plays its own sentences. Their numbers are the upper half.
+  if (event === "voice_sound" && message.ticket >= 2 ** 31) announce("card_sound", { ticket: message.ticket, pcm: message.pcm });
+  else if (event === "voice_sound") reading.sound(message);
   if (event === "voice_models") reading.modelsChanged().catch((e) => console.warn("fnq:", e.code, e.message));
 });
 
-/** The current folder's board. Outside folders it is the board that was open last. */
+/** The board that was open last. Inside a folder it is one of the folder's boards. */
 async function currentBoard(windowId) {
   const folder = await folders.active(windowId);
-  if (folder) return (await call({ op: "folder_list" })).find((f) => f.id === folder) ?? null;
-  const { board } = await chrome.storage.local.get("board");
-  return (board && (await call({ op: "board_list" })).boards.find((b) => b.id === board)) || null;
+  const key = folder ? `boardIn:${folder}` : "board";
+  const last = (await chrome.storage.local.get(key))[key];
+  const board = last && last !== folder && (await call({ op: "board_list" })).boards.find((b) => b.id === last && (!folder || b.folder === folder));
+  if (board || !folder) return board || null;
+  return (await call({ op: "folder_list" })).find((f) => f.id === folder) ?? null;
 }
 
 async function openBoard(windowId, board) {
@@ -107,7 +131,9 @@ const quoteBook = (windowId, { id, at, title, place, quote, color }) =>
 async function copyPage(tabId) {
   let result;
   try {
-    [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, func: extractPage });
+    const { url } = await chrome.tabs.get(tabId);
+    if (url?.startsWith(chrome.runtime.getURL("board.html"))) result = await chrome.runtime.sendMessage({ outline: tabId });
+    else [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, func: extractPage });
   } catch (e) {
     throw Object.assign(new Error(e.message), { code: "page_unreadable" });
   }
@@ -155,6 +181,7 @@ function warn({ verdict, name, rule, reason, moved }) {
   chrome.notifications.create({ type: "basic", iconUrl: "icons/fnq-128.png", title: name, message: text, priority: verdict === "unchecked" ? 0 : 2, silent: verdict === "unchecked" });
 }
 chrome.notifications.onClicked.addListener((id) => {
+  if (id.startsWith("calendar ")) return; // a reminder, which opens its day
   chrome.notifications.clear(id);
   chrome.tabs.create({ url: chrome.runtime.getURL("antivirus.html") });
 });
@@ -248,7 +275,8 @@ async function hiddenPage() {
     .finally(() => { offscreen = undefined; });
   await offscreen;
 }
-reading.setUp({ openPage: hiddenPage, announce(event) { announce(event); mini.changed(); } });
+reading.setUp({ openPage: hiddenPage, announce(event) { announce(event); mini.changed(); }, begins: () => oneSound.begin().catch((e) => console.warn("fnq:", e.message)) });
+oneSound.start({ aloud: reading.aloud, pause: () => reading.control({ order: "pause" }) });
 let sign = ""; // on the button of fnq, while a book sounds
 mini.start({ control: reading.control, open: openBook, cover: (id) => call({ op: "book_cover", id }), sign: (on) => { sign = on ? "♪" : ""; showSign(); } });
 
@@ -342,7 +370,9 @@ const actions = {
   av_quarantine: (m) => moveAway(m.id, m.check),
   av_seen: (m) => checks.markSeen(m.ids),
   blocked_turn: (m) => blocked.turn(m.on),
-  blocked_clear: () => blocked.clear(),
+  blocked_clear: async () => { await stats.clearBlocked(); announce("stats"); },
+  stats_hand: () => stats.handOver(),
+  stats_clear: async (m) => { await stats.clear(m.from, m.until); announce("stats"); },
   helper: () => helper.state(),
   helper_turn: (m) => helper.turn(m.on),
   helper_show: (m) => helper.show(m.site),
@@ -356,6 +386,9 @@ const actions = {
   agent_answer: (m) => agents.answer(m.id, m.answer),
   agent_grant: (m) => agents.setGrant(m.who, m.mode),
   reading: (m) => reading.control(m),
+  backup_run: () => backup.run(true),
+  backup_restore: () => backup.restore(),
+  backup_restart: () => updates.reload(),
   update_ready: () => updates.ready(),
   update: () => updates.update(),
 };
@@ -400,8 +433,10 @@ chrome.runtime.onInstalled.addListener(async () => {
   chrome.contextMenus.create({ id: "gather", title: t("columnsGather"), contexts: ["all"], visible: false });
   // The voices need the graphics part of an Apple silicon Mac.
   if ((await chrome.runtime.getPlatformInfo()).arch.startsWith("arm")) chrome.contextMenus.create({ id: "read-aloud", title: t("readAloud"), contexts: ["selection"] });
+  await marks.renew(call);
 });
 chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (marks.folderIn(info)) badge(marks.mark(request, marks.folderIn(info), tab));
   if (info.menuItemId === "peek") badgeOnError(peek(info.linkUrl, tab.windowId));
   if (info.menuItemId === "columns") badgeOnError(openSmall(`columns.html?window=${tab.windowId}`, tab.windowId, { width: 500, height: 640 }));
   if (info.menuItemId === "gather") badgeOnError(columns.gather(tab.windowId));
@@ -414,13 +449,20 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
 
 agents.start({ request, fill, switchTo: folders.switchTo });
 // Without this the worker would not wake up with the browser. Agents would find nobody, and new files would wait.
-chrome.runtime.onStartup.addListener(() => {});
+chrome.runtime.onStartup.addListener(() => { marks.renew(call); });
 
 /* ---------- the sign next to selected text ---------- */
 
 helper.start({
   read: (text, { tab, frameId }) => { readAloud(tab, { frameId, selectionText: text }); },
-  board: (text, { tab }) => saveQuote({ pageUrl: tab.url, selectionText: text }, tab),
+  boards: async (_, { tab }) => ({ boards: await boardsToPick(call, t, (await currentBoard(tab.windowId))?.id ?? null) }),
+  board: async (text, { tab }, to) => {
+    const board = (await boardsToPick(call, t, null)).find((b) => b.id === to);
+    if (!board) throw Object.assign(new Error("no such board"), { code: "not_found" });
+    await putCard(board.id, { title: tab.title || "", body: "", source: { url: tab.url, title: tab.title || tab.url, quote: text } });
+    await remember(board.id);
+    return { board: board.id === null ? null : board.name };
+  },
   task: async (text) => { await putTask(request, t, null, taskLine(text)); },
   sticker: async (text) => { await addSticker(request, t, noteOf(text)); },
   // The new tab takes the text from here, so that it is in no address and no history.
@@ -431,3 +473,6 @@ upload.start();
 blocked.start();
 video.start();
 updates.start();
+remind.start(call);
+backup.start(call, updates.reload);
+stats.start();

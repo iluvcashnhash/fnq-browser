@@ -5,13 +5,20 @@
 mod agent;
 mod agent_setup;
 mod antivirus;
+mod backup;
 mod books;
+mod calendar;
 mod clean;
 mod desktop;
+mod drive;
+mod flash;
 mod install;
 mod key;
 mod mcp;
 mod models;
+mod obsidian;
+mod places;
+mod restore;
 mod vault;
 mod voice;
 mod wire;
@@ -86,6 +93,10 @@ pub fn home() -> io::Result<PathBuf> {
 fn serve() -> io::Result<()> {
     let out: Output = Arc::new(Mutex::new(io::stdout()));
     let mut input = io::stdin().lock();
+    let dir = data_dir()?;
+    install::private_dir(&dir)?;
+    // Before anything is open: a restored backup may wait for its place. Held to the end, so that no other fnq swaps the data meanwhile.
+    let _open = restore::finish(&dir, &key::keys(&dir))?;
     // Opened on first use and again after a failure, so a denied Keychain
     // prompt can be retried without restarting the browser.
     let mut store: Option<Store> = None;
@@ -95,13 +106,16 @@ fn serve() -> io::Result<()> {
     let agents = agent::Service::new(Arc::clone(&out));
     let voice = voice::Service::new(Arc::clone(&out));
     let books = books::Service::new(Arc::clone(&out));
+    let flash = flash::Service::new(Arc::clone(&out));
+    let calendar = calendar::Service::new(Arc::clone(&out));
+    let backup = backup::Service::new(Arc::clone(&out));
     while let Some(message) = wire::read(&mut input)? {
         // One bad message must not end the program: the vault would lock and running checks would stop.
         let (id, failure) = match message {
             wire::Message::TooLarge { id } => (id, Failure { code: "too_large", message: "the message is too large".into() }),
             wire::Message::Whole(bytes) => match serde_json::from_slice(&bytes) {
                 Ok(Envelope { id, request }) => {
-                    dispatch(&out, &vault, &antivirus, &clean, &agents, &voice, &books, &mut store, id, request)?;
+                    dispatch(&out, &vault, &antivirus, &clean, &agents, &voice, &books, &flash, &calendar, &backup, &mut store, id, request)?;
                     continue;
                 }
                 Err(e) => (wire::id_of(&bytes[..]), Failure { code: "invalid", message: e.to_string() }),
@@ -123,6 +137,9 @@ fn dispatch(
     agents: &agent::Service,
     voice: &voice::Service,
     books: &books::Service,
+    flash: &flash::Service,
+    calendar: &calendar::Service,
+    backup: &backup::Service,
     store: &mut Option<Store>,
     id: u64,
     request: Value,
@@ -149,6 +166,18 @@ fn dispatch(
     }
     if request["op"].as_str().is_some_and(books::handles) {
         books.handle(id, request);
+        return Ok(());
+    }
+    if request["op"].as_str().is_some_and(flash::handles) {
+        flash.handle(id, request);
+        return Ok(());
+    }
+    if request["op"].as_str().is_some_and(|op| op.starts_with("mac_")) {
+        calendar.handle(id, request);
+        return Ok(());
+    }
+    if request["op"].as_str().is_some_and(|op| op.starts_with("backup_")) {
+        backup.handle(id, request);
         return Ok(());
     }
     let request: Request = match serde_json::from_value(request) {

@@ -300,6 +300,50 @@ fn archived_tabs_are_kept_once_and_can_be_removed() {
 }
 
 #[test]
+fn boards_lie_in_folders() {
+    let env = Env::new();
+    let (physics, films) = (env.folder("Physics"), env.folder("Films"));
+    let boards = || env.call(json!({"op": "board_list"})).unwrap()["boards"].as_array().unwrap().clone();
+    let place = |board: &str| boards().iter().find(|b| b["id"] == json!(board)).unwrap()["folder"].clone();
+    let shift = |board: &str, folder: Option<&str>| env.call(json!({"op": "board_move", "id": board, "folder": folder}));
+
+    let loose = id(&env.call(json!({"op": "board_create", "name": "Loose"})).unwrap());
+    let optics = id(&env.call(json!({"op": "board_create", "name": "Optics", "folder": physics})).unwrap());
+    assert_eq!((place(&loose), place(&optics)), (Value::Null, json!(physics)));
+    let card = id(&env.card(Some(&loose), "note", ""));
+
+    // A folder takes many boards, and their cards do not notice.
+    assert_eq!(shift(&loose, Some(&physics)).unwrap()["folder"], json!(physics));
+    assert_eq!(env.cards(Some(&loose))[0]["id"], json!(card));
+    assert!(env.cards(Some(&physics)).is_empty());
+    env.call(json!({"op": "board_update", "id": loose, "name": "Mechanics", "color": "red"})).unwrap();
+    assert_eq!(place(&loose), json!(physics), "a new name does not move a board");
+    shift(&optics, Some(&films)).unwrap();
+    shift(&optics, None).unwrap();
+    assert_eq!(place(&optics), Value::Null);
+
+    // Only folders hold boards, and only boards move.
+    for bad in [&loose, &card, &"nowhere".to_string()] {
+        assert!(matches!(shift(&optics, Some(bad)), Err(Error::NotFound)));
+        assert!(matches!(env.call(json!({"op": "board_create", "name": "x", "folder": bad})), Err(Error::NotFound)));
+    }
+    assert!(matches!(shift(&physics, Some(&films)), Err(Error::NotFound)));
+    env.call(json!({"op": "home", "board": "Home", "tasks": "Tasks"})).unwrap();
+    assert!(matches!(shift("home", Some(&films)), Err(Error::Invalid(_))));
+
+    // Boards outlive their folder.
+    env.call(json!({"op": "folder_delete", "id": physics})).unwrap();
+    assert_eq!(place(&loose), Value::Null);
+    assert_eq!(env.cards(Some(&loose)).len(), 1);
+}
+
+#[test]
+fn boards_from_before_folders_held_them_are_loose() {
+    let old = json!({"id": "a", "name": "Old", "color": "red", "order": 0});
+    assert_eq!(serde_json::from_value::<fnq_core::model::Board>(old).unwrap().folder, None);
+}
+
+#[test]
 fn cards_move_between_boards_together_with_their_branches() {
     let env = Env::new();
     let board = id(&env.call(json!({"op": "board_create", "name": " Ideas "})).unwrap());
@@ -671,4 +715,47 @@ fn a_file_inside_a_note_lives_as_long_as_the_note() {
     assert!(dir.join(&b).exists(), "the trash keeps it");
     env.call(json!({"op": "card_erase", "ids": [id(&card)]})).unwrap();
     assert!(!dir.join(&b).exists());
+}
+
+#[test]
+fn a_line_keeps_its_words() {
+    let env = Env::new();
+    let root = id(&env.card(None, "root", ""));
+    let leaf = env.call(json!({"op": "card_create", "folder": null, "parent": root, "label": " leads\n to ", "title": "leaf", "body": "", "x": 1.0, "y": 1.0})).unwrap();
+    assert_eq!(leaf["label"], "leads to");
+    let label = || env.cards(None).into_iter().find(|c| c["id"] == leaf["id"]).unwrap()["label"].clone();
+    let arrange = |change: Value| env.call(json!({"op": "card_arrange", "cards": [place(&id(&leaf), change)]})).unwrap();
+    // Moving says nothing about the words.
+    arrange(json!({"parent": root, "x": 7.0}));
+    assert_eq!(label(), "leads to");
+    assert_eq!(env.call(json!({"op": "search", "query": "leads"})).unwrap()[0]["id"], leaf["id"]);
+    arrange(json!({"parent": root, "label": "я".repeat(500)}));
+    assert_eq!(label().as_str().unwrap().chars().count(), 120);
+    arrange(json!({"parent": root, "label": ""}));
+    assert_eq!(label(), Value::Null, "cards without words are kept as before");
+}
+
+#[test]
+fn a_card_takes_lines_from_several_cards() {
+    let env = Env::new();
+    let board = id(&env.call(json!({"op": "board_create", "name": "Other"})).unwrap());
+    let [a, b, c] = ["a", "b", "c"].map(|t| id(&env.card(None, t, "")));
+    let arrange = |cards: Value| env.call(json!({"op": "card_arrange", "cards": cards}));
+    let find = |folder: Option<&str>, id: &str| env.cards(folder).into_iter().find(|c| c["id"] == json!(id)).unwrap();
+    // The parent, the card itself, twice the same and cards that are not there make no line.
+    let links = json!([{"from": b, "label": " helps  a lot "}, {"from": a}, {"from": c}, {"from": b}, {"from": "nobody"}]);
+    arrange(json!([place(&c, json!({"parent": a, "links": links}))])).unwrap();
+    let kept = json!([{"from": b, "label": "helps a lot"}]);
+    assert_eq!(find(None, &c)["links"], kept);
+    assert_eq!(env.call(json!({"op": "search", "query": "helps"})).unwrap()[0]["id"], json!(c));
+    // Such lines may go in circles, and moving does not touch them.
+    arrange(json!([place(&b, json!({"parent": c})), place(&c, json!({"parent": a, "x": 4.0}))])).unwrap();
+    assert_eq!(find(None, &c)["links"], kept);
+    // They stay with cards that move together and end when one of them leaves.
+    arrange(json!([place(&b, json!({"folder": board})), place(&c, json!({"folder": board}))])).unwrap();
+    assert_eq!(find(Some(&board), &c)["links"], kept);
+    arrange(json!([place(&c, json!({}))])).unwrap();
+    assert_eq!(find(None, &c)["links"], Value::Null);
+    let many: Vec<Value> = (0..101).map(|n| json!({"from": n.to_string()})).collect();
+    assert!(matches!(arrange(json!([place(&c, json!({"links": many}))])), Err(Error::Invalid(_))));
 }

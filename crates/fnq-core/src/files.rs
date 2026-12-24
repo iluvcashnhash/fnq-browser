@@ -31,6 +31,11 @@ fn path(store: &Store, id: &str, arriving: bool) -> Result<PathBuf> {
     Ok(store.files().join(if arriving { format!("{id}.part") } else { id.to_owned() }))
 }
 
+/// Where a kept file lies.
+pub(crate) fn place(store: &Store, id: &str) -> Result<PathBuf> {
+    path(store, id, false)
+}
+
 fn aad(id: &str, part: u64) -> Vec<u8> {
     [b"file:", id.as_bytes(), &part.to_le_bytes()].concat()
 }
@@ -84,6 +89,12 @@ pub fn get(store: &Store, id: &str, part: u64) -> Result<Zeroizing<Vec<u8>>> {
         return Err(Error::NotFound);
     }
     store.unseal_part(&aad(id, part), &sealed)
+}
+
+/// Opens every part of a file once.
+pub(crate) fn check(store: &Store, id: &str) -> Result<()> {
+    let parts = fs::metadata(path(store, id, false)?).map_err(io)?.len().div_ceil(SEALED);
+    (0..parts).try_for_each(|part| get(store, id, part).map(drop))
 }
 
 pub fn remove(store: &Store, id: &str) -> Result<()> {

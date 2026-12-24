@@ -8,7 +8,9 @@ import { openMenu } from "./menu.js";
 import { cardsOf } from "./note.js";
 import { papers } from "./paper.js";
 import { choosePicture, shrink } from "./shrink.js";
-import { HOME, HOME_TASKS, editTasks, homeNames, placeOf, taskLine, tasksOf, ticked } from "./tasks.js";
+import { askDay, briefDay, nameDay } from "./task-day.js";
+import { HOME, HOME_TASKS, byDay, editTasks, homeNames, placeOf, rewritten, taskLine, tasksOf, ticked } from "./tasks.js";
+import { today } from "./calendar/days.js";
 
 const $ = (s) => document.querySelector(s);
 const side = $("#side");
@@ -45,26 +47,44 @@ const change = async (fn) => { await editTasks(ask, names, fn); await refresh();
 
 function drawTasks() {
   const tasks = tasksOf(cards.find((c) => c.id === HOME_TASKS)?.body ?? "");
-  const open = tasks.filter((x) => !x.done);
-  const list = $("#tasks ul");
-  const held = list.contains(document.activeElement) ? [document.activeElement.closest("li").dataset.text, document.activeElement.className] : null;
-  list.replaceChildren(...open.map(row), ...tasks.filter((x) => x.done).map(row));
-  if (held) [...list.children].find((li) => li.dataset.text === held[0])?.getElementsByClassName(held[1])[0]?.focus();
-  $("#tasks-clear").hidden = open.length === tasks.length;
-  $("#side-open small").textContent = open.length || "";
+  const { now, later, done } = byDay(tasks, drawnFor = today());
+  const lists = [$("#tasks-now"), $("#tasks-later > div")];
+  const active = document.activeElement;
+  const held = lists.some((l) => l.contains(active)) ? [active.closest("li").dataset.text, active.className] : null;
+  lists[0].replaceChildren(...now.map(row), ...done.map(row));
+  lists[1].replaceChildren(...[...Map.groupBy(later, (x) => x.day)].flatMap(([day, those]) => [el("h3", {}, nameDay(day)), el("ul", {}, ...those.map(row))]));
+  if (held) [...document.querySelectorAll("#tasks li")].find((li) => li.dataset.text === held[0])?.getElementsByClassName(held[1])[0]?.focus();
+  $("#tasks-later").hidden = !later.length;
+  $("#tasks-later small").textContent = later.length;
+  $("#tasks-clear").hidden = !done.length;
+  $("#side-open small").textContent = now.length || "";
 }
+let drawnFor;
+/** At midnight the tasks of the new day come up. */
+const newDay = () => { if (drawnFor && drawnFor !== today() && !stickers.busy()) drawTasks(); };
+setInterval(newDay, 30_000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) newDay(); });
+chrome.storage.local.get("tasksLater").then(({ tasksLater }) => { $("#tasks-later").open = Boolean(tasksLater); });
+$("#tasks-later").addEventListener("toggle", (e) => chrome.storage.local.set({ tasksLater: e.target.open }));
+
+const plan = (task) => (e) => askDay(e.currentTarget, task.day, attempt(async (day) => {
+  if (day === task.day) return;
+  await change((lines) => { lines[placeOf(lines, task)] = rewritten(task, { day }); });
+  if (day > today()) toast(t("taskPlanned", briefDay(day)));
+}));
 
 function row(task) {
   const text = el("button", { class: "text", title: t("editTask"), onclick: () => {
     const field = el("input", { value: task.text, maxLength: 1000, autocomplete: "off", "aria-label": t("editTask") });
     text.replaceWith(field);
     stickers.edit(field, field, (value) => (value.trim() === task.text ? null : value.trim()
-      ? send({ action: "task_put", task, line: task.line.slice(0, task.line.length - task.text.length) + value.trim() })
+      ? send({ action: "task_put", task, line: rewritten(task, { text: value.trim() }) })
       : drop([task])));
-  } }, ...inlineText(task.text));
+  } }, ...inlineText(task.text), task.day && task.day < today() && !task.done ? el("small", { class: "late", title: t("taskLate") }, briefDay(task.day)) : null);
   return el("li", { class: task.done ? "done" : "", data: { text: task.text } },
     el("input", { type: "checkbox", class: "box", checked: task.done, "aria-label": task.text, onchange: attempt((e) => change((lines) => { lines[placeOf(lines, task)] = ticked(task.line, e.target.checked); }).catch((x) => { drawTasks(); throw x; })) }),
-    text, el("button", { class: "square remove", title: t("removeTask"), "aria-label": t("removeTask"), onclick: attempt(async () => { await drop([task]); await refresh(); }) }, icon("close")));
+    text, task.done ? null : el("button", { class: "square plan", title: t("taskDay"), "aria-label": t("taskDay"), "aria-haspopup": "menu", onclick: plan(task) }, icon("calendar")),
+    el("button", { class: "square remove", title: t("removeTask"), "aria-label": t("removeTask"), onclick: attempt(async () => { await drop([task]); await refresh(); }) }, icon("close")));
 }
 /** Links inside a button cannot be clicked, so a task shows them as text. */
 const inlineText = (text) => inline(text).map((part) => (part.tagName === "A" ? el("u", {}, part.textContent) : part));
@@ -85,16 +105,28 @@ async function drop(tasks) {
   })) });
 }
 
+let planned = null; // the day of the task that is being written
+function setPlanned(day) {
+  planned = day;
+  $("#task-when").classList.toggle("set", Boolean(day));
+  $("#task-when span").textContent = day ? briefDay(day) : "";
+  $("#task-when").ariaLabel = $("#task-when").title = day ? `${t("taskDay")}: ${briefDay(day)}` : t("taskDay");
+}
+setPlanned(null);
+$("#task-when").addEventListener("click", (e) => askDay(e.currentTarget, planned, (day) => { setPlanned(day); $("#tasks form").elements.text.focus(); }));
 $("#tasks form").addEventListener("submit", attempt(async (e) => {
   e.preventDefault();
   const field = e.target.elements.text;
   const text = field.value;
   if (!text.trim()) return;
+  const day = planned;
   field.value = "";
+  setPlanned(null);
   try {
-    await send({ action: "task_put", task: null, line: taskLine(text) });
+    await send({ action: "task_put", task: null, line: taskLine(text, false, day) });
     await refresh();
-  } catch (x) { field.value ||= text; throw x; }
+    if (day > today()) toast(t("taskPlanned", briefDay(day)));
+  } catch (x) { if (!field.value) { field.value = text; setPlanned(day); } throw x; }
 }));
 $("#tasks-clear").addEventListener("click", attempt(async () => {
   await drop(tasksOf(cards.find((c) => c.id === HOME_TASKS)?.body ?? "").filter((x) => x.done));
@@ -162,6 +194,7 @@ $("#blocked-more").addEventListener("click", async (e) => {
   const button = e.currentTarget;
   const { on } = await blocked.sums(1);
   openMenu(button, [
+    { label: t("statsOpen"), icon: "stats", run: () => location.assign("stats.html") },
     ...(on ? [{ label: t("blockedStop"), icon: "close", run: attempt(() => send({ action: "blocked_turn", on: false })) }] : []),
     { label: t("blockedClear"), icon: "trash", danger: true, run: () => confirmThat({ title: t("blockedClear"), text: t("blockedClearNote"), ok: t("clear"), run: () => send({ action: "blocked_clear" }) }) },
   ]);

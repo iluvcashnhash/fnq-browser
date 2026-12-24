@@ -141,7 +141,7 @@ const PLAIN_RU = { "т\\.\\s?е": "то есть", "т\\.\\s?д": "так дал
 /** Only these can end a sentence. */
 const LAST = /далее|подобное|другие|прочее|эры/;
 
-const MEN = "Пётр|Петр|Александр|Людовик|Павел|Павл|Иван|Карл|Генрих|Фридрих|Вильгельм|Георг|Эдуард|Наполеон|Франциск|Филипп|Иоанн|Фёдор|Федор|Рамзес|Ричард|Сигизмунд|Леопольд|Густав|Якоб|Яков";
+const MEN = "Чарльз|Пётр|Петр|Александр|Людовик|Павел|Павл|Иван|Карл|Генрих|Фридрих|Вильгельм|Георг|Эдуард|Наполеон|Франциск|Филипп|Иоанн|Фёдор|Федор|Рамзес|Ричард|Сигизмунд|Леопольд|Густав|Якоб|Яков";
 const SOFT = "Никола|Васили|Алексе|Пи|Юли|Григори|Климент"; // "Николай", "Николая"
 const WOMEN = "Екатерин|Елизавет|Анн|Маргарит";
 const CASES = { "": "nom", "а": "gen", "у": "dat", "ом": "ins", "е": "pre", "й": "nom", "я": "gen", "ю": "dat", "ем": "ins", "и": "pre" };
@@ -249,11 +249,11 @@ const CLEAN = [
   [/\|/gu, () => ","],
 ];
 
-/** Changes a line in place, so that it can be said. `lang` is used when the line itself does not tell. */
-export function wordsFor(line, lang = "ru") {
+/** Changes a line in place, so that it can be said. `lang` is used when the line itself does not tell, or always when it is `sure`. */
+export function wordsFor(line, lang = "ru", sure = false) {
   const run = (rules) => { for (const [pattern, make] of rules) line.swap(pattern, make); };
   run(CLEAN);
-  const own = tongue(line.text.replace(SITE, "")) ?? lang;
+  const own = (sure ? null : tongue(line.text.replace(SITE, ""))) ?? lang;
   const [and, equal, plus, minus, about, dot] = SIGNS[own];
   line.swap(SITE, (m) => { const end = /[.,;:!?)\]]+$/.exec(m[0])?.[0] ?? ""; const name = m[1].replace(/[.-]+$/, ""); return name && name.replaceAll(".", dot) + end; });
   run([

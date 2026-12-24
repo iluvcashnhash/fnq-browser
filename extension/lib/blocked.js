@@ -121,6 +121,17 @@ export async function turn(on) {
 }
 export const clear = () => change((now) => { Object.assign(now, { days: {}, total: empty(), since: now.on ? today() : null }); });
 
+/** Both days belong to it, and null stands for no limit. */
+export const forget = (from, until) => change((now) => {
+  for (const [day, counts] of Object.entries(now.days)) {
+    if ((from && day < from) || (until && day > until)) continue;
+    for (const k of KINDS) now.total[k] = Math.max(0, now.total[k] - (counts[k] ?? 0));
+    delete now.days[day];
+  }
+  if (!from && !until) Object.assign(now, { total: empty(), since: now.on ? today() : null });
+});
+export const days = async () => (await read()).days;
+
 /* ---------- for the pages ---------- */
 
 export const onChange = (fn) => area.onChanged.addListener((c) => { if (c.blocked) fn(); });

@@ -92,3 +92,68 @@ export function guess(points) {
   const corners = simplify([...points.slice(from), ...points.slice(0, from + 1)], size * 0.09).slice(0, -1);
   return corners.length >= 3 && corners.length <= 6 ? { kind: "polygon", points: corners } : null;
 }
+
+/** Where the hooks of a card are, and which way a line leaves there. */
+export const SIDES = { right: [1, 0], left: [-1, 0], bottom: [0, 1], top: [0, -1] };
+const OPPOSITE = { right: "left", left: "right", bottom: "top", top: "bottom" };
+
+/** The side of box `a` that looks at box `b`. Up and down only count when one lies over the other. */
+export function facing(a, b) {
+  const beside = b.x >= a.x + a.w || a.x >= b.x + b.w;
+  if (!beside && b.y >= a.y + a.h) return "bottom";
+  if (!beside && a.y >= b.y + b.h) return "top";
+  return b.x >= a.x ? "right" : "left";
+}
+const hook = ({ x, y, w, h }, side) => ({ x: x + (w * (1 + SIDES[side][0])) / 2, y: y + (h * (1 + SIDES[side][1])) / 2 });
+
+/** The side of `box` where the line to each of its branches leaves. Several in one row under or over it hang there together. */
+export function sidesOf(box, branches) {
+  if (branches.length > 1) {
+    const [highest, lowest] = [Math.min(...branches.map((b) => b.y)), Math.max(...branches.map((b) => b.y + b.h))];
+    const row = Math.max(...branches.map((b) => b.y)) < Math.min(...branches.map((b) => b.y + b.h));
+    if (row && highest >= box.y + box.h) return branches.map(() => "bottom");
+    if (row && lowest <= box.y) return branches.map(() => "top");
+  }
+  return branches.map((b) => facing(box, b));
+}
+
+/** A soft line between two hooks. `at` finds a point on it, from 0 to 1. */
+function curve(a, b, side, other, bend) {
+  const [from, to, [dx, dy], [ex, ey]] = [hook(a, side), hook(b, other), SIDES[side], SIDES[other]];
+  const [p, q] = [{ x: from.x + dx * bend, y: from.y + dy * bend }, { x: to.x + ex * bend, y: to.y + ey * bend }];
+  const at = (s, r = 1 - s) => Object.fromEntries(["x", "y"].map((k) => [k, r * r * r * from[k] + 3 * r * r * s * p[k] + 3 * r * s * s * q[k] + s * s * s * to[k]]));
+  return { d: `M${from.x} ${from.y}C${p.x} ${p.y} ${q.x} ${q.y} ${to.x} ${to.y}`, at };
+}
+/** A line from one side of box `a` to the opposite side of box `b`. */
+export function lineBetween(a, b, side = facing(a, b)) {
+  const [from, to] = [hook(a, side), hook(b, OPPOSITE[side])];
+  return curve(a, b, side, OPPOSITE[side], Math.max(40, Math.abs(SIDES[side][0] ? to.x - from.x : to.y - from.y) / 2));
+}
+
+export const trace = ({ at }, count = 24) => Array.from({ length: count + 1 }, (_, i) => at(i / count));
+const within = (p, b, w = 0, h = w) => p.x > b.x - w && p.x < b.x + b.w + w && p.y > b.y - h && p.y < b.y + b.h + h;
+const BENDS = [60, 120, 200, 320];
+/** The same line, but around the boxes in between when it would run behind them. `boxes` may contain both ends. */
+export function lineAround(a, b, boxes) {
+  const direct = lineBetween(a, b);
+  const { x, y, w, h } = boxOf([a, b].flatMap((c) => [c, { x: c.x + c.w, y: c.y + c.h }]));
+  const reach = BENDS.at(-1);
+  // Something as large as a frame around one end cannot be avoided.
+  const near = boxes.filter((c) => c !== a && c !== b && c.x < x + w + reach && c.x + c.w > x - reach && c.y < y + h + reach && c.y + c.h > y - reach
+    && ![a, b].some((end) => within({ x: end.x + end.w / 2, y: end.y + end.h / 2 }, c)));
+  const hidden = (points) => points.filter((p) => near.some((c) => within(p, c, 6)) || within(p, a, -1) || within(p, b, -1)).length;
+  if (!hidden(trace(direct))) return direct;
+  const cost = (line) => { const points = trace(line); return hidden(points) * 400 + points.slice(1).reduce((sum, p, i) => sum + far(p, points[i]), 0); };
+  const ways = Object.keys(SIDES).flatMap((side) => Object.keys(SIDES).flatMap((other) => BENDS.map((bend) => curve(a, b, side, other, bend))));
+  return [direct, ...ways].map((line) => [cost(line), line]).reduce((best, next) => (next[0] < best[0] ? next : best))[1];
+}
+
+/** Where words of this size fit best on a line: near its middle, over no box and, if possible, over no other line. */
+export function spotFor(line, { w, h }, boxes, points) {
+  const cost = (s) => {
+    const p = line.at(s);
+    return boxes.filter((b) => within(p, b, w / 2, h / 2)).length * 100 + points.filter((o) => Math.abs(o.x - p.x) < w / 2 && Math.abs(o.y - p.y) < h / 2).length + Math.abs(s - 0.5) * 4;
+  };
+  const best = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82].map((s) => [cost(s), s]).reduce((a, b) => (b[0] < a[0] ? b : a));
+  return line.at(best[1]);
+}

@@ -51,6 +51,7 @@ export const askGoal = attempt(async () => {
     bar.style.height = `${Math.round((read / most) * 100)}%`;
     return el("div", { title: t("minutes", read) }, el("span", {}, bar), el("small", {}, new Date(y, m - 1, n).toLocaleDateString(chrome.i18n.getUILanguage(), { weekday: "short" })));
   })),
+  el("button", { type: "button", class: "button", id: "goal-stats", onclick: () => location.assign("stats.html") }, icon("stats"), t("statsOpen")),
   el("div", { class: "row end" },
     wanted ? el("button", { type: "button", class: "button danger", id: "goal-off", onclick: attempt(async () => { await setGoal(null); dialog.close(); }) }, t("goalOff")) : null,
     el("button", { type: "button", class: "button", onclick: () => dialog.close() }, t("cancel")),

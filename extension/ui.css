@@ -66,12 +66,22 @@ dialog form, dialog .stack { display: grid; gap: 12px; }
 .menu-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 6px 10px; text-align: left; }
 .menu-row .icon { width: 18px; height: 18px; color: var(--soft); }
 .menu-row .ellipsis { flex: 1; }
-.menu-row small { color: var(--soft); font-variant-numeric: tabular-nums; }
+.menu-row small { overflow: hidden; max-width: 50%; text-overflow: ellipsis; white-space: nowrap; color: var(--soft); font-variant-numeric: tabular-nums; }
 .menu-row:hover, .menu-row:focus-visible { background: var(--hover); outline: none; }
 .menu-row[aria-checked="true"] { background: color-mix(in oklab, var(--accent) 16%, var(--raised)); }
 .menu-row.danger, .menu-row.danger .icon { color: var(--danger); }
+.branch-head { display: flex; align-items: center; gap: 2px; }
+.branch-head .menu-row { flex: 1; min-width: 0; gap: 8px; }
+.branch-head .icon:first-child { width: 14px; height: 14px; rotate: -90deg; transition: rotate .15s; }
+.branch-head [aria-expanded="true"] .icon:first-child { rotate: none; }
+.branch-head .square { flex: none; width: 34px; height: 34px; } .branch-head .square .icon { width: 16px; height: 16px; rotate: none; }
+.twigs { margin-left: 16px; padding-left: 8px; border-left: 1px solid var(--line); }
+.boards [data-zone] { border-radius: 10px; }
+.boards .target { outline: 2px dashed var(--accent); outline-offset: -2px; background: color-mix(in oklab, var(--accent) 12%, var(--raised)); }
 .rail { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 0; min-height: 0; }
 .space { flex: 1; }
 .board-button { padding: 2px; line-height: 0; border-radius: 12px; transition: rotate .2s, scale .2s; }
 .board-button img { width: 36px; height: 36px; }
 .board-button:hover { rotate: -5deg; scale: 1.06; }
+.set-field { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; align-items: center; }
+.set-field input { grid-column: 2; }

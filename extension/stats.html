@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"><title>fnq</title>
+  <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="stats.css">
+  <script type="module" src="stats.js"></script><script src="mini.js" defer></script>
+</head>
+<body>
+  <header>
+    <button id="home" class="square" data-t-label="flashHome"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#home"/></svg></button>
+    <h1 data-t="stats"></h1>
+    <button id="save" class="square" data-t-label="statsSave"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#export"/></svg></button>
+    <button id="more" class="square" data-t-label="statsMore" aria-haspopup="menu"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#more"/></svg></button>
+  </header>
+  <main>
+    <div id="choose">
+      <div id="kinds" role="group" data-t-label="period"></div>
+      <div id="when">
+        <button id="before" class="square" data-t-label="statsBefore"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#left"/></svg></button>
+        <h2 id="name" aria-live="polite"></h2>
+        <button id="after" class="square" data-t-label="statsAfter"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#right"/></svg></button>
+      </div>
+    </div>
+    <div id="problem" class="notice" role="status" hidden></div>
+    <div id="all" hidden></div>
+    <p id="about" class="muted" data-t="statsAbout"></p>
+  </main>
+</body>
+</html>

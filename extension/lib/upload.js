@@ -29,9 +29,10 @@ async function appear() {
   await chrome.scripting.unregisterContentScripts(IDS).catch(() => {});
   await chrome.scripting.registerContentScripts(SCRIPTS);
   const tabs = await chrome.tabs.query({ url: PAGES.origins, discarded: false });
-  // Some pages belong to the browser and refuse.
-  await Promise.all(tabs.flatMap((tab) => SCRIPTS.map(({ js, world = "ISOLATED" }) =>
-    chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: js, world, injectImmediately: true }).catch(() => {}))));
+  // Not awaited: a tab that never finishes loading would hold up everything after this. Some pages belong to the browser and refuse.
+  for (const tab of tabs) for (const { js, world = "ISOLATED" } of SCRIPTS) {
+    chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: js, world, injectImmediately: true }).catch(() => {});
+  }
 }
 
 export const turn = (on) => inOrder(async () => {

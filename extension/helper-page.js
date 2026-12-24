@@ -35,10 +35,19 @@ button:focus-visible { outline: 2px solid #aab6ff; outline-offset: -2px; }
 svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .act svg { color: #aab6ff; }
 .list { display: grid; margin-top: 3px; padding-top: 3px; border-top: 1px solid #3a4270; }
+.boards { max-height: 170px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #3a4270 transparent; }
+.boards button { min-width: 0; gap: 9px; }
+.dot { flex: none; width: 9px; height: 9px; border-radius: 3px; background: #8d8aa5; }
+.name, .boards small { overflow: hidden; text-overflow: ellipsis; }
+.name { flex: 0 1 auto; max-width: 260px; }
+.boards small { flex: 0 1 auto; max-width: 160px; margin-left: auto; color: #a4a9c8; font-size: 12px; }
 p svg { color: #aab6ff; }
 p { display: flex; align-items: center; gap: 7px; min-height: 30px; margin: 0; padding: 4px 10px; max-width: 320px; }
 p[data-bad] svg { color: #ffa8a0; }
 `;
+
+// The colors of ui.css.
+const COLORS = { pink: "#ff7fb0", purple: "#ab8bff", blue: "#6ea2ff", cyan: "#4fc8d8", green: "#5cc98b", yellow: "#f7c744", orange: "#ff9d57", red: "#ff7a70" };
 
 let state = { on: false, hidden: [] };
 let host = null; // is in the page only while there is something to show
@@ -96,21 +105,44 @@ function draw() {
   const list = el("div", { className: "list", hidden: true },
     // A long text is no search.
     ...(length <= 200 ? [act("find", "search", "helperFind")] : []), act("hide", "eye", "helperHide"), act("off", "close", "helperOff"));
+  const boards = el("div", { className: "list boards", hidden: true, role: "group", ariaLabel: t("helperWhichBoard") });
+  const board = button({ className: "act", ariaExpanded: "false" }, () => (boards.hidden ? ask() : fold(board, boards)), icon("board"), t("toBoard"));
+  const fold = (b, l) => { l.hidden = true; b.ariaExpanded = "false"; place(); };
+  /** With a single board there is nothing to choose. */
+  async function ask() {
+    try {
+      const answer = await chrome.runtime.sendMessage({ helper: "boards" });
+      if (!answer?.ok) return say((answer?.error && t(`error_${answer.error.code}`)) || t("helperFailed"), false);
+      const all = answer.ok.boards;
+      if (all.length === 1) return run("board", all[0].id);
+      if (!boards.isConnected) return; // the selection has changed meanwhile
+      boards.replaceChildren(...all.map(({ id, name, color, place: where }) => {
+        const dot = el("span", { className: "dot" });
+        if (COLORS[color]) dot.style.background = COLORS[color];
+        return button({ title: where ? `${where} / ${name}` : name }, () => run("board", id), dot, el("span", { className: "name" }, name), ...(where ? [el("small", {}, where)] : []));
+      }));
+      fold(more, list);
+      boards.hidden = false;
+      board.ariaExpanded = "true";
+      place();
+    } catch { if (alive()) say(t("helperFailed"), false); else leave(); }
+  }
   const more = button({ className: "more", ariaLabel: t("more"), title: t("more"), ariaExpanded: "false" }, (b) => {
+    fold(board, boards);
     list.hidden = !list.hidden;
     b.ariaExpanded = String(!list.hidden);
     place();
   }, icon("more"));
   const actions = el("div", { className: "bar", hidden: true },
-    ...(state.voice ? [act("read", "sound", "helperRead")] : []), act("board", "board", "toBoard"),
+    ...(state.voice ? [act("read", "sound", "helperRead")] : []), board,
     ...(length <= 1000 ? [act("task", "check", "helperTask")] : []), ...(length <= 5000 ? [act("sticker", "pin", "helperSticker")] : []), more);
   const sign = button({ className: "sign", ariaLabel: "fnq", title: "fnq", ariaExpanded: "false" }, (b) => {
     actions.hidden = !actions.hidden;
-    if (actions.hidden) { list.hidden = true; more.ariaExpanded = "false"; }
+    if (actions.hidden) { fold(more, list); fold(board, boards); }
     b.ariaExpanded = String(!actions.hidden);
     place();
   }, icon("fnq"));
-  return [el("div", { className: "bar" }, sign, actions), list];
+  return [el("div", { className: "bar" }, sign, actions), list, boards];
 }
 
 function show() {
@@ -154,11 +186,11 @@ function say(text, good) {
   timer = setTimeout(hide, good ? 1800 : 5000);
 }
 
-async function run(name) {
+async function run(name, to) {
   const text = getSelection().toString();
   if (["find", "hide", "off"].includes(name)) hide();
   try {
-    const answer = await chrome.runtime.sendMessage({ helper: name, text });
+    const answer = await chrome.runtime.sendMessage({ helper: name, text, to });
     if (!answer?.ok) return say((answer?.error && t(`error_${answer.error.code}`)) || t("helperFailed"), false);
     const { board } = answer.ok;
     say({ read: t("helperReading"), board: board ? t("noteSavedOn", board) : t("noteSaved"), task: t("helperTaskSaved"), sticker: t("helperStickerSaved") }[name], true);

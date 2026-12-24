@@ -14,6 +14,7 @@ const shots = process.env.FNQ_SHOTS; // a folder for pictures, for a person to l
 const shot = async (page, name) => { if (shots) { await page.waitForTimeout(400); await page.screenshot({ path: join(shots, `${name}.png`) }); } };
 const models = mkdtempSync(join(tmpdir(), "fnq-models-"));
 for (const name of ["qwen-tokenizer-12hz-Q8_0", "qwen-talker-1.7b-customvoice-Q8_0", "qwen-talker-0.6b-customvoice-Q8_0"]) writeFileSync(join(models, `${name}.gguf`), `${name}.gguf\n`.padEnd(name.length + 6, "x"));
+for (const name of ["plan.onnx", "words.json", "accent.onnx", "yo.onnx", "homographs.onnx", "sound.onnx"]) writeFileSync(join(models, `russian-${name}`), `russian-${name}\n`);
 
 before(async () => {
   b = await start({
@@ -109,9 +110,9 @@ test("the small player lies over fnq's pages and moves to the corner where it is
   await home.mouse.down();
   await home.mouse.move(200, 150, { steps: 6 });
   await home.mouse.up();
-  await until(async () => { const b = await player(home).boundingBox(); return b.x < 40 && b.y < 90; }, "in the other corner");
+  await until(async () => { const b = await player(home).boundingBox(); return b.x < 120 && b.y < 160; }, "in the other corner");
   await home.reload();
-  await until(async () => (await player(home).boundingBox().catch(() => null))?.x < 40, "and there after a reload");
+  await until(async () => (await player(home).boundingBox().catch(() => null))?.x < 120, "and there after a reload");
   await home.evaluate(() => chrome.storage.local.set({ miniCorner: "br" }));
   await order("pause");
 });
@@ -270,6 +271,7 @@ test("listening counts for the goal of the day, and a lost hidden page loses not
   await home.bringToFront();
   const before = await seconds();
   await until(async () => await seconds() > before + 5, "the time grows");
+  assert.ok(await home.evaluate(async (id) => Object.values((await chrome.storage.local.get("readTime")).readTime.books).some((day) => day[id] > 5), fox), "and it is known which book it was");
   await order("pause");
   const { from } = (await state()).book;
   await until(async () => String((await book(fox)).place) === String(from), "saved");

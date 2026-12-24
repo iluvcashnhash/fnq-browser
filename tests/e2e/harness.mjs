@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, before } from "node:test";
 import { chromium } from "playwright-core";
+import { APART } from "./browser.mjs";
 
 export const root = resolve(import.meta.dirname, "../..");
 export const hostBin = join(root, "target/e2e/debug/fnq-host");
@@ -56,7 +57,7 @@ export async function launch() {
   context = await chromium.launchPersistentContext(join(tmp, "profile"), {
     executablePath: process.env.FNQ_CHROMIUM, headless: true, env, viewport: { width: 1280, height: 800 },
     ignoreDefaultArgs: ["--disable-extensions"],
-    args: [`--disable-extensions-except=${join(tmp, "ext")}`, `--load-extension=${join(tmp, "ext")}`],
+    args: [`--disable-extensions-except=${join(tmp, "ext")}`, `--load-extension=${join(tmp, "ext")}`, APART],
   });
   context.setDefaultTimeout(30_000);
   worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker");

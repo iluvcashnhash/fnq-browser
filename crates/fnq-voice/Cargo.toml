@@ -14,6 +14,8 @@ fake = []
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
+# Runs the Russian voice. It is built from source, so no foreign library comes with fnq.
+tract-onnx = "0.23.12"
 
 [build-dependencies]
 cc = { version = "1", optional = true }

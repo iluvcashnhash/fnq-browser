@@ -292,7 +292,7 @@ test("a book lies in a folder and is found from the new tab", async () => {
   await shot(page, "find");
   const space = await b.open(url(`space.html?folder=${folder.id}`));
   await space.getByText("The Quiet Harbour").first().waitFor();
-  await space.locator('.file[data-kind="book"] .sight .icon').waitFor();
+  await space.locator('[data-panel="books"] .file[data-kind="book"] .sight .icon').waitFor();
   await shot(space, "folder");
   await space.close();
   await page.locator(".hit", { hasText: "The Quiet Harbour" }).first().click();
@@ -336,8 +336,9 @@ test("the daily goal appears only when wanted, and fills with reading", async ()
   await shot(page, "goal-dialog");
   await page.locator("#save").click();
   await page.locator("#goal").waitFor();
-  const [shelf, goal] = [await page.locator("#books").boundingBox(), await page.locator("#goal").boundingBox()];
-  assert.ok(goal.x > shelf.x + shelf.width && goal.x < shelf.x + shelf.width + 20 && goal.y === shelf.y, "right of the shelf's button");
+  const [shelf, flash, goal] = await Promise.all(["#books", "#flash", "#goal"].map((s) => page.locator(s).boundingBox()));
+  const beside = (left, right) => right.x > left.x + left.width && right.x < left.x + left.width + 20 && right.y === left.y;
+  assert.ok(beside(shelf, flash) && beside(flash, goal), "in one row with the shelf's button");
   assert.equal(await page.locator("#goal").evaluate((g) => g.classList.contains("done")), false);
   const add = (seconds) => page.evaluate(async (s) => { const { addTime } = await import("./lib/goal.js"); const now = Date.now(); await addTime(now - s * 1000, now); await addTime(now - s * 1000, now); }, seconds);
   await page.evaluate(() => chrome.storage.local.remove("readTime"));

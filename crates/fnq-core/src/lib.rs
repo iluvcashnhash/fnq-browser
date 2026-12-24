@@ -1,13 +1,18 @@
 //! Encrypted local storage and rules for fnq folders and the board.
 
 pub mod api;
+pub mod backup;
 pub mod books;
 pub mod model;
+pub mod events;
 pub mod files;
+pub mod flash;
 mod otp;
 mod picture;
 pub mod quarantine;
 pub mod search;
+pub mod shelf;
+pub mod stats;
 pub mod store;
 pub mod vault;
 pub mod vault_api;

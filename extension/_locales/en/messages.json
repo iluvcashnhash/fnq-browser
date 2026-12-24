@@ -45,7 +45,7 @@
     "message": "Delete folder"
   },
   "deleteFolderNote": {
-    "message": "Its list of items will be deleted. Cards will move to the shared board, open tabs will stay."
+    "message": "Its list of items will be deleted. Its boards will go back to the common list. Cards of the main board will move to the shared board, open tabs will stay."
   },
   "moveLeft": {
     "message": "Move left"
@@ -722,6 +722,30 @@
   "noteSavedOn": {
     "message": "Saved to the board “$1”"
   },
+  "mainBoard": {
+    "message": "Main"
+  },
+  "newBoardIn": {
+    "message": "New board in “$1”"
+  },
+  "boardToFolder": {
+    "message": "Move to a folder"
+  },
+  "boardOut": {
+    "message": "Take out of the folder"
+  },
+  "boardMovedTo": {
+    "message": "The board “$1” is in the folder “$2” now"
+  },
+  "boardMovedOut": {
+    "message": "The board “$1” is outside folders now"
+  },
+  "boardsHere": {
+    "message": "Boards of the folder"
+  },
+  "startBoardHow": {
+    "message": "For diagrams, drawings and cards"
+  },
   "newBoard": {
     "message": "New board"
   },
@@ -771,7 +795,7 @@
     "message": "Bold and italic while you write"
   },
   "markdownHint": {
-    "message": "Drop or paste photos, videos and files right here. Select text to format it."
+    "message": "Drop or paste photos, videos and files right here. Select text to format it. Write formulas between dollar signs: $$x^2$$."
   },
   "emptyTrash": {
     "message": "Empty the trash"
@@ -1521,7 +1545,7 @@
     "message": "Find in the folder or add: a link, a thought"
   },
   "spaceCounts": {
-    "message": "Open tabs: $1 · Saved: $2 · Notes: $3 · Files and apps: $4"
+    "message": "Open tabs: $1 · Saved: $2 · Bookmarks: $3 · Notes: $4 · Files and apps: $5"
   },
   "spaceEmpty": {
     "message": "Empty so far"
@@ -1565,9 +1589,6 @@
   "noteTwice": {
     "message": "The note was changed in another window, so now there are two"
   },
-  "addSite": {
-    "message": "Add a site"
-  },
   "siteAddress": {
     "message": "Address of the site"
   },
@@ -1603,12 +1624,6 @@
   },
   "willOpen": {
     "message": "Open “$1”"
-  },
-  "willSite": {
-    "message": "Save the site"
-  },
-  "willSites": {
-    "message": "Save sites: $1"
   },
   "willNote": {
     "message": "Write a note"
@@ -1688,11 +1703,8 @@
   "startNoteHow": {
     "message": "it goes onto the folder's board"
   },
-  "startFile": {
-    "message": "Add a file"
-  },
-  "startFileHow": {
-    "message": "or an app from this Mac"
+  "readingAloud": {
+    "message": "Reading aloud"
   },
   "readAloud": {
     "message": "Read aloud"
@@ -1717,6 +1729,21 @@
   },
   "readVoice": {
     "message": "Voice"
+  },
+  "voice_eugene": {
+    "message": "Eugene"
+  },
+  "voice_aidar": {
+    "message": "Aidar"
+  },
+  "voice_baya": {
+    "message": "Baya"
+  },
+  "voice_kseniya": {
+    "message": "Kseniya"
+  },
+  "voice_xenia": {
+    "message": "Xenia"
   },
   "readQuality": {
     "message": "Voice model"
@@ -1743,7 +1770,7 @@
     "message": "Voices for reading aloud"
   },
   "readDownloadAbout": {
-    "message": "The voices work on this Mac and need $1 GB. They are downloaded once from Hugging Face. Your texts are not sent anywhere."
+    "message": "The voices work on this Mac and need $1 GB. They are downloaded once from Hugging Face and GitHub. Your texts are not sent anywhere."
   },
   "readDownload": {
     "message": "Download"
@@ -1785,7 +1812,7 @@
     "message": "Delete the voices"
   },
   "readRemoveSure": {
-    "message": "This deletes the voices from this Mac and frees 3.3 GB. Click again if you are sure."
+    "message": "This deletes the voices from this Mac and frees 3.6 GB. Click again if you are sure."
   },
   "updateReady": {
     "message": "fnq has new files. Until it restarts, some things may not work."
@@ -2138,8 +2165,29 @@
   "font_poster": {
     "message": "Poster"
   },
-  "aiChats": {
-    "message": "AI chats"
+  "quickAccess": {
+    "message": "Quick access"
+  },
+  "newLink": {
+    "message": "Add a link"
+  },
+  "editLink": {
+    "message": "Change the link"
+  },
+  "removeLink": {
+    "message": "Remove the link"
+  },
+  "linkRemoved": {
+    "message": "Link removed"
+  },
+  "linkName": {
+    "message": "Name (optional)"
+  },
+  "error_bad_address": {
+    "message": "This does not look like the address of a site."
+  },
+  "error_links_full": {
+    "message": "There is room for five links of your own. Remove one first."
   },
   "openChat": {
     "message": "Chat at the side"
@@ -2680,5 +2728,1964 @@
   },
   "error_bad_link": {
     "message": "This is not the address of a site."
+  },
+  "copyBoardForAi": {
+    "message": "Copy the whole board for AI"
+  },
+  "copyBranchForAi": {
+    "message": "Copy with branches for AI"
+  },
+  "nothingToCopy": {
+    "message": "There is no text to copy here yet."
+  },
+  "copiedWithout": {
+    "message": "Without the content of files and drawings: $1."
+  },
+  "flashcards": {
+    "message": "Flashcards"
+  },
+  "flashMake": {
+    "message": "Make flashcards"
+  },
+  "flashMakeBranch": {
+    "message": "Flashcards from the branch"
+  },
+  "flashWho": {
+    "message": "Who makes the flashcards"
+  },
+  "flashLooking": {
+    "message": "Looking for Codex and Claude Code…"
+  },
+  "flashGo": {
+    "message": "Make them"
+  },
+  "flashSize": {
+    "message": "Cards of the board: $1, characters: $2."
+  },
+  "flashAgain": {
+    "message": "Also take those that have flashcards already: $1"
+  },
+  "flashCloud": {
+    "message": "This text goes to $1 and uses your limits. The AI gets no access to files or the browser."
+  },
+  "flashSignedOut": {
+    "message": "Not signed in. Paste this command into Terminal and sign in:"
+  },
+  "flashLoginCopied": {
+    "message": "The command is copied. Paste it into Terminal."
+  },
+  "flashWorking": {
+    "message": "Making flashcards…"
+  },
+  "flashMayClose": {
+    "message": "You can close this window. The flashcards will wait on this board."
+  },
+  "flashStop": {
+    "message": "Stop"
+  },
+  "flashNone": {
+    "message": "The AI found nothing to make flashcards from."
+  },
+  "flashFailed": {
+    "message": "No flashcards were made. The program says: $1"
+  },
+  "flashDraft": {
+    "message": "Check the flashcards"
+  },
+  "flashDraftNote": {
+    "message": "Edit them or take some out. Only what you save will be asked."
+  },
+  "flashDraftReady": {
+    "message": "The flashcards are ready to be checked."
+  },
+  "flashDrop": {
+    "message": "Take out"
+  },
+  "flashDropAll": {
+    "message": "Delete the draft"
+  },
+  "later": {
+    "message": "Later"
+  },
+  "flashSave": {
+    "message": "Save: $1"
+  },
+  "flashSaveNone": {
+    "message": "Close without flashcards"
+  },
+  "flashSaved": {
+    "message": "Flashcards saved: $1."
+  },
+  "flashStart": {
+    "message": "Repeat"
+  },
+  "flashLook": {
+    "message": "How it will look"
+  },
+  "flash_front": {
+    "message": "Question"
+  },
+  "flash_back": {
+    "message": "Answer"
+  },
+  "flashEdit": {
+    "message": "Edit the flashcard"
+  },
+  "flashNew": {
+    "message": "New flashcard"
+  },
+  "flashRemove": {
+    "message": "Delete the flashcard"
+  },
+  "flashRemoved": {
+    "message": "The flashcard is deleted."
+  },
+  "flashHome": {
+    "message": "To the new tab"
+  },
+  "flashUndo": {
+    "message": "Take back the last answer (⌘Z)"
+  },
+  "flashFind": {
+    "message": "Search flashcards"
+  },
+  "flashToday": {
+    "message": "Left for today: $1"
+  },
+  "flashFrom": {
+    "message": "Open on the board"
+  },
+  "flashShow": {
+    "message": "Show the answer"
+  },
+  "flash_again": {
+    "message": "Forgot"
+  },
+  "flash_hard": {
+    "message": "Hard"
+  },
+  "flash_good": {
+    "message": "Good"
+  },
+  "flash_easy": {
+    "message": "Easy"
+  },
+  "flashEmpty": {
+    "message": "No flashcards yet"
+  },
+  "flashEmptyHow": {
+    "message": "Open a board and press the flashcards sign at the top: Codex or Claude Code makes them from your notes. The plus button adds one of your own."
+  },
+  "flashDone": {
+    "message": "That is all for today"
+  },
+  "flashNext": {
+    "message": "Next time: $1."
+  },
+  "flashWaiting": {
+    "message": "New flashcards come 20 a day. Still waiting: $1."
+  },
+  "flashMore": {
+    "message": "Take more new ones: $1"
+  },
+  "flashFresh": {
+    "message": "New"
+  },
+  "error_flash_busy": {
+    "message": "Flashcards are being made already. Wait until that is done."
+  },
+  "error_flash_missing": {
+    "message": "The program was not found. Install Codex or Claude Code."
+  },
+  "error_flash_signed_out": {
+    "message": "You are not signed in to this program."
+  },
+  "error_flash_large": {
+    "message": "Too much text at once. Choose a branch: right-click a card."
+  },
+  "error_flash_stopped": {
+    "message": "Stopped, no flashcards were made."
+  },
+  "error_flash_timeout": {
+    "message": "The AI did not answer within five minutes. Try a smaller branch."
+  },
+  "flashCheck": {
+    "message": "Check"
+  },
+  "flashNotFound": {
+    "message": "Not found on this Mac."
+  },
+  "skyTitle": {
+    "message": "Time, weather and moon"
+  },
+  "skyAbout": {
+    "message": "A line above the logo on the new tab."
+  },
+  "skyIsOn": {
+    "message": "A line above the logo on the new tab. Click it to choose your city."
+  },
+  "skyCity": {
+    "message": "Find a city"
+  },
+  "skyPrivacy": {
+    "message": "To find the city and its forecast, fnq asks Open-Meteo. The service sees the IP address, the city you look for and a rough place, to about 11 km, and keeps logs for up to 90 days. The coordinates of your own place are rounded too. Without a place nothing is asked for."
+  },
+  "skyNothing": {
+    "message": "No such city was found."
+  },
+  "skyChange": {
+    "message": "Change city"
+  },
+  "skyForget": {
+    "message": "Remove city"
+  },
+  "skyAsOf": {
+    "message": "as of $1"
+  },
+  "skyCityTime": {
+    "message": "city time: $1"
+  },
+  "skyNoWeather": {
+    "message": "The weather is not available right now. fnq will try again by itself."
+  },
+  "skyDetails": {
+    "message": "feels like $1, clouds $2, wind $3 m/s"
+  },
+  "skyHours": {
+    "message": "Weather by the hour"
+  },
+  "skyDays": {
+    "message": "Weather by the day"
+  },
+  "error_sky_unavailable": {
+    "message": "The weather service did not answer. Try again a little later."
+  },
+  "sun": {
+    "message": "Sun"
+  },
+  "moon": {
+    "message": "Moon"
+  },
+  "sun_up": {
+    "message": "does not set today"
+  },
+  "sun_down": {
+    "message": "does not rise today"
+  },
+  "moon_up": {
+    "message": "does not set today"
+  },
+  "moon_down": {
+    "message": "does not rise today"
+  },
+  "riseAndSet": {
+    "message": "rises $1, sets $2"
+  },
+  "macTime": {
+    "message": "$1 by your Mac’s clock"
+  },
+  "skyAsking": {
+    "message": "Getting the weather…"
+  },
+  "skyRain": {
+    "message": "chance of rain or snow"
+  },
+  "moonLit": {
+    "message": "$1 lit"
+  },
+  "moonAtTime": {
+    "message": "$1 at $2"
+  },
+  "moonFolk": {
+    "message": "A name from North American folklore, known from farmers’ almanacs."
+  },
+  "planetsTonight": {
+    "message": "Planets tonight"
+  },
+  "planetWhen": {
+    "message": "$1–$2, highest $3"
+  },
+  "noPlanets": {
+    "message": "No planets can be seen with the naked eye tonight."
+  },
+  "noNight": {
+    "message": "It does not get dark here now, so no planets can be seen."
+  },
+  "phase_new": {
+    "message": "New moon"
+  },
+  "phase_waxingCrescent": {
+    "message": "Waxing crescent"
+  },
+  "phase_firstQuarter": {
+    "message": "First quarter"
+  },
+  "phase_waxingGibbous": {
+    "message": "Waxing gibbous"
+  },
+  "phase_full": {
+    "message": "Full moon"
+  },
+  "phase_waningGibbous": {
+    "message": "Waning gibbous"
+  },
+  "phase_lastQuarter": {
+    "message": "Last quarter"
+  },
+  "phase_waningCrescent": {
+    "message": "Waning crescent"
+  },
+  "weather_clear": {
+    "message": "clear"
+  },
+  "weather_partly": {
+    "message": "partly cloudy"
+  },
+  "weather_cloudy": {
+    "message": "cloudy"
+  },
+  "weather_fog": {
+    "message": "fog"
+  },
+  "weather_drizzle": {
+    "message": "drizzle"
+  },
+  "weather_rain": {
+    "message": "rain"
+  },
+  "weather_snow": {
+    "message": "snow"
+  },
+  "weather_storm": {
+    "message": "thunderstorm"
+  },
+  "planet_Mercury": {
+    "message": "Mercury"
+  },
+  "planet_Venus": {
+    "message": "Venus"
+  },
+  "planet_Mars": {
+    "message": "Mars"
+  },
+  "planet_Jupiter": {
+    "message": "Jupiter"
+  },
+  "planet_Saturn": {
+    "message": "Saturn"
+  },
+  "direction_0": {
+    "message": "in the north"
+  },
+  "direction_1": {
+    "message": "in the northeast"
+  },
+  "direction_2": {
+    "message": "in the east"
+  },
+  "direction_3": {
+    "message": "in the southeast"
+  },
+  "direction_4": {
+    "message": "in the south"
+  },
+  "direction_5": {
+    "message": "in the southwest"
+  },
+  "direction_6": {
+    "message": "in the west"
+  },
+  "direction_7": {
+    "message": "in the northwest"
+  },
+  "moon_wolf": {
+    "message": "Wolf Moon"
+  },
+  "moonAbout_wolf": {
+    "message": "Wolves are heard howling in winter nights."
+  },
+  "moon_snow": {
+    "message": "Snow Moon"
+  },
+  "moonAbout_snow": {
+    "message": "February often brings the most snow."
+  },
+  "moon_worm": {
+    "message": "Worm Moon"
+  },
+  "moonAbout_worm": {
+    "message": "The ground thaws and earthworms come out."
+  },
+  "moon_pink": {
+    "message": "Pink Moon"
+  },
+  "moonAbout_pink": {
+    "message": "Not for its color: pink phlox blooms in April."
+  },
+  "moon_flower": {
+    "message": "Flower Moon"
+  },
+  "moonAbout_flower": {
+    "message": "Everything blooms in May."
+  },
+  "moon_strawberry": {
+    "message": "Strawberry Moon"
+  },
+  "moonAbout_strawberry": {
+    "message": "Berries ripen in June."
+  },
+  "moon_buck": {
+    "message": "Buck Moon"
+  },
+  "moonAbout_buck": {
+    "message": "Bucks grow new antlers in July."
+  },
+  "moon_sturgeon": {
+    "message": "Sturgeon Moon"
+  },
+  "moonAbout_sturgeon": {
+    "message": "Sturgeon were easily caught in the Great Lakes in August."
+  },
+  "moon_corn": {
+    "message": "Corn Moon"
+  },
+  "moonAbout_corn": {
+    "message": "The time to gather corn."
+  },
+  "moon_harvest": {
+    "message": "Harvest Moon"
+  },
+  "moonAbout_harvest": {
+    "message": "The closest one to the autumn equinox: its light let farmers harvest late into the evening."
+  },
+  "moon_hunter": {
+    "message": "Hunter’s Moon"
+  },
+  "moonAbout_hunter": {
+    "message": "It follows the Harvest Moon: the time to hunt and store food for winter."
+  },
+  "moon_beaver": {
+    "message": "Beaver Moon"
+  },
+  "moonAbout_beaver": {
+    "message": "Beavers get their lodges ready for winter."
+  },
+  "moon_cold": {
+    "message": "Cold Moon"
+  },
+  "moonAbout_cold": {
+    "message": "Real cold sets in, and the nights are the longest."
+  },
+  "moon_blue": {
+    "message": "Blue Moon"
+  },
+  "moonAbout_blue": {
+    "message": "The second full moon in one month. Its color is the usual one."
+  },
+  "spaceMarks": {
+    "message": "Bookmarks"
+  },
+  "spaceRepos": {
+    "message": "Repositories"
+  },
+  "spaceVaults": {
+    "message": "Obsidian"
+  },
+  "mark": {
+    "message": "Bookmark"
+  },
+  "group": {
+    "message": "Group"
+  },
+  "startMark": {
+    "message": "Add a bookmark"
+  },
+  "startMarkHow": {
+    "message": "a link that you need for long"
+  },
+  "startAnyHow": {
+    "message": "a repository, a book, Obsidian, a file"
+  },
+  "addMark": {
+    "message": "Bookmark"
+  },
+  "addRepo": {
+    "message": "GitHub repository"
+  },
+  "addVault": {
+    "message": "Obsidian vault"
+  },
+  "repoAddress": {
+    "message": "Link to the repository"
+  },
+  "error_not_a_repo": {
+    "message": "This does not look like a GitHub repository."
+  },
+  "error_name_taken": {
+    "message": "The folder has this link already."
+  },
+  "willMark": {
+    "message": "Add to bookmarks"
+  },
+  "willMarks": {
+    "message": "Add links: $1"
+  },
+  "willRepo": {
+    "message": "Add the repository"
+  },
+  "markKnown": {
+    "message": "This bookmark is already in the group “$1”"
+  },
+  "markKnownFree": {
+    "message": "The folder has this bookmark already"
+  },
+  "repoKnown": {
+    "message": "The folder has this repository already"
+  },
+  "marksRefused": {
+    "message": "Links not added: $1. They are not web addresses, or they contain a password."
+  },
+  "noGroup": {
+    "message": "No group"
+  },
+  "newGroup": {
+    "message": "New group"
+  },
+  "groupName": {
+    "message": "Group name"
+  },
+  "removeGroup": {
+    "message": "Delete the group"
+  },
+  "groupRemoved": {
+    "message": "The group “$1” is deleted, its bookmarks stayed"
+  },
+  "toGroup": {
+    "message": "To a group"
+  },
+  "toMarks": {
+    "message": "Add to bookmarks"
+  },
+  "toRepos": {
+    "message": "Move to repositories"
+  },
+  "toMark": {
+    "message": "Turn into a bookmark"
+  },
+  "noVaults": {
+    "message": "Obsidian was not found on this Mac, or it has no vaults yet."
+  },
+  "deleteFolderShelves": {
+    "message": "This goes with it: $1."
+  },
+  "countMarks": {
+    "message": "bookmarks: $1"
+  },
+  "countRepos": {
+    "message": "repositories: $1"
+  },
+  "countVaults": {
+    "message": "links to Obsidian: $1"
+  },
+  "oldHost": {
+    "message": "fnq's local part is older than fnq itself and does not know bookmarks yet. Update it, then restart the browser."
+  },
+  "noBookmarks": {
+    "message": "Links that you need for long live here. Paste an address into the field above or drag a tab here."
+  },
+  "pageToMarks": {
+    "message": "Add to bookmarks of a folder"
+  },
+  "newInside": {
+    "message": "New folder inside"
+  },
+  "folderInto": {
+    "message": "Put into a folder"
+  },
+  "folderOut": {
+    "message": "Move to the top level"
+  },
+  "folderMovedTo": {
+    "message": "“$1” is now in “$2”"
+  },
+  "folderMovedOut": {
+    "message": "“$1” is now at the top level"
+  },
+  "foldersInside": {
+    "message": "Folders inside: $1"
+  },
+  "deleteFolderInside": {
+    "message": "Folders inside will stay and move one level up: $1."
+  },
+  "folderPath": {
+    "message": "Where the folder is"
+  },
+  "insideHere": {
+    "message": "Folders inside"
+  },
+  "labelLine": {
+    "message": "Label the line"
+  },
+  "labelEdit": {
+    "message": "Edit the label"
+  },
+  "labelRemove": {
+    "message": "Remove the label"
+  },
+  "labelHint": {
+    "message": "How is it related?"
+  },
+  "tidyBoard": {
+    "message": "Arrange the cards"
+  },
+  "tidyThese": {
+    "message": "Arrange"
+  },
+  "tidyBoth": {
+    "message": "Branches to both sides"
+  },
+  "tidyRight": {
+    "message": "Branches to the right"
+  },
+  "tidyDown": {
+    "message": "Branches downwards"
+  },
+  "tidied": {
+    "message": "The cards are arranged."
+  },
+  "tidyAlready": {
+    "message": "Nothing to move, everything is in place already."
+  },
+  "placeOwn": {
+    "message": "Own place and UTC"
+  },
+  "placeName": {
+    "message": "Name"
+  },
+  "placeLatitude": {
+    "message": "Latitude, south with a minus"
+  },
+  "placeLongitude": {
+    "message": "Longitude, west with a minus"
+  },
+  "placeClock": {
+    "message": "Time of the place"
+  },
+  "clockCity": {
+    "message": "By the clock of the city ($1)"
+  },
+  "clockMac": {
+    "message": "By the clock of the Mac"
+  },
+  "error_sky_latitude": {
+    "message": "Latitude is a number from −90 to 90, for example 55.8."
+  },
+  "error_sky_longitude": {
+    "message": "Longitude is a number from −180 to 180, for example 37.6."
+  },
+  "planetarium": {
+    "message": "Planetarium"
+  },
+  "planetariumWords": {
+    "message": "sky stars constellations moon sun planets"
+  },
+  "domeLabel": {
+    "message": "Sky"
+  },
+  "domeKeys": {
+    "message": "Arrows turn the sky, plus and minus zoom, slash opens the search, space stops time, Escape closes the details."
+  },
+  "domeFind": {
+    "message": "Star, planet, constellation"
+  },
+  "domeNothing": {
+    "message": "Nothing found."
+  },
+  "domeLook": {
+    "message": "What to show"
+  },
+  "domeLines": {
+    "message": "Lines of constellations"
+  },
+  "domeNames": {
+    "message": "Names"
+  },
+  "domeStars": {
+    "message": "Stars even by day"
+  },
+  "domeWhere": {
+    "message": "Over which place?"
+  },
+  "domeWhereAbout": {
+    "message": "The stars, the moon and the planets will stand as they are seen from there."
+  },
+  "domeBroken": {
+    "message": "The sky cannot be drawn"
+  },
+  "domeBrokenAbout": {
+    "message": "The browser gives no 3D graphics (WebGL). Check that hardware acceleration is on in the browser settings and open the planetarium again. The moon and the weather on the new tab work without it."
+  },
+  "sources": {
+    "message": "Sources"
+  },
+  "sourcePlaces": {
+    "message": "Where the sun, the moon and the planets are."
+  },
+  "sourceStars": {
+    "message": "Stars, constellations and the Milky Way."
+  },
+  "sourceDrawing": {
+    "message": "Draws the sky and the flight."
+  },
+  "sourceCities": {
+    "message": "Finds cities."
+  },
+  "timeBack": {
+    "message": "Time backwards"
+  },
+  "timeForward": {
+    "message": "Time forward"
+  },
+  "timeStop": {
+    "message": "Stop time"
+  },
+  "timeRun": {
+    "message": "Let time run"
+  },
+  "timePaused": {
+    "message": "paused"
+  },
+  "timeOfDay": {
+    "message": "Time of day"
+  },
+  "timeAndDate": {
+    "message": "Date and time of the place"
+  },
+  "timeNow": {
+    "message": "Now"
+  },
+  "timeRange": {
+    "message": "The planetarium knows the sky from 1900 to 2100."
+  },
+  "pace_0": {
+    "message": "real pace"
+  },
+  "pace_1": {
+    "message": "1 min/s"
+  },
+  "pace_2": {
+    "message": "10 min/s"
+  },
+  "pace_3": {
+    "message": "1 h/s"
+  },
+  "pace_4": {
+    "message": "1 day/s"
+  },
+  "kind_star": {
+    "message": "star"
+  },
+  "kind_planet": {
+    "message": "planet"
+  },
+  "kind_sun": {
+    "message": "our star"
+  },
+  "kind_moon": {
+    "message": "moon of the Earth"
+  },
+  "kind_constellation": {
+    "message": "constellation"
+  },
+  "starIn": {
+    "message": "star in $1"
+  },
+  "domeHeight": {
+    "message": "Height"
+  },
+  "domeSide": {
+    "message": "Where"
+  },
+  "domeRise": {
+    "message": "Rise"
+  },
+  "domeTop": {
+    "message": "Highest"
+  },
+  "domeSet": {
+    "message": "Set"
+  },
+  "magnitude": {
+    "message": "Magnitude, less is brighter"
+  },
+  "magnitudeFaint": {
+    "message": "$1, needs binoculars"
+  },
+  "domeDistance": {
+    "message": "Distance from the Earth"
+  },
+  "km": {
+    "message": "$1 km"
+  },
+  "millionKm": {
+    "message": "$1 million km"
+  },
+  "atHour": {
+    "message": "at $1"
+  },
+  "belowUntil": {
+    "message": "Below the horizon, rises $1"
+  },
+  "risesNever": {
+    "message": "Never rises here"
+  },
+  "setsNever": {
+    "message": "Never sets here"
+  },
+  "risesNeverToday": {
+    "message": "Below the horizon, does not rise within a day"
+  },
+  "setsNeverToday": {
+    "message": "Does not set within a day"
+  },
+  "toRise": {
+    "message": "Go to its rise"
+  },
+  "planet_Uranus": {
+    "message": "Uranus"
+  },
+  "planet_Neptune": {
+    "message": "Neptune"
+  },
+  "compass_0": {
+    "message": "N"
+  },
+  "compass_1": {
+    "message": "NE"
+  },
+  "compass_2": {
+    "message": "E"
+  },
+  "compass_3": {
+    "message": "SE"
+  },
+  "compass_4": {
+    "message": "S"
+  },
+  "compass_5": {
+    "message": "SW"
+  },
+  "compass_6": {
+    "message": "W"
+  },
+  "compass_7": {
+    "message": "NW"
+  },
+  "planet_Earth": {
+    "message": "Earth"
+  },
+  "viewSky": {
+    "message": "Sky"
+  },
+  "viewFlight": {
+    "message": "Flight"
+  },
+  "flightLabel": {
+    "message": "The solar system"
+  },
+  "flightKeys": {
+    "message": "Arrows lead the camera around the planet, plus and minus zoom, slash opens the search, space stops time, Escape closes the details."
+  },
+  "flightFind": {
+    "message": "Planet, sun, moon"
+  },
+  "flightOrbits": {
+    "message": "Orbits"
+  },
+  "flightGo": {
+    "message": "Fly there"
+  },
+  "flightBack": {
+    "message": "From the earth"
+  },
+  "flightDiameter": {
+    "message": "Diameter"
+  },
+  "flightFromSun": {
+    "message": "Distance from the sun"
+  },
+  "flightDay": {
+    "message": "Day, from sunrise to sunrise"
+  },
+  "flightYear": {
+    "message": "One orbit around the sun"
+  },
+  "flightMonth": {
+    "message": "One orbit around the earth"
+  },
+  "flightTurn": {
+    "message": "One turn around its axis"
+  },
+  "scaleSmall": {
+    "message": "Sizes and distances are compressed"
+  },
+  "scaleTrue": {
+    "message": "Sizes and distances are real"
+  },
+  "scaleReal": {
+    "message": "True scale"
+  },
+  "wholeSystem": {
+    "message": "Whole system"
+  },
+  "timeOfYear": {
+    "message": "Day of the year"
+  },
+  "pace_5": {
+    "message": "10 days/s"
+  },
+  "pace_6": {
+    "message": "1 month/s"
+  },
+  "sourcePlanets": {
+    "message": "How the sun, the planets and the moon look."
+  },
+  "flightOpen": {
+    "message": "Flight through the solar system"
+  },
+  "flightWords": {
+    "message": "planetarium planets rings of saturn"
+  },
+  "alreadyJoined": {
+    "message": "These cards are connected already."
+  },
+  "cutLine": {
+    "message": "Remove the line"
+  },
+  "mainLine": {
+    "message": "Arrange by this line"
+  },
+  "calendar": {
+    "message": "Calendar"
+  },
+  "calendars": {
+    "message": "Calendars"
+  },
+  "newEvent": {
+    "message": "New event"
+  },
+  "event": {
+    "message": "Event"
+  },
+  "monthBefore": {
+    "message": "Previous month"
+  },
+  "monthAfter": {
+    "message": "Next month"
+  },
+  "dayFree": {
+    "message": "Nothing on this day."
+  },
+  "allDay": {
+    "message": "All day"
+  },
+  "eventsCount": {
+    "message": "events: $1"
+  },
+  "eventsTooMany": {
+    "message": "There are too many events this month, so not all are shown."
+  },
+  "eventUntitled": {
+    "message": "Untitled"
+  },
+  "eventTitle": {
+    "message": "Name"
+  },
+  "eventStart": {
+    "message": "Starts"
+  },
+  "eventEnd": {
+    "message": "Ends"
+  },
+  "eventTime": {
+    "message": "time"
+  },
+  "eventRepeat": {
+    "message": "Repeat"
+  },
+  "eventRemind": {
+    "message": "Reminder"
+  },
+  "eventPlace": {
+    "message": "Place"
+  },
+  "eventNote": {
+    "message": "Note"
+  },
+  "eventEndsFirst": {
+    "message": "The end is before the start."
+  },
+  "eventLocked": {
+    "message": "This event cannot be changed here. Calendar: $1"
+  },
+  "deleteEvent": {
+    "message": "Delete"
+  },
+  "repeatNever": {
+    "message": "Never"
+  },
+  "repeat_day": {
+    "message": "Every day"
+  },
+  "repeat_week": {
+    "message": "Every week"
+  },
+  "repeat_month": {
+    "message": "Every month"
+  },
+  "repeat_year": {
+    "message": "Every year"
+  },
+  "repeat_other": {
+    "message": "A rule of its own"
+  },
+  "repeatUntil": {
+    "message": "Until (optional)"
+  },
+  "remindNever": {
+    "message": "None"
+  },
+  "remindOther": {
+    "message": "As set in the calendar"
+  },
+  "remindStart": {
+    "message": "At the start"
+  },
+  "remindBefore": {
+    "message": "$1 before"
+  },
+  "remindSameDay": {
+    "message": "On the day at 9:00"
+  },
+  "remindDaysBefore": {
+    "message": "$1 before at 9:00"
+  },
+  "changeWhich": {
+    "message": "What should change?"
+  },
+  "deleteWhich": {
+    "message": "What should be deleted?"
+  },
+  "onlyThis": {
+    "message": "Only this event"
+  },
+  "thisAndNext": {
+    "message": "This and all following"
+  },
+  "calendarOwn": {
+    "message": "Only in fnq"
+  },
+  "calendarConnectTitle": {
+    "message": "Google and Apple calendars"
+  },
+  "calendarConnectAbout": {
+    "message": "fnq can show the calendars that are added on this Mac and change events in them. It sees no passwords and sends nothing to the network: macOS does the synchronizing."
+  },
+  "calendarConnect": {
+    "message": "Connect the calendars of this Mac"
+  },
+  "calendarAsking": {
+    "message": "Answer the question of macOS…"
+  },
+  "calendarAccountsAbout": {
+    "message": "Is Google or another one missing? Add the account in the settings of the Mac and turn on Calendars in it. Changes may arrive a few minutes later."
+  },
+  "calendarAccounts": {
+    "message": "Add an account"
+  },
+  "calendarDisconnect": {
+    "message": "Disconnect"
+  },
+  "calendarDisconnected": {
+    "message": "The calendars of the Mac are disconnected. Nothing in them was deleted."
+  },
+  "calendarAllow": {
+    "message": "Open the settings"
+  },
+  "tryAgain": {
+    "message": "Try again"
+  },
+  "error_calendar_denied": {
+    "message": "macOS does not let fnq use the calendars. In the settings, under Privacy & Security, Calendars, give “fnq Calendar” full access."
+  },
+  "error_calendar_stopped": {
+    "message": "The program that reads the calendars does not answer. Try again."
+  },
+  "error_calendar_missing": {
+    "message": "The program that reads the calendars is not installed. Run “fnq-host install”."
+  },
+  "error_calendar_locked": {
+    "message": "This calendar can only be read."
+  },
+  "error_calendar_changed": {
+    "message": "The event was changed elsewhere. Open it again."
+  },
+  "repeatEndsFirst": {
+    "message": "The repeat ends before the start."
+  },
+  "deleteEventTitle": {
+    "message": "Delete “$1”?"
+  },
+  "deleteEventMac": {
+    "message": "It will be deleted from the calendar “$1” on all devices."
+  },
+  "eventGuests": {
+    "message": "This event has guests. They may get a message about a change or a deletion."
+  },
+  "error_calendar_rule": {
+    "message": "This event has a repeat rule of its own, and fnq cannot move it to another day. Do it in Calendar."
+  },
+  "flashSets": {
+    "message": "Sets"
+  },
+  "flashSet": {
+    "message": "Set"
+  },
+  "flashSetNew": {
+    "message": "New set"
+  },
+  "flashSetName": {
+    "message": "Name of the set"
+  },
+  "flashSetMine": {
+    "message": "My flashcards"
+  },
+  "flashSetLoose": {
+    "message": "Without a set"
+  },
+  "flashSetEmpty": {
+    "message": "No flashcards in this set yet"
+  },
+  "flashSetCount": {
+    "message": "Flashcards: $1"
+  },
+  "flashSetToday": {
+    "message": "Today: $1"
+  },
+  "flashSetRemove": {
+    "message": "Delete the set and its flashcards"
+  },
+  "flashSetRemoved": {
+    "message": "“$1” and its flashcards were deleted."
+  },
+  "flashAllSets": {
+    "message": "All sets"
+  },
+  "flashMixAll": {
+    "message": "Mix all"
+  },
+  "flashMixAllHint": {
+    "message": "Every set, shuffled"
+  },
+  "flashMixChosen": {
+    "message": "Mix selected"
+  },
+  "flashMixChosenHint": {
+    "message": "Tick at least two sets below"
+  },
+  "flashMixChance": {
+    "message": "Mix random"
+  },
+  "flashMixChanceHint": {
+    "message": "Chance picks the sets"
+  },
+  "flashMixNeed": {
+    "message": "Needs at least two sets"
+  },
+  "flashPick": {
+    "message": "Select"
+  },
+  "flashPickAll": {
+    "message": "Select all"
+  },
+  "flashPickNone": {
+    "message": "Clear"
+  },
+  "flashChosen": {
+    "message": "Selected: $1"
+  },
+  "flashMove": {
+    "message": "Move to a set"
+  },
+  "flashMoved": {
+    "message": "Flashcards moved: $1."
+  },
+  "flashPractice": {
+    "message": "Go through them again"
+  },
+  "flashPracticeNote": {
+    "message": "Going through all of them again does not change their schedule."
+  },
+  "flashPracticeLeft": {
+    "message": "Left: $1, off schedule"
+  },
+  "error_flash_set_there": {
+    "message": "There is a set with this name already."
+  },
+  "flashModes": {
+    "message": "How to study"
+  },
+  "learnMode": {
+    "message": "Learn"
+  },
+  "learnModeAbout": {
+    "message": "Questions round by round until you know it all"
+  },
+  "goMode": {
+    "message": "Repeat by days"
+  },
+  "goModeAbout": {
+    "message": "What you know comes back when it is time"
+  },
+  "learnStart": {
+    "message": "Learn"
+  },
+  "learnDone": {
+    "message": "Learned: $1 of $2"
+  },
+  "learnExamOn": {
+    "message": "exam on $1"
+  },
+  "learnShares": {
+    "message": "learned $1 · learning $2 · new $3"
+  },
+  "learnRoundAt": {
+    "message": "Round $1: $2 of $3"
+  },
+  "learnTime": {
+    "message": "Study time today"
+  },
+  "learnXp": {
+    "message": "Experience: $1 XP"
+  },
+  "learnRank": {
+    "message": "Level $1"
+  },
+  "learnRankAt": {
+    "message": "Level $1: $2 of $3 XP"
+  },
+  "flashStar": {
+    "message": "Star"
+  },
+  "flashUnstar": {
+    "message": "Remove the star"
+  },
+  "learnSay": {
+    "message": "Read aloud"
+  },
+  "ask_choice": {
+    "message": "Choose the answer"
+  },
+  "ask_truth": {
+    "message": "True or false?"
+  },
+  "ask_card": {
+    "message": "Remember the answer"
+  },
+  "ask_blank": {
+    "message": "Fill in the missing word"
+  },
+  "ask_written": {
+    "message": "Write the answer"
+  },
+  "learnHint": {
+    "message": "Hint: remove some wrong ones"
+  },
+  "learnTrue": {
+    "message": "True"
+  },
+  "learnFalse": {
+    "message": "False"
+  },
+  "learnKnew": {
+    "message": "I know it"
+  },
+  "learnWrite_back": {
+    "message": "Your answer"
+  },
+  "learnWrite_front": {
+    "message": "Which question has this answer?"
+  },
+  "learnGap": {
+    "message": "Missing word"
+  },
+  "learnDontKnow": {
+    "message": "I do not know"
+  },
+  "learnCheck": {
+    "message": "Check"
+  },
+  "learnRight": {
+    "message": "Right!"
+  },
+  "learnWrong": {
+    "message": "Not yet"
+  },
+  "learnYours": {
+    "message": "Your answer"
+  },
+  "learnAnswer": {
+    "message": "Right answer"
+  },
+  "learnRetype": {
+    "message": "Type the right answer"
+  },
+  "learnOverride": {
+    "message": "Count as right"
+  },
+  "learnNext": {
+    "message": "Next"
+  },
+  "learnRoundDone": {
+    "message": "Round $1 is done"
+  },
+  "learnAll": {
+    "message": "You know it all!"
+  },
+  "learnScore": {
+    "message": "Right at once: $1 of $2"
+  },
+  "learnMissed": {
+    "message": "To look at again: $1"
+  },
+  "learnNextRound": {
+    "message": "Next round"
+  },
+  "learnAnew": {
+    "message": "Start over"
+  },
+  "learnToSchedule": {
+    "message": "Repeat by days"
+  },
+  "learnDays": {
+    "message": "Days until the exam: $1."
+  },
+  "learnExamToday": {
+    "message": "The exam is today."
+  },
+  "learnPace": {
+    "message": "Rounds for today: $1 of $2."
+  },
+  "learnOnTime": {
+    "message": "Today’s plan is done, you are on time."
+  },
+  "learnTimeDone": {
+    "message": "You have reached your study time for today."
+  },
+  "learnOptions": {
+    "message": "Learning options"
+  },
+  "learnReady": {
+    "message": "Done"
+  },
+  "learnOneKind": {
+    "message": "At least one kind of question is needed."
+  },
+  "learnKinds": {
+    "message": "Kinds of questions"
+  },
+  "kind_choice": {
+    "message": "Multiple choice"
+  },
+  "kind_truth": {
+    "message": "True or false"
+  },
+  "kind_card": {
+    "message": "Flashcard"
+  },
+  "kind_blank": {
+    "message": "Fill in the blank"
+  },
+  "kind_written": {
+    "message": "Written answer"
+  },
+  "learnRound": {
+    "message": "Rounds"
+  },
+  "learn_length": {
+    "message": "Cards in a round"
+  },
+  "learn_answer": {
+    "message": "Answer with"
+  },
+  "learnAnswer_back": {
+    "message": "the answer"
+  },
+  "learnAnswer_front": {
+    "message": "the question"
+  },
+  "learnAnswer_both": {
+    "message": "both"
+  },
+  "learn_starred": {
+    "message": "Starred cards only"
+  },
+  "learnNoStars": {
+    "message": "No card has a star yet"
+  },
+  "learn_shuffle": {
+    "message": "Shuffle the cards"
+  },
+  "learnExam": {
+    "message": "Date of the exam"
+  },
+  "learnExamAbout": {
+    "message": "Spreads the rounds over the days"
+  },
+  "learnExamAll": {
+    "message": "For all chosen sets"
+  },
+  "learn_minutes": {
+    "message": "Minutes a day"
+  },
+  "learnMinutesAbout": {
+    "message": "0 is no goal"
+  },
+  "learnChecking": {
+    "message": "Checking what you write"
+  },
+  "learn_smart": {
+    "message": "Smart check"
+  },
+  "learnSmartAbout": {
+    "message": "Forgives slips, capitals and other forms of a word"
+  },
+  "learn_retype": {
+    "message": "Type again after a mistake"
+  },
+  "learnRetypeAbout": {
+    "message": "Go on only with the right answer"
+  },
+  "learn_override": {
+    "message": "Mistakes can be overruled"
+  },
+  "learnOverrideAbout": {
+    "message": "The button “Count as right”"
+  },
+  "learnSound": {
+    "message": "Sound"
+  },
+  "learn_effects": {
+    "message": "Sounds for answers"
+  },
+  "learn_music": {
+    "message": "Background music"
+  },
+  "learnNoMusic": {
+    "message": "None"
+  },
+  "music_rain": {
+    "message": "Rain"
+  },
+  "music_waves": {
+    "message": "Waves"
+  },
+  "music_chords": {
+    "message": "Quiet chords"
+  },
+  "music_beat": {
+    "message": "Soft beat"
+  },
+  "learn_volume": {
+    "message": "Volume of the music"
+  },
+  "learn_speak": {
+    "message": "Read the cards aloud"
+  },
+  "learnSpeakAbout": {
+    "message": "With the voices of this Mac, offline"
+  },
+  "backupTitle": {
+    "message": "Backups"
+  },
+  "backupAbout": {
+    "message": "Encrypted copies of your folders, boards, books, flashcards and passwords. You choose where they go. Off for now."
+  },
+  "backupToday": {
+    "message": "today, $1"
+  },
+  "backupLast": {
+    "message": "Last copy: $1, checked"
+  },
+  "backupNone": {
+    "message": "No copy yet"
+  },
+  "backupNowhere": {
+    "message": "Choose where the copies go"
+  },
+  "backupGoing": {
+    "message": "Copying: $1 of $2"
+  },
+  "backupComing": {
+    "message": "Restoring: $1 of $2"
+  },
+  "backupWhere": {
+    "message": "Where to"
+  },
+  "backup_folder": {
+    "message": "Folder on the Mac or a disk"
+  },
+  "backup_icloud": {
+    "message": "iCloud Drive"
+  },
+  "backup_drive": {
+    "message": "Google Drive"
+  },
+  "backupChoose": {
+    "message": "Choose"
+  },
+  "backupConnect": {
+    "message": "Connect"
+  },
+  "backupSignout": {
+    "message": "Sign out"
+  },
+  "backupSameDisk": {
+    "message": "On the same disk as fnq: it does not help if the disk breaks"
+  },
+  "backupFolderCloud": {
+    "message": "This folder goes to a cloud, so the rule for clouds applies to passwords"
+  },
+  "backupWhen": {
+    "message": "When"
+  },
+  "backup_every_day": {
+    "message": "Every day"
+  },
+  "backup_every_week": {
+    "message": "Once a week"
+  },
+  "backup_every_hand": {
+    "message": "Only by hand"
+  },
+  "backupKeep": {
+    "message": "Keep one copy for each of the last"
+  },
+  "backup_days": {
+    "message": "days"
+  },
+  "backup_weeks": {
+    "message": "weeks"
+  },
+  "backup_months": {
+    "message": "months"
+  },
+  "backupVault": {
+    "message": "Copy passwords"
+  },
+  "backupVaultNear": {
+    "message": "to the folder"
+  },
+  "backupVaultCloud": {
+    "message": "to clouds"
+  },
+  "backupNow": {
+    "message": "Copy now"
+  },
+  "backupRestore": {
+    "message": "Restore…"
+  },
+  "backupNewCode": {
+    "message": "Enter the new code"
+  },
+  "backupCodeTitle": {
+    "message": "Recovery code"
+  },
+  "backupCodeVault": {
+    "message": "Copies open with the recovery code of your vault. Enter it, and fnq checks that it is the right one."
+  },
+  "backupCodeNew": {
+    "message": "Only this code opens your copies. Write it on paper: fnq does not keep it and cannot show it again."
+  },
+  "backupDriveWhy": {
+    "message": "fnq needs a key of your own from Google. It sees only the files it has made itself. This is done once."
+  },
+  "backupDrive1": {
+    "message": "Turn on the Google Drive API in a new project"
+  },
+  "backupDrive2": {
+    "message": "Choose “External” and publish the app: in testing mode the sign-in ends after 7 days"
+  },
+  "backupDrive3": {
+    "message": "Create a client of the type “Desktop app” and download its JSON file"
+  },
+  "backupDrive4": {
+    "message": "Choose that file here and sign in"
+  },
+  "backupDriveFile": {
+    "message": "Choose the file"
+  },
+  "backupSigning": {
+    "message": "Sign in on the page of Google that has opened, and come back here."
+  },
+  "backupSignedPage": {
+    "message": "fnq has got the answer. You can close this tab."
+  },
+  "backupSigned": {
+    "message": "Google Drive is connected"
+  },
+  "backupRestoreTitle": {
+    "message": "Restore from a copy"
+  },
+  "backupFrom": {
+    "message": "Where is the copy?"
+  },
+  "backupLooking": {
+    "message": "Looking for copies…"
+  },
+  "backupNoCopies": {
+    "message": "There are no copies of fnq here"
+  },
+  "backupOtherFolder": {
+    "message": "Another folder"
+  },
+  "backupCopy": {
+    "message": "Copy"
+  },
+  "backupOther": {
+    "message": "$1, another Mac"
+  },
+  "backupOpen": {
+    "message": "Open"
+  },
+  "backupMade": {
+    "message": "Copy of $1"
+  },
+  "backup_has_folders": {
+    "message": "Folders: $1"
+  },
+  "backup_has_boards": {
+    "message": "Boards: $1"
+  },
+  "backup_has_cards": {
+    "message": "Notes on boards: $1"
+  },
+  "backup_has_books": {
+    "message": "Books: $1"
+  },
+  "backup_has_flashes": {
+    "message": "Flashcards: $1"
+  },
+  "backupHasVault": {
+    "message": "Passwords are inside"
+  },
+  "backupNoVault": {
+    "message": "No passwords inside, yours stay as they are"
+  },
+  "backupReplaces": {
+    "message": "This takes the place of what fnq has now. Your present data is not erased but put aside in fnq's data folder. fnq then starts anew."
+  },
+  "backupDoRestore": {
+    "message": "Restore"
+  },
+  "backupWaiting": {
+    "message": "The restored data takes its place after a restart. Close other browsers with fnq first."
+  },
+  "backupRestart": {
+    "message": "Restart fnq"
+  },
+  "backupClosed": {
+    "message": "fnq cannot open its data: the key is not in the Keychain. A copy brings back both."
+  },
+  "backupLate": {
+    "message": "No backups for days"
+  },
+  "backupLateUnknown": {
+    "message": "Something went wrong"
+  },
+  "error_backup_missing": {
+    "message": "The folder or the disk is not there"
+  },
+  "error_backup_denied": {
+    "message": "macOS does not let fnq write there"
+  },
+  "error_backup_full": {
+    "message": "There is not enough room for the copy"
+  },
+  "error_backup_failed": {
+    "message": "The copy could not be made"
+  },
+  "error_backup_altered": {
+    "message": "The copy did not arrive whole, fnq will try again"
+  },
+  "error_backup_icloud_denied": {
+    "message": "macOS does not let fnq-icloud into iCloud Drive. Allow it in System Settings, Privacy & Security, Files & Folders."
+  },
+  "error_backup_icloud_off": {
+    "message": "iCloud Drive is turned off on this Mac"
+  },
+  "error_backup_signin": {
+    "message": "Google wants you to sign in again"
+  },
+  "error_backup_client": {
+    "message": "This is not a key for a desktop app. Create a client of the type “Desktop app”."
+  },
+  "error_backup_api_off": {
+    "message": "The Google Drive API is not turned on in your project"
+  },
+  "error_backup_network": {
+    "message": "No connection to Google, fnq will try again"
+  },
+  "error_backup_google": {
+    "message": "Google refused the request"
+  },
+  "error_backup_scope": {
+    "message": "The access to files was not ticked on Google's page. Connect once more."
+  },
+  "error_backup_code": {
+    "message": "Your vault has a new recovery code. Copies wait until you enter it."
+  },
+  "error_backup_busy": {
+    "message": "A copy is being made or restored already"
+  },
+  "error_backup_nowhere": {
+    "message": "Choose where the copies go first"
+  },
+  "error_backup_use_icloud": {
+    "message": "This folder is in iCloud Drive. Use the switch for iCloud Drive instead."
+  },
+  "error_backup_inside": {
+    "message": "This folder is inside fnq's own data. Choose another one."
+  },
+  "error_backup_broken": {
+    "message": "This copy is damaged and cannot be opened. Try another one."
+  },
+  "error_backup_incomplete": {
+    "message": "Parts of this copy are missing. Nothing was changed."
+  },
+  "stats": {
+    "message": "Statistics"
+  },
+  "statsOpen": {
+    "message": "All statistics"
+  },
+  "statsSave": {
+    "message": "Save as a CSV file"
+  },
+  "statsMore": {
+    "message": "Delete data"
+  },
+  "statsBefore": {
+    "message": "Earlier"
+  },
+  "statsAfter": {
+    "message": "Later"
+  },
+  "stats_week": {
+    "message": "Week"
+  },
+  "stats_month": {
+    "message": "Month"
+  },
+  "stats_year": {
+    "message": "Year"
+  },
+  "stats_all": {
+    "message": "All time"
+  },
+  "statsHoursMinutes": {
+    "message": "$1 h $2 min"
+  },
+  "statsHours": {
+    "message": "$1 h"
+  },
+  "statsInMinutes": {
+    "message": "minutes"
+  },
+  "statsRead": {
+    "message": "Read"
+  },
+  "statsAverage": {
+    "message": "Average per day"
+  },
+  "statsGoal": {
+    "message": "Daily goal"
+  },
+  "statsOf": {
+    "message": "$1 of $2"
+  },
+  "statsGoalDays": {
+    "message": "days on which it was reached"
+  },
+  "statsStreak": {
+    "message": "Days in a row"
+  },
+  "statsBest": {
+    "message": "Best: $1"
+  },
+  "statsReading": {
+    "message": "Reading"
+  },
+  "statsGoalLine": {
+    "message": "Goal: $1 min"
+  },
+  "statsBooks": {
+    "message": "By book"
+  },
+  "statsBookGone": {
+    "message": "Removed book"
+  },
+  "statsMoreBooks": {
+    "message": "Other books: $1"
+  },
+  "statsNoBook": {
+    "message": "Not told apart by book"
+  },
+  "statsBlocked": {
+    "message": "Blocked"
+  },
+  "statsCards": {
+    "message": "Flashcards"
+  },
+  "statsAnswers": {
+    "message": "Answers: $1"
+  },
+  "statsRight": {
+    "message": "Right: $1"
+  },
+  "statsRightShort": {
+    "message": "Right"
+  },
+  "statsRepeated": {
+    "message": "Repeating: $1"
+  },
+  "statsLearned": {
+    "message": "Learning: $1"
+  },
+  "statsAgain": {
+    "message": "forgotten"
+  },
+  "statsHard": {
+    "message": "hard"
+  },
+  "statsGood": {
+    "message": "good"
+  },
+  "statsEasy": {
+    "message": "easy"
+  },
+  "statsLearnWrong": {
+    "message": "Learning: wrong"
+  },
+  "statsLearnRight": {
+    "message": "Learning: right"
+  },
+  "statsUnit_day": {
+    "message": "Day"
+  },
+  "statsUnit_month": {
+    "message": "Month"
+  },
+  "statsUnit_year": {
+    "message": "Year"
+  },
+  "statsTable": {
+    "message": "As a table"
+  },
+  "statsNothing": {
+    "message": "Nothing was counted in this time."
+  },
+  "statsSince": {
+    "message": "Counted since $1."
+  },
+  "statsAbout": {
+    "message": "They are kept without a time limit, encrypted and only on this device. Visited sites and names of programs are not recorded."
+  },
+  "statsOld": {
+    "message": "The local part of fnq is older than fnq itself. Restart the browser, and the statistics will appear."
+  },
+  "statsDelete": {
+    "message": "Delete"
+  },
+  "statsDeletePeriod": {
+    "message": "Delete: $1"
+  },
+  "statsDeletePeriodNote": {
+    "message": "All numbers of these days will be gone for good: reading, screen time, flashcards and what was blocked. Books and flashcards themselves stay."
+  },
+  "statsDeleteAll": {
+    "message": "Delete all statistics"
+  },
+  "statsDeleteAllNote": {
+    "message": "All numbers of all time will be gone for good. Books and flashcards themselves stay."
+  },
+  "statsDeleted": {
+    "message": "Deleted"
+  },
+  "starsTitle": {
+    "message": "Sky and star"
+  },
+  "starsAbout": {
+    "message": "The real night sky behind the new tab and a living logo."
+  },
+  "starsIsOn": {
+    "message": "The stars stand as they really do now. The place comes from the weather line. Without one it is a guess from the clock of this Mac."
+  },
+  "tomorrow": {
+    "message": "Tomorrow"
+  },
+  "yesterday": {
+    "message": "Yesterday"
+  },
+  "taskDay": {
+    "message": "Day of the task"
+  },
+  "taskSaturday": {
+    "message": "On Saturday"
+  },
+  "taskMonday": {
+    "message": "On Monday"
+  },
+  "taskOtherDay": {
+    "message": "Another day…"
+  },
+  "taskNoDay": {
+    "message": "No day"
+  },
+  "tasksLater": {
+    "message": "Later"
+  },
+  "taskPlanned": {
+    "message": "Planned: $1"
+  },
+  "taskLate": {
+    "message": "Left from an earlier day"
+  },
+  "helperWhichBoard": {
+    "message": "Which board?"
+  },
+  "statsScreen": {
+    "message": "Screen time"
+  },
+  "statsInBrowser": {
+    "message": "In the browser: $1"
+  },
+  "statsBrowser": {
+    "message": "In the browser"
+  },
+  "statsOtherPrograms": {
+    "message": "In other programs"
+  },
+  "statsScreenAverage": {
+    "message": "$1 a day on average"
+  },
+  "statsScreenThan_week": {
+    "message": "$1 against the week before"
+  },
+  "statsScreenThan_month": {
+    "message": "$1 against the month before"
+  },
+  "statsScreenThan_year": {
+    "message": "$1 against the year before"
   }
 }

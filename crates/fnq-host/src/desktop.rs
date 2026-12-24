@@ -1,8 +1,10 @@
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use fnq_core::api::{Desktop, Pick};
+use fnq_core::shelf::Vault;
 use fnq_core::{Error, Result};
 
 pub struct Mac;
@@ -35,6 +37,12 @@ fn ask(lines: &[&str]) -> Result<Option<String>> {
     String::from_utf8(out.stdout).map(Some).map_err(|_| Error::Invalid("unsupported file name"))
 }
 
+/// Hands a file or an address to the program that it belongs to.
+pub fn run_open(what: &OsStr) -> Result<()> {
+    let out = Command::new("/usr/bin/open").arg(what).output().map_err(|e| Error::Desktop(e.to_string()))?;
+    if out.status.success() { Ok(()) } else { Err(Error::Desktop(String::from_utf8_lossy(&out.stderr).trim().into())) }
+}
+
 impl Desktop for Mac {
     fn pick(&self, what: Pick) -> Result<Option<PathBuf>> {
         // No one can click a system window in an automated test.
@@ -64,15 +72,15 @@ impl Desktop for Mac {
         if !path.is_absolute() || !path.exists() {
             return Err(Error::NotFound);
         }
-        let out = Command::new("/usr/bin/open")
-            .arg(path)
-            .output()
-            .map_err(|e| Error::Desktop(e.to_string()))?;
-        if out.status.success() {
-            Ok(())
-        } else {
-            Err(Error::Desktop(String::from_utf8_lossy(&out.stderr).trim().into()))
-        }
+        run_open(path.as_os_str())
+    }
+
+    fn vaults(&self) -> Result<Vec<Vault>> {
+        crate::obsidian::vaults()
+    }
+
+    fn open_vault(&self, id: &str) -> Result<()> {
+        crate::obsidian::open(id)
     }
 
     fn now_ms(&self) -> i64 {

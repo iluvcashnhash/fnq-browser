@@ -1,0 +1,62 @@
+/* Formulas. The rules for the classes of Temml come from its Temml-STIX2.css (MIT, see LICENSE), without those for other browsers. */
+.math { white-space: normal; }
+.math.block { display: block; max-width: 100%; margin: 6px 0; overflow: auto hidden; text-align: center; scrollbar-width: thin; }
+.math-copy { position: fixed; left: -9999px; top: 0; width: 600px; white-space: pre-wrap; }
+math {
+  display: inline-flex; flex-wrap: wrap; align-items: baseline; max-width: 100%;
+  font-family: "STIX Two Math", math; font-size: 1.1em; font-style: normal; font-weight: normal; line-height: normal; font-feature-settings: "dtls" off;
+  text-indent: 0; text-transform: none; letter-spacing: normal; overflow-wrap: normal; word-break: normal; direction: ltr;
+}
+math[display="block"] { display: block math; max-width: none; margin: 0; }
+math * { border-color: currentColor; }
+math > mrow { padding: .3ex 0; }
+/* A fraction in a line of text would be too small to read. */
+math:not([display="block"]) > mfrac, math:not([display="block"]) > mrow > mfrac { font-size: 1.25em; }
+mfrac > :nth-child(2), msqrt, mover > :first-child { math-shift: compact; }
+mo.tml-prime { font-feature-settings: "ss04"; }
+.mathscr { font-feature-settings: "ss01"; }
+
+.tml-overline { padding: .1em 0 0; border-top: .065em solid; }
+.tml-underline { padding: 0 0 .1em; border-bottom: .065em solid; }
+:is(.tml-overline, .tml-underline) > mo:last-child { display: none; }
+.tml-sml-pad { padding-left: .05em; }
+.tml-med-pad { padding-left: .1em; }
+.tml-lrg-pad { padding-left: .15em; }
+.tml-vec { transform: scale(.75); }
+.chr-sml { transform: translate(.07em, 0); }
+.chr-med { transform: translate(.14em, 0); }
+.chr-lrg { transform: translate(.21em, 0); }
+.tml-vec.chr-sml { transform: scale(.75) translate(.07em, 0); }
+.tml-vec.chr-med { transform: scale(.75) translate(.14em, 0); }
+.tml-vec.chr-lrg { transform: scale(.75) translate(.21em, 0); }
+.tml-shift-left { margin-left: -100%; }
+.tml-right { text-align: -webkit-right; }
+.tml-left { text-align: -webkit-left; }
+mtable.tml-jot > mtr > mtd { padding-top: .7ex; padding-bottom: .7ex; }
+mtable.tml-small mtd { padding-top: .35ex; padding-bottom: .35ex; }
+.tml-tilde-2 { transform: scale(2, 1.1); }
+.tml-tilde-3 { transform: scale(3, 1.1); }
+.tml-tilde-4 { transform: scale(4, 1.1); }
+.tml-hat-1 { transform: scale(1.9, 1); }
+.tml-hat-2 { transform: scale(3.9, 1); }
+.tml-hat-3 { transform: scale(5.8, 1.1); }
+.tml-hat-4 { transform: scale(7.8, 1.1); }
+
+menclose { display: inline-block; position: relative; padding: .5ex 0; text-align: left; }
+.tml-cancel { display: inline-block; position: absolute; left: .5px; bottom: 0; width: 100%; height: 100%; background: currentColor; }
+.upstrike { clip-path: polygon(.05em 100%, 0 calc(100% - .05em), calc(100% - .05em) 0, 100% .05em); }
+.downstrike { clip-path: polygon(0 .05em, .05em 0, 100% calc(100% - .05em), calc(100% - .05em) 100%); }
+.sout { clip-path: polygon(0 calc(55% + .0333em), 0 calc(55% - .0333em), 100% calc(55% - .0333em), 100% calc(55% + .0333em)); }
+.tml-xcancel { clip-path: polygon(.05em 0, 0 .05em, calc(50% - .05em) 50%, 0 calc(100% - .05em), .05em 100%, 50% calc(50% + .05em), calc(100% - .05em) 100%, 100% calc(100% - .05em), calc(50% + .05em) 50%, 100% .05em, calc(100% - .05em) 0, 50% calc(50% - .05em)); }
+.longdiv-top { border-top: .067em solid; padding: .1em .2em .2em .433em; }
+.longdiv-arc { position: absolute; top: 0; bottom: .1em; left: -.4em; width: .7em; box-sizing: border-box; border: .067em solid; border-radius: 70%; transform: translateY(-.067em); clip-path: inset(0 0 0 .4em); }
+.phasor-bottom { border-bottom: .067em solid; padding: .2em .2em .1em .6em; }
+.phasor-angle { display: inline-block; position: absolute; left: .5px; bottom: -.04em; height: 100%; aspect-ratio: .5; background: currentColor; clip-path: polygon(.05em 100%, 0 calc(100% - .05em), calc(100% - .05em) 0, 100% .05em); }
+.tml-fbox { padding: 3pt; border: 1px solid; }
+.circle-pad { padding: .267em; }
+.textcircle { position: absolute; inset: 0; border: .067em solid; border-radius: 50%; }
+.actuarial { margin-right: .039em; padding: .039em .039em 0; border: solid; border-width: .08em .08em 0 0; }
+
+/* Under a field in which a formula is written. */
+.math-side { padding: 2px 10px 6px; color: var(--soft); overflow: auto hidden; }
+.math-side > * { margin: 0 0 4px; }

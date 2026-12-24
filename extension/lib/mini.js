@@ -68,8 +68,8 @@ async function appear(on) {
   const known = (await chrome.scripting.getRegisteredContentScripts({ ids: [SCRIPT.id] })).length > 0;
   if (on && !known) await chrome.scripting.registerContentScripts([SCRIPT]);
   if (!on && known) await chrome.scripting.unregisterContentScripts({ ids: [SCRIPT.id] });
-  // Other tabs get it when they come to the front.
-  if (on) await Promise.all((await front()).map(into));
+  // Other tabs get it when they come to the front. Not awaited, because a tab may never finish loading.
+  if (on) (await front()).forEach(into);
 }
 
 /** `given`: `control(order)`, `open(book, sender)`, `cover(id)` and `sign(on)`. */

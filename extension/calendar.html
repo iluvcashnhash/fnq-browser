@@ -1,0 +1,48 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"><title>fnq</title>
+  <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="vault.css"><link rel="stylesheet" href="calendar.css">
+  <script type="module" src="calendar.js"></script>
+</head>
+<body>
+  <header>
+    <button id="back" class="square" data-t-label="back"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#left"/></svg></button>
+    <h1 data-t="calendar"></h1>
+    <button id="calendars-open" class="square" data-t-label="calendars" aria-haspopup="dialog" hidden><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#options"/></svg></button>
+    <button id="new" class="square" data-t-label="newEvent" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#plus"/></svg></button>
+  </header>
+  <main>
+    <section id="month">
+      <div class="bar">
+        <h2 id="month-name" aria-live="polite"></h2>
+        <button id="now" class="button" data-t="today"></button>
+        <button id="before" class="square" data-t-label="monthBefore"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#left"/></svg></button>
+        <button id="after" class="square" data-t-label="monthAfter"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#right"/></svg></button>
+      </div>
+      <div id="days" role="grid" aria-labelledby="month-name"></div>
+    </section>
+    <section id="day">
+      <h2 id="day-name"></h2>
+      <ul id="events"></ul>
+      <p id="free" class="muted" hidden data-t="dayFree"></p>
+      <p id="too-many" class="muted" hidden data-t="eventsTooMany"></p>
+    </section>
+    <div id="problem" class="notice" role="status" hidden></div>
+    <section id="connect" class="notice" hidden>
+      <h2 data-t="calendarConnectTitle"></h2>
+      <p class="muted" data-t="calendarConnectAbout"></p>
+      <button id="connect-mac" class="button" data-t="calendarConnect"></button>
+    </section>
+  </main>
+  <dialog id="calendars">
+    <h2 data-t="calendars"></h2>
+    <div class="stack">
+      <div id="calendar-list"></div>
+      <p class="muted small" data-t="calendarAccountsAbout"></p>
+      <button id="accounts" class="button" data-t="calendarAccounts"></button>
+      <div class="row end"><button id="disconnect" class="button danger first" data-t="calendarDisconnect"></button><button id="calendars-close" class="button main" data-t="done"></button></div>
+    </div>
+  </dialog>
+</body>
+</html>

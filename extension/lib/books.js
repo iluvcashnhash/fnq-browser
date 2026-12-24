@@ -2,6 +2,7 @@
 import { attempt, el, host, send, t, toast } from "./ui.js";
 import { put } from "./canvas/media.js";
 import { openMenu } from "./menu.js";
+import { above } from "./tree.js";
 
 export const NAMES = /\.(epub|fb2|fb2\.zip|mobi|azw3?|prc|pdf|djvu?|txt|text|md|markdown|html?|xhtml|rtf|docx|odt|cbz)$/i;
 /** Goes to the tab that shows the book already, or opens one. */
@@ -82,7 +83,7 @@ export async function bookMenu(at, folder, after = () => {}) {
 export async function folderMenuFor(at, book) {
   const folders = await host("folder_list");
   if (!folders.length) return toast(t("noFolders"));
-  openMenu(at, folders.map((f) => ({ label: f.name, color: f.color, checked: f.items.some((i) => i.target.book === book.id), run: attempt(async () => {
+  openMenu(at, folders.map((f) => ({ label: f.name, hint: above(folders, f.id) || null, color: f.color, checked: f.items.some((i) => i.target.book === book.id), run: attempt(async () => {
     await host("item_add_book", { folder: f.id, book: book.id });
     toast(t("bookInFolder", f.name));
   }) })));

@@ -1,6 +1,6 @@
 //! Reading aloud: starts the voice program, passes sentences to it and hands the sound on.
 //!
-//! Each program holds one model. Text and sound only pass through, and nothing of them is
+//! Each program holds one model: one of the two of Qwen, or the Russian voice. Text and sound only pass through, and nothing of them is
 //! written down.
 
 use std::collections::HashMap;
@@ -26,18 +26,21 @@ const MAX_TEXT: usize = 4000;
 /// Far more than one piece of sound.
 const MAX_FRAME: u32 = 16 * 1024 * 1024;
 
-/// The voice gets its model and the graphics card. It has no network, and no files of the person.
+/// The voice gets its model. It has no network, and no files of the person.
 const SANDBOX: &str = r#"(version 1)
 (deny default)
 (allow process-exec (literal (param "VOICE")))
 (allow file-read* (literal (param "VOICE")) (subpath (param "MODELS")) (literal "/") (subpath "/usr/lib") (subpath "/usr/share")
-  (subpath "/System") (subpath "/Library/GPUBundles") (literal "/dev/random") (literal "/dev/urandom") (literal "/dev/null"))
+  (subpath "/System") (literal "/dev/random") (literal "/dev/urandom") (literal "/dev/null"))
 (allow file-read-metadata)
-(allow file-read* file-write* (subpath (string-append (param "CACHE") "/com.apple.metal")) (subpath (string-append (param "CACHE") "/com.apple.metalfe")))
 (allow sysctl-read)
+(allow process-info* (target self))
+"#;
+/// Qwen works on the graphics card. The Russian voice does not need it.
+const GRAPHICS: &str = r#"(allow file-read* (subpath "/Library/GPUBundles"))
+(allow file-read* file-write* (subpath (string-append (param "CACHE") "/com.apple.metal")) (subpath (string-append (param "CACHE") "/com.apple.metalfe")))
 (allow iokit-open)
 (allow iokit-get-properties)
-(allow process-info* (target self))
 (allow mach-lookup (global-name "com.apple.MTLCompilerService") (global-name "com.apple.bsd.dirhelper"))
 "#;
 
@@ -46,6 +49,15 @@ const SANDBOX: &str = r#"(version 1)
 enum Which {
     Good,
     Fast,
+    Russian,
+}
+
+impl Which {
+    /// The two of Qwen take gigabytes, so one makes room for the other. The Russian voice is small and stays:
+    /// a text in two languages would load the others again with every sentence.
+    fn replaces(self, other: Which) -> bool {
+        self != other && self != Which::Russian && other != Which::Russian
+    }
 }
 
 #[derive(Deserialize)]
@@ -154,9 +166,12 @@ impl State {
             VoiceRequest::VoiceStatus {} => {
                 let (dir, loading) = (dir()?, lock(&self.loading));
                 let amount = models::amount(&dir);
+                let here = |program: io::Result<PathBuf>| program.is_ok_and(|p| p.exists());
+                let russian = here(install::russian_path()) && models::installed(&dir, true);
                 Ok(json!({
-                    "supported": install::voice_path().is_ok_and(|p| p.exists()),
-                    "installed": models::installed(&dir),
+                    "supported": here(install::voice_path()),
+                    "installed": models::installed(&dir, false),
+                    "russian": russian,
                     "downloading": loading.active,
                     "error": loading.error,
                     "done": amount.done,
@@ -251,11 +266,11 @@ impl State {
     /// that is no longer asked for.
     fn tidy(&self) {
         let mut programs = lock(&self.programs);
-        let newest = programs.values().map(|p| p.ordered).max();
         let over: Vec<Which> = programs
             .iter()
-            .filter(|(_, p)| {
-                lock(&p.pending).is_empty() && (Some(p.ordered) < newest || p.used.elapsed() > IDLE)
+            .filter(|(which, p)| {
+                let old = programs.iter().any(|(other, q)| other.replaces(**which) && q.ordered > p.ordered);
+                lock(&p.pending).is_empty() && (old || p.used.elapsed() > IDLE)
             })
             .map(|(which, _)| *which)
             .collect();
@@ -269,7 +284,7 @@ impl State {
             programs.remove(&model).into_iter().for_each(end);
         }
         // Two models at once only while the other one is still speaking.
-        let idle: Vec<Which> = programs.iter().filter(|(w, p)| **w != model && lock(&p.pending).is_empty()).map(|(w, _)| *w).collect();
+        let idle: Vec<Which> = programs.iter().filter(|(w, p)| model.replaces(**w) && lock(&p.pending).is_empty()).map(|(w, _)| *w).collect();
         for which in idle {
             programs.remove(&which).into_iter().for_each(end);
         }
@@ -284,11 +299,10 @@ impl State {
 
     fn start(&self, model: Which) -> Result<Program, Failure> {
         let dir = dir()?;
-        if !models::installed(&dir) {
+        if !models::installed(&dir, model == Which::Russian) {
             return Err(Failure { code: "models_missing", message: "the voices are not downloaded".into() });
         }
-        let talker = if model == Which::Good { models::GOOD } else { models::FAST };
-        let mut child = command(&dir, talker.name).and_then(|mut c| c.spawn()).map_err(storage)?;
+        let mut child = command(&dir, model).and_then(|mut c| c.spawn()).map_err(storage)?;
         let (Some(input), Some(output)) = (child.stdin.take(), child.stdout.take()) else { return Err(crashed()) };
         let (pending, gone) = (Pending::default(), Arc::new(AtomicBool::new(false)));
         let (out, waiting, over) = (Arc::clone(&self.out), Arc::clone(&pending), Arc::clone(&gone));
@@ -306,8 +320,9 @@ fn crashed() -> Failure {
     Failure { code: "voice_crashed", message: "the voice program ended".into() }
 }
 
-fn command(dir: &Path, talker: &str) -> io::Result<Command> {
-    let voice = install::voice_path()?.canonicalize()?;
+fn command(dir: &Path, model: Which) -> io::Result<Command> {
+    let russian = model == Which::Russian;
+    let voice = if russian { install::russian_path()? } else { install::voice_path()? }.canonicalize()?;
     let dir = dir.canonicalize()?;
     // Compiled graphics programs are kept there by macOS. Without them each start takes 20 seconds longer.
     let cache = Command::new("/usr/bin/getconf").arg("DARWIN_USER_CACHE_DIR").output()?.stdout;
@@ -317,9 +332,13 @@ fn command(dir: &Path, talker: &str) -> io::Result<Command> {
         command.arg("-D").arg(format!("{name}={}", value.display()));
     }
     command
-        .args(["-p", SANDBOX])
+        .args(["-p", &if russian { SANDBOX.to_string() } else { [SANDBOX, GRAPHICS].concat() }])
         .arg(&voice)
-        .args([dir.join(talker), dir.join(models::CODEC.name)])
+        .args(match model {
+            Which::Russian => vec![dir.clone()],
+            Which::Good => vec![dir.join(models::GOOD.name), dir.join(models::CODEC.name)],
+            Which::Fast => vec![dir.join(models::FAST.name), dir.join(models::CODEC.name)],
+        })
         .env_clear()
         .current_dir("/")
         .stdin(Stdio::piped())

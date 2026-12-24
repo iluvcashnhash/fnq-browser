@@ -3,6 +3,9 @@ body { display: grid; grid-template-columns: 56px minmax(0, 1fr); grid-template-
 #beads { display: flex; flex-direction: column; gap: 8px; padding: 4px 8px; overflow-y: auto; scrollbar-width: none; min-height: 40px; }
 .bead { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; font-weight: 600; font-size: 14px;
   color: color-mix(in oklab, var(--tint, var(--soft)) 75%, var(--ink)); border: 1px solid transparent; transition: background .15s; }
+.bead.deep { width: 30px; height: 30px; border-radius: 9px; font-size: 12.5px; }
+.bead.target { outline: 2px dashed var(--accent); outline-offset: 1px; }
+.where { margin: 0 6px -10px; color: var(--soft); font-size: 12.5px; }
 .bead:hover { background: var(--hover); }
 .bead[aria-current="true"] { background: color-mix(in oklab, var(--tint, var(--accent)) 20%, var(--surface)); border-color: color-mix(in oklab, var(--tint, var(--accent)) 55%, var(--surface)); }
 #shield { position: relative; }
@@ -19,6 +22,13 @@ body { display: grid; grid-template-columns: 56px minmax(0, 1fr); grid-template-
 .item .icon, .item .dot { color: var(--soft); }
 .items .square { opacity: 0; width: 32px; height: 32px; }
 .items li:hover .square, .items .square:focus-visible { opacity: 1; }
+.shelf { display: grid; grid-template-columns: minmax(0, 1fr); }
+.shelf-name { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 32px; padding: 4px 8px; font-size: 13px; font-weight: 600; text-align: left; }
+button.shelf-name:hover, .shelf-rest:hover { background: var(--hover); }
+.shelf-name .icon { flex: none; width: 17px; height: 17px; color: var(--soft); transition: rotate .15s; }
+.shelf-name[aria-expanded="false"] .icon { rotate: -90deg; }
+.shelf-name small { font-weight: 500; color: var(--soft); font-variant-numeric: tabular-nums; }
+.shelf-rest { justify-self: start; padding: 6px 12px; font-size: 13px; color: var(--soft); }
 .adders { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: auto; }
 .adders .button { justify-content: flex-start; padding-inline: 10px; min-width: 0; font-size: 13px; color: var(--soft); }
 .adders .icon { width: 18px; height: 18px; }

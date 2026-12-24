@@ -9,6 +9,9 @@ pub struct Folder {
     pub items: Vec<Item>,
     #[serde(default)]
     pub look: Look,
+    /// The folder in which this one lies. None at the top. The store keeps it apart from the folder.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent: Option<String>,
 }
 
 /// How a folder looks on the home page, on top of its color.
@@ -122,6 +125,9 @@ pub struct Board {
     pub name: String,
     pub color: Color,
     pub order: i64,
+    /// The folder that it lies in, next to the folder's own board.
+    #[serde(default)]
+    pub folder: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -133,6 +139,12 @@ pub struct Card {
     pub folder: Option<String>,
     /// The card this one branches from on a mind map.
     pub parent: Option<String>,
+    /// The words on the line that comes from the parent.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub label: String,
+    /// Lines from other cards. The parent alone decides where this one belongs, so these may also go in circles.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub links: Vec<Link>,
     pub title: String,
     pub body: String,
     pub source: Option<Source>,
@@ -155,6 +167,14 @@ pub struct Card {
     pub created: i64,
     pub updated: i64,
     pub trashed: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Link {
+    pub from: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub label: String,
 }
 
 /// A file inside the text of a card. The text names it as `![name](fnq-file:id/mime/bytes)`.

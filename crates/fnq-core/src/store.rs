@@ -3,7 +3,7 @@
 //! Only random ids and ciphertext sizes are visible without the key.
 
 use std::cell::RefCell;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -13,8 +13,12 @@ use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
+use crate::events::Event;
+use crate::flash::Kept;
 use crate::model::{ArchivedTab, Art, Board, Book, Card, Folder, Item, embeds};
 use crate::quarantine::Quarantined;
+use crate::shelf::Entry;
+use crate::stats::Row;
 use crate::vault::Enrolled;
 use crate::vault_item::VaultItem;
 use crate::{Error, Result, random};
@@ -46,6 +50,10 @@ pub struct Store {
     cipher: XChaCha20Poly1305,
     /// What was just taken out of folders, so that it can be put back. Never written to disk.
     pub(crate) removed: RefCell<Vec<Removed>>,
+    /// The same for bookmarks and what else lies on a folder's shelves.
+    pub(crate) unshelved: RefCell<Vec<Entry>>,
+    /// The last counted answer to each flashcard, its day and its grade, so that it can be taken back. Never written to disk.
+    pub(crate) graded: RefCell<HashMap<String, (String, u8)>>,
 }
 
 pub(crate) struct Removed {
@@ -71,11 +79,25 @@ impl Store {
             "CREATE TABLE IF NOT EXISTS leaves (book TEXT, kind INTEGER, at INTEGER, sealed BLOB NOT NULL, PRIMARY KEY (book, kind, at)) WITHOUT ROWID",
             [],
         )?;
+        // Flashcards. An older fnq does not know this table, and is not disturbed by it.
+        db.execute("CREATE TABLE IF NOT EXISTS flashes (id TEXT PRIMARY KEY, sealed BLOB NOT NULL) WITHOUT ROWID", [])?;
+        // Bookmarks, repositories and vaults of folders, for the same reason.
+        db.execute("CREATE TABLE IF NOT EXISTS shelves (id TEXT PRIMARY KEY, sealed BLOB NOT NULL) WITHOUT ROWID", [])?;
+        // Which folder lies in which. An older fnq that writes a folder again would drop what it does not know from the folder itself.
+        db.execute("CREATE TABLE IF NOT EXISTS nests (id TEXT PRIMARY KEY, sealed BLOB NOT NULL) WITHOUT ROWID", [])?;
+        // The owner's own events, in a table of their own for the same reason.
+        db.execute("CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, sealed BLOB NOT NULL) WITHOUT ROWID", [])?;
+        // How backups are made. In a table of its own, so that an older fnq is not disturbed.
+        db.execute("CREATE TABLE IF NOT EXISTS backup (id TEXT PRIMARY KEY, sealed BLOB NOT NULL) WITHOUT ROWID", [])?;
+        // Sums of every day, for the same reason.
+        db.execute("CREATE TABLE IF NOT EXISTS stats (id TEXT PRIMARY KEY, sealed BLOB NOT NULL) WITHOUT ROWID", [])?;
         let store = Store {
             db,
             files: path.with_extension("files"),
             cipher: XChaCha20Poly1305::new((&*key).into()),
             removed: RefCell::default(),
+            unshelved: RefCell::default(),
+            graded: RefCell::default(),
         };
         store.write(|s| match s.get(CHECK_ID) {
             Ok(_) => Ok(()),
@@ -108,7 +130,13 @@ impl Store {
     }
 
     pub fn put(&self, id: &str, record: &Record) -> Result<()> {
-        let plain = Zeroizing::new(serde_json::to_vec(record)?);
+        let plain = Zeroizing::new(match record {
+            Record::Folder(folder) => {
+                self.put_nest(id, folder.parent.as_deref())?;
+                serde_json::to_vec(&Record::Folder(Folder { parent: None, ..folder.clone() }))?
+            }
+            _ => serde_json::to_vec(record)?,
+        });
         let blob = seal(&self.cipher, id.as_bytes(), &plain)?;
         self.db.execute(
             "INSERT INTO records (id, sealed) VALUES (?1, ?2)
@@ -123,11 +151,163 @@ impl Store {
             .db
             .query_row("SELECT sealed FROM records WHERE id = ?1", [id], |r| r.get(0))
             .optional()?;
-        self.unseal(id, &blob.ok_or(Error::NotFound)?)
+        let mut record = self.unseal(id, &blob.ok_or(Error::NotFound)?)?;
+        if let Record::Folder(folder) = &mut record {
+            folder.parent = self.nests()?.remove(id);
+        }
+        Ok(record)
+    }
+
+    /// Remembers in which folder one lies, or that it lies at the top.
+    fn put_nest(&self, id: &str, parent: Option<&str>) -> Result<()> {
+        let Some(parent) = parent else {
+            self.db.execute("DELETE FROM nests WHERE id = ?1", [id])?;
+            return Ok(());
+        };
+        let blob = self.seal(nest_place(id).as_bytes(), parent.as_bytes())?;
+        self.db.execute("INSERT INTO nests (id, sealed) VALUES (?1, ?2) ON CONFLICT (id) DO UPDATE SET sealed = excluded.sealed", params![id, blob])?;
+        Ok(())
+    }
+
+    /// The parents of all folders that lie in another one.
+    fn nests(&self) -> Result<HashMap<String, String>> {
+        let mut query = self.db.prepare_cached("SELECT id, sealed FROM nests")?;
+        let rows = query.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, Vec<u8>>(1)?)))?;
+        rows.map(|row| {
+            let (id, blob) = row?;
+            let parent = String::from_utf8_lossy(&self.unseal_part(nest_place(&id).as_bytes(), &blob)?).into_owned();
+            Ok((id, parent))
+        })
+        .collect()
     }
 
     pub fn delete(&self, id: &str) -> Result<()> {
+        self.put_nest(id, None)?;
         self.db.execute("DELETE FROM records WHERE id = ?1", [id])?;
+        Ok(())
+    }
+
+    pub(crate) fn keep(&self, id: &str, kept: &Kept) -> Result<()> {
+        let plain = Zeroizing::new(serde_json::to_vec(kept)?);
+        let blob = self.seal(flash_place(id).as_bytes(), &plain)?;
+        self.db.execute("INSERT INTO flashes (id, sealed) VALUES (?1, ?2) ON CONFLICT (id) DO UPDATE SET sealed = excluded.sealed", params![id, blob])?;
+        Ok(())
+    }
+
+    pub(crate) fn kept_one(&self, id: &str) -> Result<Kept> {
+        let blob: Option<Vec<u8>> = self.db.query_row("SELECT sealed FROM flashes WHERE id = ?1", [id], |r| r.get(0)).optional()?;
+        Ok(serde_json::from_slice(&self.unseal_part(flash_place(id).as_bytes(), &blob.ok_or(Error::NotFound)?)?)?)
+    }
+
+    pub(crate) fn kept(&self) -> Result<Vec<Kept>> {
+        let mut query = self.db.prepare_cached("SELECT id, sealed FROM flashes")?;
+        let rows = query.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, Vec<u8>>(1)?)))?;
+        rows.map(|row| {
+            let (id, blob) = row?;
+            Ok(serde_json::from_slice(&self.unseal_part(flash_place(&id).as_bytes(), &blob)?)?)
+        })
+        .collect()
+    }
+
+    pub(crate) fn put_event(&self, event: &Event) -> Result<()> {
+        let plain = Zeroizing::new(serde_json::to_vec(event)?);
+        let blob = self.seal(event_place(&event.id).as_bytes(), &plain)?;
+        self.db.execute("INSERT INTO events (id, sealed) VALUES (?1, ?2) ON CONFLICT (id) DO UPDATE SET sealed = excluded.sealed", params![event.id, blob])?;
+        Ok(())
+    }
+
+    pub(crate) fn event(&self, id: &str) -> Result<Event> {
+        let blob: Option<Vec<u8>> = self.db.query_row("SELECT sealed FROM events WHERE id = ?1", [id], |r| r.get(0)).optional()?;
+        Ok(serde_json::from_slice(&self.unseal_part(event_place(id).as_bytes(), &blob.ok_or(Error::NotFound)?)?)?)
+    }
+
+    pub(crate) fn events(&self) -> Result<Vec<Event>> {
+        let mut query = self.db.prepare_cached("SELECT id, sealed FROM events ORDER BY id")?;
+        let rows = query.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, Vec<u8>>(1)?)))?;
+        rows.map(|row| {
+            let (id, blob) = row?;
+            Ok(serde_json::from_slice(&self.unseal_part(event_place(&id).as_bytes(), &blob)?)?)
+        })
+        .collect()
+    }
+
+    pub(crate) fn drop_event(&self, id: &str) -> Result<()> {
+        self.db.execute("DELETE FROM events WHERE id = ?1", [id])?;
+        Ok(())
+    }
+
+    pub(crate) fn put_stat(&self, id: &str, row: &Row) -> Result<()> {
+        let plain = Zeroizing::new(serde_json::to_vec(row)?);
+        let blob = self.seal(stat_place(id).as_bytes(), &plain)?;
+        self.db.execute("INSERT INTO stats (id, sealed) VALUES (?1, ?2) ON CONFLICT (id) DO UPDATE SET sealed = excluded.sealed", params![id, blob])?;
+        Ok(())
+    }
+
+    /// Every row with its id. What a newer fnq has put there and this one does not know stays untouched and is left out.
+    pub(crate) fn stats(&self) -> Result<Vec<(String, Row)>> {
+        let mut query = self.db.prepare_cached("SELECT id, sealed FROM stats")?;
+        let rows = query.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, Vec<u8>>(1)?)))?;
+        rows.map(|row| {
+            let (id, blob) = row?;
+            let row = serde_json::from_slice(&self.unseal_part(stat_place(&id).as_bytes(), &blob)?).ok();
+            Ok(row.map(|row| (id, row)))
+        })
+        .filter_map(Result::transpose)
+        .collect()
+    }
+
+    pub(crate) fn drop_stat(&self, id: &str) -> Result<()> {
+        self.db.execute("DELETE FROM stats WHERE id = ?1", [id])?;
+        Ok(())
+    }
+
+    pub(crate) fn drop_kept(&self, id: &str) -> Result<()> {
+        self.db.execute("DELETE FROM flashes WHERE id = ?1", [id])?;
+        Ok(())
+    }
+
+    pub(crate) fn put_entry(&self, entry: &Entry) -> Result<()> {
+        let plain = Zeroizing::new(serde_json::to_vec(entry)?);
+        let blob = self.seal(shelf_place(entry.id()).as_bytes(), &plain)?;
+        self.db.execute("INSERT INTO shelves (id, sealed) VALUES (?1, ?2) ON CONFLICT (id) DO UPDATE SET sealed = excluded.sealed", params![entry.id(), blob])?;
+        Ok(())
+    }
+
+    pub(crate) fn entry(&self, id: &str) -> Result<Entry> {
+        let blob: Option<Vec<u8>> = self.db.query_row("SELECT sealed FROM shelves WHERE id = ?1", [id], |r| r.get(0)).optional()?;
+        serde_json::from_slice(&self.unseal_part(shelf_place(id).as_bytes(), &blob.ok_or(Error::NotFound)?)?).map_err(|_| Error::NotFound)
+    }
+
+    /// What a newer fnq has put there and this one does not know stays untouched and is left out.
+    pub(crate) fn entries(&self) -> Result<Vec<Entry>> {
+        let mut query = self.db.prepare_cached("SELECT id, sealed FROM shelves")?;
+        let rows = query.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, Vec<u8>>(1)?)))?;
+        rows.map(|row| {
+            let (id, blob) = row?;
+            Ok(serde_json::from_slice(&self.unseal_part(shelf_place(&id).as_bytes(), &blob)?).ok())
+        })
+        .filter_map(Result::transpose)
+        .collect()
+    }
+
+    pub(crate) fn drop_entry(&self, id: &str) -> Result<()> {
+        self.db.execute("DELETE FROM shelves WHERE id = ?1", [id])?;
+        Ok(())
+    }
+
+    pub(crate) fn put_note(&self, id: &str, plain: &[u8]) -> Result<()> {
+        let blob = self.seal(note_place(id).as_bytes(), plain)?;
+        self.db.execute("INSERT INTO backup (id, sealed) VALUES (?1, ?2) ON CONFLICT (id) DO UPDATE SET sealed = excluded.sealed", params![id, blob])?;
+        Ok(())
+    }
+
+    pub(crate) fn note(&self, id: &str) -> Result<Option<Zeroizing<Vec<u8>>>> {
+        let blob: Option<Vec<u8>> = self.db.query_row("SELECT sealed FROM backup WHERE id = ?1", [id], |r| r.get(0)).optional()?;
+        blob.map(|b| self.unseal_part(note_place(id).as_bytes(), &b)).transpose()
+    }
+
+    pub(crate) fn drop_note(&self, id: &str) -> Result<()> {
+        self.db.execute("DELETE FROM backup WHERE id = ?1", [id])?;
         Ok(())
     }
 
@@ -141,8 +321,9 @@ impl Store {
         .collect()
     }
 
+    /// In the order in which one reads the tree: every folder comes right before those inside.
     pub fn folders(&self) -> Result<Vec<Folder>> {
-        let mut out: Vec<Folder> = self
+        let mut all: Vec<Folder> = self
             .all()?
             .into_iter()
             .filter_map(|r| match r {
@@ -150,8 +331,38 @@ impl Store {
                 _ => None,
             })
             .collect();
-        out.sort_by(|a, b| (a.order, &a.id).cmp(&(b.order, &b.id)));
-        Ok(out)
+        all.sort_by(|a, b| (a.order, &a.id).cmp(&(b.order, &b.id)));
+        let known: HashSet<String> = all.iter().map(|f| f.id.clone()).collect();
+        let mut nests = self.nests()?;
+        // Whatever lies in no folder that there is belongs to the top, or nobody would find it.
+        nests.retain(|id, parent| known.contains(id) && known.contains(parent));
+        let mut inside: HashMap<Option<String>, Vec<Folder>> = HashMap::new();
+        for mut folder in all.into_iter().rev() {
+            folder.parent = nests.get(&folder.id).cloned();
+            inside.entry(folder.parent.clone()).or_default().push(folder);
+        }
+        let mut out = Vec::new();
+        let mut next = inside.remove(&None).unwrap_or_default();
+        loop {
+            while let Some(folder) = next.pop() {
+                next.extend(inside.remove(&Some(folder.id.clone())).unwrap_or_default());
+                out.push(folder);
+            }
+            // Only a ring is left out so far. No request makes one, but none of it may be lost.
+            // It is cut at one place, and everything else stays where it lies.
+            let Some(mut at) = inside.values().flatten().next().map(|f| &f.id) else { return Ok(out) };
+            let mut seen = HashSet::new();
+            while seen.insert(at) {
+                at = nests.get(at).unwrap_or(at);
+            }
+            let (cut, parent) = (at.clone(), nests.get(at).cloned());
+            if let Some(row) = inside.get_mut(&parent)
+                && let Some(place) = row.iter().position(|f| f.id == cut)
+            {
+                next.push(Folder { parent: None, ..row.remove(place) });
+            }
+            inside.retain(|_, row| !row.is_empty());
+        }
     }
 
     pub fn boards(&self) -> Result<Vec<Board>> {
@@ -295,6 +506,36 @@ impl Store {
         self.db.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
         Ok(())
     }
+}
+
+/// Ties what is known about backups to its table and its row.
+fn note_place(id: &str) -> String {
+    format!("backup:{id}")
+}
+
+/// Ties a sealed event to its table and its row.
+fn event_place(id: &str) -> String {
+    format!("event:{id}")
+}
+
+/// Ties sealed sums to their table and their row.
+fn stat_place(id: &str) -> String {
+    format!("stat:{id}")
+}
+
+/// Ties a sealed flashcard to its table and its row.
+fn flash_place(id: &str) -> String {
+    format!("flash:{id}")
+}
+
+/// Ties a sealed bookmark to its table and its row.
+fn shelf_place(id: &str) -> String {
+    format!("shelf:{id}")
+}
+
+/// Ties a sealed parent to its table and the folder inside.
+fn nest_place(id: &str) -> String {
+    format!("nest:{id}")
 }
 
 /// Nonce followed by ciphertext. `aad` ties the result to its place.

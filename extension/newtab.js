@@ -2,7 +2,8 @@ import { CHATS } from "./lib/chat.js";
 import { attempt, el, explain, favicon, host, icon, offerUpdate, onEvent, send, t, toast, translate } from "./lib/ui.js";
 import { find } from "./lib/find.js";
 import { openWindow, typedUrl } from "./lib/web.js";
-import { folderMenu, newFolder, openSpace } from "./lib/folder-menu.js";
+import { folderMenu, mayLieIn, newFolder, openSpace, putInto } from "./lib/folder-menu.js";
+import { childrenOf } from "./lib/tree.js";
 import { askName } from "./lib/dialog.js";
 import { COLORS } from "./lib/menu.js";
 import { sortable } from "./lib/sort.js";
@@ -11,8 +12,12 @@ import { openBook } from "./lib/books.js";
 import { shelf } from "./lib/shelf.js";
 import { askGoal } from "./lib/goal-button.js";
 import { toggleColumns } from "./lib/pick-columns.js";
+import { fling } from "./lib/home-alive.js";
 import "./lib/home.js";
+import "./lib/sky-line.js";
+import "./lib/links.js";
 import "./lib/options.js";
+import "./lib/flash/button.js";
 
 const shown = (folder) => (folder.look?.avatar ? 3 : 5); // pictures of what is inside
 const $ = (s) => document.querySelector(s);
@@ -28,7 +33,7 @@ form.addEventListener("submit", attempt(async (e) => {
   const text = field.value;
   if (!text.trim()) return field.focus();
   if (at >= 0) return go(hits[at]);
-  if (!noting()) return chrome.tabs.update({ url: typedUrl(text) });
+  if (!noting()) { fling(); return chrome.tabs.update({ url: typedUrl(text) }); }
   const { board } = await send({ action: "note", windowId, text });
   field.value = "";
   suggest();
@@ -60,6 +65,7 @@ field.addEventListener("input", () => suggest());
 
 const own = await chrome.tabs.getCurrent();
 const KINDS = { do: "action", board: "board", tab: "openTab", folder: "kindFolder", item: "inFolder", card: "board", old: "inArchive", page: "visited", book: "addBook" };
+const SHELVED = { bookmark: "mark", repo: "addRepo", vault: "addVault" };
 let hits = [];
 let at = -1;
 let asked = 0;
@@ -78,8 +84,8 @@ function showHits(found) {
   field.setAttribute("aria-expanded", hits.length > 0);
   $("#hits").replaceChildren(...hits.map((h, i) => el("button", {
     type: "button", class: "hit", id: `hit-${i}`, role: "option", tabIndex: -1, "aria-selected": false, data: h.color ? { color: h.color } : {}, onclick: attempt(() => go(h)),
-  }, /^https?:/.test(h.url ?? "") && h.target?.kind !== "search" ? el("img", { src: favicon(h.url), alt: "" }) : icon({ folder: "folder", board: "board", card: "card", book: "book", do: h.icon }[h.kind] ?? h.target.kind),
-  el("span", { class: "ellipsis" }, h.title || t("untitled")), el("small", { class: "ellipsis" }, h.note ?? ""), el("small", {}, t(KINDS[h.kind])))));
+  }, /^https?:/.test(h.url ?? "") && h.target?.kind !== "search" ? el("img", { src: favicon(h.url), alt: "" }) : icon({ folder: "folder", board: "board", card: "card", book: "book", mark: "diamond", do: h.icon }[h.kind] ?? h.target.kind),
+  el("span", { class: "ellipsis" }, h.title || t("untitled")), el("small", { class: "ellipsis" }, h.note ?? ""), el("small", {}, t(KINDS[h.kind] ?? SHELVED[h.thing.what.kind])))));
   point(-1);
 }
 
@@ -104,7 +110,9 @@ async function go(hit) {
   if (hit.kind === "book" || hit.target?.kind === "book") return openBook(hit.book ?? hit.target.book);
   if (hit.kind === "old") await host("archive_remove", { id: hit.id });
   if (hit.target?.kind === "window") return openWindow(hit.target);
+  if (hit.thing && !hit.url) return host("shelf_open", { id: hit.thing.id });
   if (!hit.url) return host("item_open", { folder: hit.folder, item: hit.item });
+  fling();
   return chrome.tabs.update({ url: hit.url });
 }
 
@@ -123,10 +131,12 @@ const showPage = (page) => () => {
   openPanel();
 };
 const openHistory = attempt(() => chrome.tabs.update({ url: "chrome://history" }));
-for (const [button, page] of [["#vault", "vault"], ["#shield", "antivirus"], ["#archive", "archive"]]) $(button).addEventListener("click", showPage(page));
+for (const [button, page] of [["#vault", "vault"], ["#shield", "antivirus"], ["#archive", "archive"], ["#calendar", "calendar"]]) $(button).addEventListener("click", showPage(page));
 $("#history").addEventListener("click", openHistory);
 const openAgents = attempt(() => chrome.tabs.update({ url: chrome.runtime.getURL("agents.html") }));
 $("#agents").addEventListener("click", openAgents);
+const openStats = () => location.assign("stats.html");
+$("#stats").addEventListener("click", openStats);
 const sideBySide = attempt(() => toggleColumns(windowId));
 const columns = $("#columns");
 columns.addEventListener("click", sideBySide);
@@ -146,8 +156,9 @@ const newBoard = () => askName({ title: "newBoard", label: "boardName", ok: "cre
 const ACTIONS = [
   ["newFolder", "folder", () => newFolder(folders, windowId)], ["newBoard", "board", newBoard], ["openBoard", "board", openBoard],
   ["passwords", "lock", showPage("vault")], ["antivirus", "shield", showPage("antivirus")], ["archive", "archive", showPage("archive")],
-  ["history", "history", openHistory], ["agents", "robot", openAgents], ["columnsMenu", "columns", sideBySide], ["openPanel", "folder", openPanel], ["books", "books", () => shelf.show()], ["goalTitle", "clock", askGoal],
-].map(([name, picture, run]) => ({ title: t(name), icon: picture, run }))
+  ["calendar", "calendar", showPage("calendar")], ["stats", "stats", openStats],
+  ["history", "history", openHistory], ["agents", "robot", openAgents], ["columnsMenu", "columns", sideBySide], ["openPanel", "folder", openPanel], ["books", "books", () => shelf.show()], ["goalTitle", "clock", askGoal], ["flashcards", "flash", () => location.assign("flash.html")], ["planetarium", "planet", () => location.assign("planetarium.html"), t("planetariumWords")], ["flightOpen", "planet", () => location.assign("planetarium.html#flight"), t("flightWords")],
+].map(([name, picture, run, words]) => ({ title: t(name), icon: picture, run, words }))
   .concat(Object.entries(CHATS).map(([chat, { name }]) => ({ title: name, icon: "chat", run: attempt(() => send({ action: "chat", windowId, chat })) })));
 $("#add").addEventListener("click", openPanel);
 $("#board").addEventListener("click", openBoard);
@@ -160,11 +171,11 @@ async function draw() {
   try {
     folders = await host("folder_list");
     $("#problem").hidden = true;
-    $("#spaces").replaceChildren(...folders.map((f) => el("div", { class: "tile", draggable: true, data: { id: f.id, color: f.color }, oncontextmenu: (e) => folderMenu(e, f, folders, windowId) }, el("button", {
+    $("#spaces").replaceChildren(...childrenOf(folders).map((f) => el("div", { class: "tile", draggable: true, data: { id: f.id, color: f.color }, oncontextmenu: (e) => folderMenu(e, f, folders, windowId) }, el("button", {
       class: "space-card", data: { cover: coverOf(f) }, onclick: attempt(() => openSpace(f.id, windowId)),
     }, coverImage(f), el("span", { class: "pics" }, avatarOf(f), ...f.items.slice(0, shown(f)).map(picture),
       f.items.length > shown(f) ? el("span", { class: "pic" }, `+${f.items.length - shown(f)}`) : null),
-    el("b", { class: "ellipsis" }, f.name)),
+    el("span", { class: "names" }, el("b", { class: "ellipsis" }, f.name), childrenOf(folders, f.id).length ? el("small", {}, t("foldersInside", childrenOf(folders, f.id).length)) : null)),
     el("button", { class: "square", "aria-label": t("folderActions", f.name), title: t("folderActions", f.name), "aria-haspopup": "menu", onclick: (e) => folderMenu(e.currentTarget, f, folders, windowId) }, icon("more")))),
     el("div", { class: "tile" }, el("button", { class: "space-card add", onclick: () => newFolder(folders, windowId) }, icon("plus"), el("b", {}, t(folders.length ? "newFolder" : "firstFolder")))));
   } catch (e) {
@@ -172,7 +183,7 @@ async function draw() {
     $("#problem").hidden = false;
   }
 }
-sortable($("#spaces"), attempt((ids) => host("folder_reorder", { ids })));
+sortable($("#spaces"), attempt((ids) => host("folder_reorder", { ids })), undefined, { into: (id, to) => mayLieIn(folders)(id, to), put: (id, to) => putInto(folders, id, to) });
 onEvent((event) => { if (event === "data") draw(); if (event === "window") showColumns(); });
 draw();
 offerUpdate();

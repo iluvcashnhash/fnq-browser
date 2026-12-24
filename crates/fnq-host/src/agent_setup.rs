@@ -40,6 +40,38 @@ impl App {
         }
     }
 
+    /// Where the program keeps its own things.
+    pub(crate) fn own_folder(self) -> Result<PathBuf, Failure> {
+        let (name, usual) = match self {
+            App::Codex => ("CODEX_HOME", ".codex"),
+            App::Claude => ("CLAUDE_CONFIG_DIR", ".claude"),
+        };
+        std::env::var_os(name).map_or_else(|| home().map(|h| h.join(usual)).map_err(storage), |dir| Ok(dir.into()))
+    }
+
+    /// A command that is a script needs its interpreter, which usually lies next to it.
+    pub(crate) fn surround(self, command: &mut Command, program: &Path) {
+        let beside = program.parent().unwrap_or(Path::new("/")).display().to_string();
+        command.env("PATH", format!("{beside}:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"));
+    }
+
+    pub(crate) fn command(self, program: &Path) -> Command {
+        let mut command = Command::new(program);
+        self.surround(&mut command, program);
+        command
+    }
+
+    /// For the owner to paste into a terminal.
+    pub(crate) fn shown_login(self, program: &Path) -> String {
+        let words: &[&str] = match self {
+            App::Codex => &["login"],
+            App::Claude => &["auth", "login"],
+        };
+        let all: Vec<String> = words.iter().map(|w| w.to_string()).collect();
+        // The full path, because these programs often are not where a shell looks.
+        shown(&quoted(&program.display().to_string()), &all)
+    }
+
     /// Only looks for fnq's own entry. Nothing else from the file is kept or passed on.
     fn connected(self) -> bool {
         let Ok(home) = home() else { return false };
@@ -55,7 +87,7 @@ impl App {
     }
 
     /// The browser starts without the owner's shell settings, so the usual places are tried.
-    fn find(self) -> Option<PathBuf> {
+    pub(crate) fn find(self) -> Option<PathBuf> {
         #[cfg(feature = "insecure-test-key")]
         if let Some(dir) = std::env::var_os("FNQ_TEST_DIR") {
             return Some(Path::new(&dir).join("agents").join(self.program())).filter(|p| p.is_file());
@@ -87,11 +119,14 @@ fn host() -> Result<String, Failure> {
     path.to_str().map(str::to_owned).ok_or(Failure { code: "invalid", message: "unsupported folder name".into() })
 }
 
+fn quoted(word: &str) -> String {
+    let plain = word.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_./".contains(&b));
+    if plain { word.to_owned() } else { format!("'{}'", word.replace('\'', "'\\''")) }
+}
+
 /// For the owner to read, or to paste into a terminal.
 fn shown(program: &str, words: &[String]) -> String {
-    let plain = |w: &str| w.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_./".contains(&b));
-    let quoted = words.iter().map(|w| if plain(w) { w.clone() } else { format!("'{}'", w.replace('\'', "'\\''")) });
-    std::iter::once(program.to_owned()).chain(quoted).collect::<Vec<_>>().join(" ")
+    std::iter::once(program.to_owned()).chain(words.iter().map(|w| quoted(w))).collect::<Vec<_>>().join(" ")
 }
 
 pub fn apps() -> Result<Value, Failure> {
@@ -118,11 +153,9 @@ pub fn disconnect(app: App) -> Result<Value, Failure> {
 fn run(app: App, words: &[String]) -> Result<(), Failure> {
     let failed = |message: String| Failure { code: "agent_setup", message };
     let program = app.find().ok_or_else(|| failed(format!("{} was not found", app.program())))?;
-    // A command that is a script needs its interpreter, which usually lies next to it.
-    let beside = program.parent().unwrap_or(Path::new("/")).display().to_string();
-    let out = Command::new(&program)
+    let out = app
+        .command(&program)
         .args(words)
-        .env("PATH", format!("{beside}:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"))
         .current_dir("/")
         .output()
         .map_err(|e| failed(e.to_string()))?;
