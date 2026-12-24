@@ -61,11 +61,12 @@ fn main() -> ExitCode {
         ["agent"] => mcp::run(),
         ["install"] => install::install(None),
         ["install", "--profile", dir] => install::install(Some(dir.into())),
+        ["bundle", app] => install::bundle(app.as_ref()),
         ["uninstall"] => install::uninstall(None),
         ["uninstall", "--profile", dir] => install::uninstall(Some(dir.into())),
         [origin, ..] if origin == format!("chrome-extension://{EXTENSION_ID}/") => serve(),
         _ => Err(io::Error::other(
-            "usage: fnq-host install | uninstall [--profile <browser data folder>] | agent",
+            "usage: fnq-host install | uninstall [--profile <browser data folder>] | bundle <app> | agent",
         )),
     };
     match result {
@@ -95,6 +96,10 @@ fn serve() -> io::Result<()> {
     let mut input = io::stdin().lock();
     let dir = data_dir()?;
     install::private_dir(&dir)?;
+    // Without these two only the calendar and copies to iCloud Drive are missing.
+    if let Err(e) = install::put_permitted() {
+        eprintln!("fnq-host: {e}");
+    }
     // Before anything is open: a restored backup may wait for its place. Held to the end, so that no other fnq swaps the data meanwhile.
     let _open = restore::finish(&dir, &key::keys(&dir))?;
     // Opened on first use and again after a failure, so a denied Keychain

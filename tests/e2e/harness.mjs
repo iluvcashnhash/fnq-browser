@@ -78,7 +78,7 @@ export async function launch() {
 /** Starts the test site and the browser before the tests of a file, and cleans up after them. */
 export function setUp() {
 before(async () => {
-  cpSync(join(root, "extension"), join(tmp, "ext"), { recursive: true });
+  cpSync(process.env.FNQ_EXTENSION ?? join(root, "extension"), join(tmp, "ext"), { recursive: true });
   const file = join(tmp, "ext/manifest.json");
   const manifest = JSON.parse(readFileSync(file, "utf8"));
   // The browser's own permission prompt cannot be clicked here, so access to the test site is given up front.

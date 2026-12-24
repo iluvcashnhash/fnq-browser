@@ -25,8 +25,8 @@ pub fn install(profile: Option<PathBuf>) -> io::Result<()> {
         fs::rename(fresh, &bin)?;
     }
     // Built next to this program.
-    for path in [scanner_path()?, cleaner_path()?, book_path()?, russian_path()?] {
-        let built = current.with_file_name(path.file_name().ok_or(io::ErrorKind::InvalidInput)?);
+    for name in ["fnq-scan", "fnq-clean", "fnq-book", "fnq-russian"] {
+        let (built, path) = (current.with_file_name(name), bin_dir.join(name));
         if built != path {
             let fresh = path.with_extension("new");
             fs::copy(&built, &fresh).map_err(|e| io::Error::other(format!("{}: {e}", built.display())))?;
@@ -35,21 +35,13 @@ pub fn install(profile: Option<PathBuf>) -> io::Result<()> {
     }
     // Optional: a voice program that was built without its engine cannot speak, so it stays out.
     let voice = current.with_file_name("fnq-voice");
-    if voice != voice_path()? && Command::new(&voice).arg("check").status().is_ok_and(|s| s.success()) {
+    let path = bin_dir.join("fnq-voice");
+    if voice != path && Command::new(&voice).arg("check").status().is_ok_and(|s| s.success()) {
         let fresh = bin_dir.join("fnq-voice.new");
         fs::copy(&voice, &fresh)?;
-        fs::rename(fresh, voice_path()?)?;
-    }
-    let inside: [(PathBuf, &[u8]); 2] = [
-        (helper_path()?, include_bytes!(concat!(env!("OUT_DIR"), "/fnq-mac"))),
-        (heic_path()?, include_bytes!(concat!(env!("OUT_DIR"), "/fnq-heic"))),
-    ];
-    for (path, program) in inside {
-        let fresh = path.with_extension("new");
-        fs::write(&fresh, program)?;
-        fs::set_permissions(&fresh, fs::Permissions::from_mode(0o700))?;
         fs::rename(fresh, path)?;
     }
+    put_inside(&bin_dir, 0o700)?;
     put_calendar(&calendar_path()?)?;
     put_icloud(&icloud_path()?)?;
     let manifest = manifest_path(profile)?;
@@ -64,6 +56,69 @@ pub fn install(profile: Option<PathBuf>) -> io::Result<()> {
     fs::write(&manifest, serde_json::to_string_pretty(&text)?)?;
     println!("Installed. Restart the browser if it is open.");
     Ok(())
+}
+
+/// Writes the small programs that this one carries.
+fn put_inside(dir: &Path, mode: u32) -> io::Result<()> {
+    let inside: [(&str, &[u8]); 2] = [
+        ("fnq-mac", include_bytes!(concat!(env!("OUT_DIR"), "/fnq-mac"))),
+        ("fnq-heic", include_bytes!(concat!(env!("OUT_DIR"), "/fnq-heic"))),
+    ];
+    for (name, program) in inside {
+        let fresh = dir.join(name).with_extension("new");
+        fs::write(&fresh, program)?;
+        fs::set_permissions(&fresh, fs::Permissions::from_mode(mode))?;
+        fs::rename(fresh, dir.join(name))?;
+    }
+    Ok(())
+}
+
+/// Puts fnq's programs into the browser FnQ, before the app is signed.
+pub fn bundle(app: &Path) -> io::Result<()> {
+    let programs = app.join("Contents/Helpers");
+    let resources = app.join("Contents/Resources/fnq");
+    fs::create_dir_all(&programs)?;
+    fs::create_dir_all(&resources)?;
+    let current = std::env::current_exe()?;
+    for name in ["fnq-host", "fnq-scan", "fnq-clean", "fnq-book", "fnq-russian", "fnq-voice"] {
+        let built = current.with_file_name(name);
+        fs::copy(&built, programs.join(name)).map_err(|e| io::Error::other(format!("{}: {e}", built.display())))?;
+    }
+    put_inside(&programs, 0o755)?;
+    // The browser finds the program from here, wherever the app lies.
+    let text = json!({
+        "name": HOST_NAME,
+        "description": "fnq local data",
+        "path": "../../Helpers/fnq-host",
+        "type": "stdio",
+        "allowed_origins": [format!("chrome-extension://{EXTENSION_ID}/")],
+    });
+    fs::write(resources.join(format!("{HOST_NAME}.json")), serde_json::to_string_pretty(&text)?)
+}
+
+/// This program's own folder, if it lies inside the browser FnQ.
+fn inside_app(program: &Path) -> Option<&Path> {
+    let folder = program.parent()?;
+    let app = folder.ancestors().nth(2)?;
+    (folder.ends_with("Contents/Helpers") && app.extension().is_some_and(|e| e == "app")).then_some(folder)
+}
+
+/// Where fnq's programs are: next to this one inside FnQ, or in the data folder with any other browser.
+pub fn programs() -> io::Result<PathBuf> {
+    match inside_app(&std::env::current_exe()?) {
+        Some(folder) => Ok(folder.to_owned()),
+        None => Ok(data_dir()?.join("bin")),
+    }
+}
+
+/// macOS ties the owner's permissions to these two, so they stay in the data folder and outlive a new version of FnQ.
+pub fn put_permitted() -> io::Result<()> {
+    if inside_app(&std::env::current_exe()?).is_none() {
+        return Ok(());
+    }
+    private_dir(&data_dir()?.join("bin"))?;
+    put_calendar(&calendar_path()?)?;
+    put_icloud(&icloud_path()?)
 }
 
 /// Leaves the data and its key in place.
@@ -156,33 +211,33 @@ pub fn icloud_path() -> io::Result<PathBuf> {
 }
 
 pub fn helper_path() -> io::Result<PathBuf> {
-    Ok(data_dir()?.join("bin/fnq-mac"))
+    Ok(programs()?.join("fnq-mac"))
 }
 
 pub fn scanner_path() -> io::Result<PathBuf> {
-    Ok(data_dir()?.join("bin/fnq-scan"))
+    Ok(programs()?.join("fnq-scan"))
 }
 
 /// Cleans files on their way to a site.
 pub fn cleaner_path() -> io::Result<PathBuf> {
-    Ok(data_dir()?.join("bin/fnq-clean"))
+    Ok(programs()?.join("fnq-clean"))
 }
 
 /// Turns HEIC photos into JPEG.
 pub fn heic_path() -> io::Result<PathBuf> {
-    Ok(data_dir()?.join("bin/fnq-heic"))
+    Ok(programs()?.join("fnq-heic"))
 }
 
 pub fn book_path() -> io::Result<PathBuf> {
-    Ok(data_dir()?.join("bin/fnq-book"))
+    Ok(programs()?.join("fnq-book"))
 }
 
 pub fn russian_path() -> io::Result<PathBuf> {
-    Ok(data_dir()?.join("bin/fnq-russian"))
+    Ok(programs()?.join("fnq-russian"))
 }
 
 pub fn voice_path() -> io::Result<PathBuf> {
-    Ok(data_dir()?.join("bin/fnq-voice"))
+    Ok(programs()?.join("fnq-voice"))
 }
 
 pub fn private_dir(dir: &Path) -> io::Result<()> {
@@ -200,6 +255,15 @@ fn manifest_path(profile: Option<PathBuf>) -> io::Result<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finds_its_programs_inside_the_browser_only() {
+        let inside = |path: &str| inside_app(Path::new(path)).map(|p| p.display().to_string());
+        assert_eq!(inside("/Applications/FnQ.app/Contents/Helpers/fnq-host").unwrap(), "/Applications/FnQ.app/Contents/Helpers");
+        assert!(inside("/x/fnq/bin/fnq-host").is_none());
+        assert!(inside("/x/Contents/Helpers/fnq-host").is_none());
+        assert!(inside("/Applications/FnQ.app/Contents/MacOS/fnq-host").is_none());
+    }
 
     #[test]
     fn the_calendar_app_is_written_once_and_signed() {

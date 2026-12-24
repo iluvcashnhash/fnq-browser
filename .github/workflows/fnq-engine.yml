@@ -1,0 +1,156 @@
+name: FnQ, the browser
+
+# Builds Helium with fnq's layer on it (engine/README.md). It takes longer than the six hours of one job,
+# so the build goes on in the next part. Starts only when somebody pushes to its own branch.
+on:
+  push:
+    branches: [build/fnq-engine]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fnq-engine
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  RUST: "1.96.0"
+
+jobs:
+  programs:
+    name: fnq's programs
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false, submodules: recursive }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with: { node-version: 24 }
+      - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST"
+      - run: tools/package/programs.sh programs
+      # A mistake here must show before the long build, and not after it.
+      - name: Try to put them into an app
+        run: |
+          mkdir -p "$RUNNER_TEMP/FnQ.app/Contents"
+          programs/fnq-host bundle "$RUNNER_TEMP/FnQ.app"
+          node engine/tools/try-programs.mjs "$RUNNER_TEMP/FnQ.app"
+      - run: tar -czf programs.tar.gz programs
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with: { name: programs, path: programs.tar.gz, compression-level: 0, retention-days: 14 }
+
+  source:
+    name: Get and patch the source
+    runs-on: macos-26
+    outputs:
+      helium: ${{ steps.helium.outputs.commit }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false, sparse-checkout: engine }
+      - id: helium
+        run: echo "commit=$(cat engine/helium.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: imputnet/helium-macos
+          ref: ${{ steps.helium.outputs.commit }}
+          submodules: true
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { path: fnq-browser, persist-credentials: false }
+      - uses: ./.github/actions/prepare-environment
+      - name: Lay fnq on Helium
+        run: fnq-browser/engine/prepare.sh . "$GITHUB_RUN_NUMBER"
+      - name: Download and patch
+        run: |
+          df -h /
+          source ./devutils/shared.sh
+          set -eo pipefail
+          prepare_sources
+          rm -rf build/download_cache
+          df -h /
+      - name: See that the build can be configured
+        run: |
+          source ./devutils/shared.sh
+          set -eo pipefail
+          configure_build arm64 ci
+          rm -rf build/src/out
+      - name: Pack
+        run: ./github_pack_resources.sh
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with: { name: source, path: upload_build_resources/, compression-level: 0, retention-days: 14 }
+
+  part1:
+    name: Part 1
+    needs: source
+    uses: ./.github/workflows/fnq-engine-phase.yml
+    with: { helium: "${{ needs.source.outputs.helium }}", resume: false }
+
+  part2:
+    name: Part 2
+    needs: [source, part1]
+    if: ${{ needs.part1.outputs.status == 'running' }}
+    uses: ./.github/workflows/fnq-engine-phase.yml
+    with: { helium: "${{ needs.source.outputs.helium }}" }
+
+  part3:
+    name: Part 3
+    needs: [source, part2]
+    if: ${{ needs.part2.outputs.status == 'running' }}
+    uses: ./.github/workflows/fnq-engine-phase.yml
+    with: { helium: "${{ needs.source.outputs.helium }}" }
+
+  part4:
+    name: Part 4
+    needs: [source, part3]
+    if: ${{ needs.part3.outputs.status == 'running' }}
+    uses: ./.github/workflows/fnq-engine-phase.yml
+    with: { helium: "${{ needs.source.outputs.helium }}" }
+
+  part5:
+    name: Part 5
+    needs: [source, part4]
+    if: ${{ needs.part4.outputs.status == 'running' }}
+    uses: ./.github/workflows/fnq-engine-phase.yml
+    with: { helium: "${{ needs.source.outputs.helium }}" }
+
+  part6:
+    name: Part 6
+    needs: [source, part5]
+    if: ${{ needs.part5.outputs.status == 'running' }}
+    uses: ./.github/workflows/fnq-engine-phase.yml
+    with: { helium: "${{ needs.source.outputs.helium }}" }
+
+  part7:
+    name: Part 7
+    needs: [source, part6]
+    if: ${{ needs.part6.outputs.status == 'running' }}
+    uses: ./.github/workflows/fnq-engine-phase.yml
+    with: { helium: "${{ needs.source.outputs.helium }}" }
+
+  part8:
+    name: Part 8
+    needs: [source, part7]
+    if: ${{ needs.part7.outputs.status == 'running' }}
+    uses: ./.github/workflows/fnq-engine-phase.yml
+    with: { helium: "${{ needs.source.outputs.helium }}" }
+
+  package:
+    name: Package
+    needs: [source, programs, part1, part2, part3, part4, part5, part6, part7, part8]
+    if: ${{ !cancelled() && needs.programs.result == 'success' && (needs.part1.outputs.status == 'finished' || needs.part2.outputs.status == 'finished' || needs.part3.outputs.status == 'finished' || needs.part4.outputs.status == 'finished' || needs.part5.outputs.status == 'finished' || needs.part6.outputs.status == 'finished' || needs.part7.outputs.status == 'finished' || needs.part8.outputs.status == 'finished') }}
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: app }
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: programs }
+      - run: shasum -a 256 -c app.sha256 && tar -xf app.tar.zst && tar -xzf programs.tar.gz
+      - run: engine/package.sh src programs result
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with: { name: FnQ-arm64, path: result/, compression-level: 0, retention-days: 30 }

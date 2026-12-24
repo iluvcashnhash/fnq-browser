@@ -1,0 +1,107 @@
+name: One part of the build of FnQ
+
+on:
+  workflow_call:
+    inputs:
+      helium: { required: true, type: string }
+      resume: { required: false, type: boolean, default: true }
+    outputs:
+      status:
+        value: ${{ jobs.build.outputs.status }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build
+    runs-on: macos-26
+    timeout-minutes: 360
+    outputs:
+      status: ${{ steps.build.outputs.status }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: imputnet/helium-macos
+          ref: ${{ inputs.helium }}
+          submodules: true
+          persist-credentials: false
+      # Helium's own preparation: Python, Xcode, tools.
+      - uses: ./.github/actions/prepare-environment
+
+      - name: Get the prepared source
+        if: ${{ !inputs.resume }}
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: source }
+      - name: Unpack the source and configure
+        if: ${{ !inputs.resume }}
+        run: |
+          ./github_unpack_resources.sh
+          source ./devutils/shared.sh
+          set -eo pipefail
+          configure_build arm64 ci
+
+      - name: Get what is built so far
+        if: ${{ inputs.resume }}
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: progress }
+      # A broken download can end without an error. The sums come last, so without them it was cut short.
+      - name: Get it again if the download was cut short
+        if: ${{ inputs.resume && hashFiles('sums.txt') == '' }}
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: progress }
+      - name: Unpack what is built so far
+        if: ${{ inputs.resume }}
+        run: ./github_unpack_archive.sh
+
+      # A mistake in one of our patches must show in the first hour, and not after a day.
+      - name: Compile the files that fnq changes
+        if: ${{ !inputs.resume }}
+        run: |
+          source ./devutils/shared.sh
+          set -eo pipefail
+          files=$(grep -hE '^\+\+\+ b/.*\.(cc|mm)$' fnq/patches/*.patch | sed 's#^+++ b/\(.*\)$#../../\1^#' | sort -u)
+          echo "$files"
+          export SISO_PATH="$_siso_path"
+          python3 "$_depot_tools_dir/autoninja.py" -C "$_out_dir" third_party/fnq $files
+
+      # Stops by itself about an hour before GitHub's limit of six hours.
+      - name: Build
+        id: build
+        run: |
+          set -o pipefail
+          df -h /; sysctl hw.ncpu hw.memsize
+          ./github_build.sh arm64 2>&1 | tee build.log
+      - name: Tell how it went
+        if: ${{ always() }}
+        run: |
+          df -h /; sysctl vm.swapusage
+          { echo '```'; tail -n 25 build.log | cut -c1-300; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
+
+      # Siso knows a finished file by its exact time. The tar of macOS keeps whole seconds unless told
+      # to write pax, and then the next part builds everything anew.
+      - name: Pack what is built so far
+        if: ${{ steps.build.outputs.status == 'running' }}
+        run: |
+          set -o pipefail
+          gsync --file-system build/src
+          mkdir progress
+          tar --format pax -C build -c -f - src | zstd -6 -T0 -o progress/build_src.tar.zst
+          (cd progress && sha256sum ./build_src.tar.zst > sums.txt && ls -lh)
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        if: ${{ steps.build.outputs.status == 'running' }}
+        with: { name: progress, path: progress/, overwrite: true, compression-level: 0, retention-days: 14 }
+
+      - name: Pack the app
+        if: ${{ steps.build.outputs.status == 'finished' }}
+        run: |
+          set -o pipefail
+          tar -C build -c -f - src/out/Default/FnQ.app src/chrome/installer/mac/pkg-dmg | zstd -6 -T0 -o app.tar.zst
+          shasum -a 256 app.tar.zst > app.sha256
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        if: ${{ steps.build.outputs.status == 'finished' }}
+        with: { name: app, path: "app.*", compression-level: 0, retention-days: 30 }

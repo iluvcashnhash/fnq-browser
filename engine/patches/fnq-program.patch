@@ -1,0 +1,47 @@
+Finds fnq's program inside the app.
+
+--- a/chrome/browser/extensions/api/messaging/launch_context.cc
++++ b/chrome/browser/extensions/api/messaging/launch_context.cc
+@@ -227,6 +227,10 @@ LaunchContext::BackgroundLaunchResult LaunchContext::LaunchInBackground(
+     // manifest file. On all other platforms the path must be absolute.
+ #if BUILDFLAG(IS_WIN)
+     host_path = manifest_path.DirName().Append(host_path);
++#elif BUILDFLAG(IS_MAC)
++    // The same for a program inside the app, which can lie in any folder.
++    host_path =
++        base::MakeAbsoluteFilePath(manifest_path.DirName().Append(host_path));
+ #else   // BUILDFLAG(IS_WIN)
+     NM_LOG(WARNING) << "Native messaging host path must be absolute for "
+                     << native_host_name;
+--- a/chrome/browser/extensions/api/messaging/launch_context_posix.cc
++++ b/chrome/browser/extensions/api/messaging/launch_context_posix.cc
+@@ -20,6 +20,10 @@
+ #include "chrome/common/chrome_paths.h"
+ #include "net/base/file_stream.h"
+ 
++#if BUILDFLAG(IS_MAC)
++#include "base/apple/bundle_locations.h"
++#endif
++
+ namespace extensions {
+ 
+ namespace {
+@@ -42,6 +46,18 @@ base::FilePath LaunchContext::FindManifest(const std::string& host_name,
+                                            bool allow_user_level_hosts,
+                                            std::string& error_message) {
+   base::FilePath result;
++#if BUILDFLAG(IS_MAC)
++  // fnq's program is a part of the app. An older one of another browser must not
++  // take its place.
++  result = base::apple::OuterBundlePath()
++               .Append("Contents/Resources/fnq")
++               .Append(host_name + ".json");
++  if (base::PathExists(result)) {
++    return result;
++  }
++  result.clear();
++#endif
++
+   if (allow_user_level_hosts) {
+     result = FindManifestInDir(chrome::DIR_USER_NATIVE_MESSAGING, host_name);
+   }

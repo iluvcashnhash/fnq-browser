@@ -34,7 +34,7 @@ export const flip = (part) => part.locator(".switch").click();
 export async function start({ answer, prepare = () => {}, manifest: change = () => {}, args = [], ignore = [], extra = {}, env: more = {}, settings = null }) {
   const tmp = mkdtempSync(join(tmpdir(), "fnq-e2e-"));
   const env = { ...process.env, FNQ_TEST_DIR: join(tmp, "data"), ...more };
-  cpSync(join(root, "extension"), join(tmp, "ext"), { recursive: true });
+  cpSync(process.env.FNQ_EXTENSION ?? join(root, "extension"), join(tmp, "ext"), { recursive: true });
   const file = join(tmp, "ext/manifest.json");
   const manifest = JSON.parse(readFileSync(file, "utf8"));
   // The browser's own permission prompt cannot be clicked here, so access to the test site is given up front.
