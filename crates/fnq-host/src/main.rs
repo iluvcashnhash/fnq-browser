@@ -19,6 +19,7 @@ mod models;
 mod obsidian;
 mod places;
 mod restore;
+mod translate;
 mod vault;
 mod voice;
 mod wire;
@@ -179,6 +180,10 @@ fn dispatch(
     }
     if request["op"].as_str().is_some_and(|op| op.starts_with("mac_")) {
         calendar.handle(id, request);
+        return Ok(());
+    }
+    if request["op"].as_str().is_some_and(|op| op.starts_with("translate_")) {
+        translate::handle(out, id, request);
         return Ok(());
     }
     if request["op"].as_str().is_some_and(|op| op.starts_with("backup_")) {

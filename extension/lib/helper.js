@@ -40,7 +40,7 @@ const hide = (site) => inOrder(async () => write({ hidden: [...new Set([...(awai
 export const show = (site) => inOrder(async () => write({ hidden: (await read()).hidden.filter((s) => s !== site) }));
 
 /**
- * `does` holds what a page may ask for: `read`, `boards`, `board`, `task`, `sticker`, `find`. Each gets the text, the
+ * `does` holds what a page may ask for: `read`, `translate`, `languages`, `speak`, `copy`, `boards`, `board`, `task`, `sticker`, `find`. Each gets the text, the
  * sender and the board that was picked, and starts at once, because the browser opens its side panel only straight from a click.
  */
 export function start(does) {

@@ -117,6 +117,24 @@ test("the small player lies over fnq's pages and moves to the corner where it is
   await order("pause");
 });
 
+test("fifteen seconds back and forward are one click in the small player", async () => {
+  await listen(fox, [0, 0]);
+  await sounds();
+  await until(async () => (await state()).index >= 4, "some sentences later");
+  await press(home, "pause");
+  await until(async () => (await state()).status === "paused", "it rests");
+  const before = (await state()).index;
+  await press(home, "back15");
+  await until(async () => (await state()).index < before, "back");
+  const there = (await state()).index;
+  assert.equal((await state()).status, "paused");
+  await press(home, "next15");
+  await until(async () => (await state()).index > there, "forward");
+  const row = await player(home).locator(".row").first().evaluate((e) => [e.scrollWidth, e.clientWidth]);
+  assert.ok(row[0] <= row[1], `all buttons fit: ${row}`);
+  await shot(home, "mini-fifteen");
+});
+
 test("sites get the player only when that is wanted", async () => {
   site = await b.open(`${b.base}/first`);
   await order("resume");

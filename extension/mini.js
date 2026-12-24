@@ -17,6 +17,8 @@ const SHAPES = {
   resume: '<path d="M9 6.500v11l9-5.500z" fill="currentColor"/>',
   back: '<path d="M18 7v10l-7-5zM7 7v10" />',
   next: '<path d="M6 7v10l7-5zM17 7v10" />',
+  back15: '<path d="M8.400 5.200A8 8 0 1 1 4 12.300M8.900 2.600 8.300 5.300l2.700.600"/><path d="m8.600 10.900 1.500-1v5.200M15.400 9.900h-2.500l-.300 2.300c1.600-.500 3 .100 3 1.500 0 1.500-1.700 2-3.100 1.200" stroke-width="1.400"/>',
+  next15: '<path d="M15.600 5.200A8 8 0 1 0 20 12.300M15.100 2.600l.600 2.700-2.700.600"/><path d="m8.600 10.900 1.500-1v5.200M15.400 9.900h-2.500l-.300 2.300c1.600-.500 3 .100 3 1.500 0 1.500-1.700 2-3.100 1.200" stroke-width="1.400"/>',
   chapter: '<path d="M4.500 7v10l6-5zM11.500 7v10l6-5zM20 7v10"/>',
   open: '<path d="M12 7c-2-1.500-4.500-2-8-2v13c3.500 0 6 .5 8 2 2-1.500 4.500-2 8-2V5c-3.500 0-6 .5-8 2zM12 7v13"/>',
   close: '<path d="m7 7 10 10M17 7 7 17"/>',
@@ -25,7 +27,7 @@ const CSS = `
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 .box { display: grid; gap: 8px; font: 13px/1.35 system-ui, sans-serif; color: #e8eaf7; width: 232px; padding: 7px; border: 1px solid #3a4270; border-radius: 16px; background: #1c2140; box-shadow: 0 8px 28px rgb(3 4 14 / .5); cursor: grab; user-select: none; touch-action: none; animation: come .15s; }
-.box.open { width: 296px; padding: 10px; }
+.box.open { width: 320px; padding: 10px; }
 .box.moving { cursor: grabbing; }
 .box.tiny:not(.open) { width: 50px; }
 .box.tiny:not(.open) :is(.cover, .words) { display: none; }
@@ -51,6 +53,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid #aab6ff; outline
 .toggle { border-radius: 50%; background: #e8eaf7; color: #151930; }
 .toggle:hover { background: #fff; }
 svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+[data-do="back15"] svg, [data-do="next15"] svg { width: 24px; height: 24px; stroke-width: 1.5; }
 label { display: grid; flex: 1; min-width: 0; gap: 2px; color: #aeb5d6; font-size: 11px; }
 select { width: 100%; height: 30px; margin: 0; padding: 0 6px; border: 1px solid #3a4270; border-radius: 9px; background: #151930; color: #e8eaf7; font: 13px system-ui, sans-serif; cursor: pointer; }
 .picks { gap: 8px; }
@@ -120,7 +123,8 @@ function build({ speeds }) {
     cover: el("div", { className: "cover", ariaHidden: "true" }),
     title: el("b"), chapter: el("small"), done: el("i"),
     small: el("div", { className: "row" }), big: el("div", { className: "row" }),
-    back: button("back", "readBack", () => ask("back")), next: button("next", "readNext", () => ask("next")), part: button("chapter", "nextChapter", () => ask("chapter")),
+    back: button("back", "readBack", () => ask("back")), next: button("next", "readNext", () => ask("next")),
+    back15: button("back15", "readBack15", () => ask("back15")), next15: button("next15", "readNext15", () => ask("next15")), part: button("chapter", "nextChapter", () => ask("chapter")),
     open: button("open", "miniOpen", () => ask("open")), close: button("close", "miniClose", () => ask("close")),
     speed: select("readSpeed", "speed", speeds.map((s) => [String(s), `${s.toLocaleString(locale)}×`])),
     sleep: select("sleepTimer", "sleep", [["off", t("sleepOff")], ...SLEEP.map((s) => [s, s === "chapter" ? t("sleepChapter") : t("minutes", s)])]),
@@ -162,7 +166,7 @@ function spread(on) {
   ui.box.classList.toggle("open", on);
   ui.big.hidden = ui.picks.hidden = !on;
   // The same button, so that a click just when the player opens does not get lost.
-  if (on && ui.toggle.parentElement !== ui.big) ui.big.replaceChildren(ui.back, ui.toggle, ui.next, ui.part, el("span", { className: "space" }), ui.open, ui.close);
+  if (on && ui.toggle.parentElement !== ui.big) ui.big.replaceChildren(ui.back15, ui.back, ui.toggle, ui.next, ui.next15, ui.part, el("span", { className: "space" }), ui.open, ui.close);
   if (!on && ui.toggle.parentElement !== ui.small) ui.small.replaceChildren(ui.toggle);
   settle();
 }

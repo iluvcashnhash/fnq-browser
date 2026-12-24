@@ -15,6 +15,9 @@ const SHAPES = {
   sound: '<path d="M9 17V6.500l9-1.500v10.500"/><circle cx="7" cy="17" r="2"/><circle cx="16" cy="15.500" r="2"/>',
   board: '<rect x="4" y="5" width="7" height="6" rx="2"/><rect x="13" y="13" width="7" height="6" rx="2"/><path d="M11 8h2.500a3 3 0 0 1 3 3v2M7.500 11v2.500a3 3 0 0 0 3 3H13"/>',
   check: '<path d="m6 12.5 4 4 8-9"/>',
+  translate: '<path d="M4 6.5h9M8.500 4.500v2M11 6.500c-.700 3.600-3 6.300-6.500 8M6 9.500c1.200 2.200 3 3.900 5.500 5M12.500 19.500l4-9.500 4 9.500M13.900 16.500h5.200"/>',
+  copy: '<rect x="8.5" y="8.5" width="11" height="11.5" rx="2.8"/><path d="M15.5 5.6A2.6 2.6 0 0 0 13 4H7a3 3 0 0 0-3 3v6.5a2.6 2.6 0 0 0 1.6 2.4M12 12.8h4M12 16h2.5"/>',
+  down: '<path d="M12 5.500v13M6.500 13l5.500 5.500 5.500-5.500"/>',
   pin: '<path d="M9 4.500h6M10 4.500v5.500l-3 3.500h10L14 10V4.500M12 13.500v6"/>',
   more: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="2.8"/>',
   search: '<circle cx="11" cy="11" r="6"/><path d="m15.5 15.5 4 4"/>',
@@ -43,6 +46,10 @@ svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; s
 .boards small { flex: 0 1 auto; max-width: 160px; margin-left: auto; color: #a4a9c8; font-size: 12px; }
 p svg { color: #aab6ff; }
 p { display: flex; align-items: center; gap: 7px; min-height: 30px; margin: 0; padding: 4px 10px; max-width: 320px; }
+.result { display: grid; gap: 4px; width: 0; min-width: 100%; margin-top: 3px; padding: 6px 7px 3px; border-top: 1px solid #3a4270; }
+.result small { color: #a4a9c8; font-size: 12px; }
+.words { max-height: 240px; overflow-y: auto; overscroll-behavior: contain; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.45; scrollbar-width: thin; scrollbar-color: #3a4270 transparent; }
+.result .bar { margin-left: -7px; }
 p[data-bad] svg { color: #ffa8a0; }
 `;
 
@@ -108,6 +115,39 @@ function draw() {
   const boards = el("div", { className: "list boards", hidden: true, role: "group", ariaLabel: t("helperWhichBoard") });
   const board = button({ className: "act", ariaExpanded: "false" }, () => (boards.hidden ? ask() : fold(board, boards)), icon("board"), t("toBoard"));
   const fold = (b, l) => { l.hidden = true; b.ariaExpanded = "false"; place(); };
+  const result = el("div", { className: "result", hidden: true, role: "group", ariaLabel: t("helperTranslation") });
+  const translate = button({ className: "act", ariaExpanded: "false" }, () => (result.hidden ? put("translate") : fold(translate, result)), icon("translate"), t("helperTranslate"));
+  const language = (code) => { try { return new Intl.DisplayNames([chrome.i18n.getUILanguage()], { type: "language" }).of(code); } catch { return code; } };
+  /** Shows the translation under the actions, or what stands in its way. The original stays selected in the page. */
+  async function put(name) {
+    const text = getSelection().toString();
+    const words = el("div", { className: "words", role: "status" }, t(name === "translate" ? "helperTranslating" : "helperLanguagesAsked"));
+    const fill = (...parts) => { result.replaceChildren(...parts); place(); };
+    fold(more, list);
+    fold(board, boards);
+    result.hidden = false;
+    translate.ariaExpanded = "true";
+    fill(words);
+    try {
+      const answer = await chrome.runtime.sendMessage({ helper: name, text });
+      if (!result.isConnected) return; // the selection has changed meanwhile
+      if (!answer?.ok) { words.textContent = (answer?.error && t(`error_${answer.error.code}`)) || t("helperFailed"); return place(); }
+      const { state: how, from, to, text: translated } = answer.ok;
+      if (how === "unsupported") { words.textContent = t("helperNoLanguage", language(from), language(to)); return place(); }
+      if (how === "missing") {
+        words.textContent = t("helperLanguagesMissing", language(from), language(to));
+        return fill(words, el("div", { className: "bar" }, button({ className: "act" }, () => put("languages"), icon("down"), t("helperLanguagesGet"))));
+      }
+      words.textContent = translated;
+      words.lang = to;
+      const copied = button({ className: "act" }, async () => {
+        const done = await chrome.runtime.sendMessage({ helper: "copy", text: translated }).catch(() => null);
+        copied.replaceChildren(icon(done?.ok ? "check" : "close"), t(done?.ok ? "copiedText" : "helperFailed"));
+      }, icon("copy"), t("copyText"));
+      fill(el("small", {}, `${language(from)} → ${language(to)}`), words, el("div", { className: "bar" }, copied,
+        ...(state.voice ? [button({ className: "act" }, () => run("speak", undefined, translated), icon("sound"), t("helperRead"))] : [])));
+    } catch { if (alive()) { words.textContent = t("helperFailed"); place(); } else leave(); }
+  }
   /** With a single board there is nothing to choose. */
   async function ask() {
     try {
@@ -122,6 +162,7 @@ function draw() {
         return button({ title: where ? `${where} / ${name}` : name }, () => run("board", id), dot, el("span", { className: "name" }, name), ...(where ? [el("small", {}, where)] : []));
       }));
       fold(more, list);
+      fold(translate, result);
       boards.hidden = false;
       board.ariaExpanded = "true";
       place();
@@ -129,20 +170,21 @@ function draw() {
   }
   const more = button({ className: "more", ariaLabel: t("more"), title: t("more"), ariaExpanded: "false" }, (b) => {
     fold(board, boards);
+    fold(translate, result);
     list.hidden = !list.hidden;
     b.ariaExpanded = String(!list.hidden);
     place();
   }, icon("more"));
   const actions = el("div", { className: "bar", hidden: true },
-    ...(state.voice ? [act("read", "sound", "helperRead")] : []), board,
+    ...(state.voice ? [act("read", "sound", "helperRead")] : []), ...(length <= 40_000 ? [translate] : []), board,
     ...(length <= 1000 ? [act("task", "check", "helperTask")] : []), ...(length <= 5000 ? [act("sticker", "pin", "helperSticker")] : []), more);
   const sign = button({ className: "sign", ariaLabel: "fnq", title: "fnq", ariaExpanded: "false" }, (b) => {
     actions.hidden = !actions.hidden;
-    if (actions.hidden) { fold(more, list); fold(board, boards); }
+    if (actions.hidden) { fold(more, list); fold(board, boards); fold(translate, result); }
     b.ariaExpanded = String(!actions.hidden);
     place();
   }, icon("fnq"));
-  return [el("div", { className: "bar" }, sign, actions), list, boards];
+  return [el("div", { className: "bar" }, sign, actions), list, boards, result];
 }
 
 function show() {
@@ -186,14 +228,13 @@ function say(text, good) {
   timer = setTimeout(hide, good ? 1800 : 5000);
 }
 
-async function run(name, to) {
-  const text = getSelection().toString();
+async function run(name, to, text = getSelection().toString()) {
   if (["find", "hide", "off"].includes(name)) hide();
   try {
     const answer = await chrome.runtime.sendMessage({ helper: name, text, to });
     if (!answer?.ok) return say((answer?.error && t(`error_${answer.error.code}`)) || t("helperFailed"), false);
     const { board } = answer.ok;
-    say({ read: t("helperReading"), board: board ? t("noteSavedOn", board) : t("noteSaved"), task: t("helperTaskSaved"), sticker: t("helperStickerSaved") }[name], true);
+    say({ read: t("helperReading"), speak: t("helperReading"), board: board ? t("noteSavedOn", board) : t("noteSaved"), task: t("helperTaskSaved"), sticker: t("helperStickerSaved") }[name], true);
   } catch { if (alive()) say(t("helperFailed"), false); else leave(); }
 }
 

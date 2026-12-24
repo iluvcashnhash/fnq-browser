@@ -141,8 +141,9 @@ function selected() {
   return String(getSelection() ?? "");
 }
 
-/** `info` comes from the context menu. It has the text too, but without its lines. */
+/** `info` comes from the context menu. It has the text too, but without its lines. `given` is a text that stands in no page. */
 export async function readSelection(tab, info = {}) {
+  if (info.given) return read(info.given);
   let text = "";
   try {
     const target = info.frameId === undefined ? { tabId: tab.id, allFrames: true } : { tabId: tab.id, frameIds: [info.frameId] };
@@ -276,7 +277,7 @@ export async function control({ order, change, what }) {
   } else if (order === "sleep") {
     if (!SLEEP.includes(what)) throw Object.assign(new Error("not a time"), { code: "invalid" });
     port?.postMessage({ order, what });
-  } else if (["pause", "resume", "back", "next", "chapter"].includes(order)) port?.postMessage({ order, settings: await orders() });
+  } else if (["pause", "resume", "back", "next", "back15", "next15", "chapter"].includes(order)) port?.postMessage({ order, settings: await orders() });
   const voices = state.status === "download" ? await call({ op: "voice_status" }) : null;
   return { ...state, offer: await offer(), settings: await load(), voices, speeds: SPEEDS, names: VOICES };
 }

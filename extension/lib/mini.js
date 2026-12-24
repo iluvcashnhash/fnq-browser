@@ -5,7 +5,7 @@
 import { PAGES } from "./helper.js";
 
 const SCRIPT = { id: "mini", js: ["mini.js"], matches: PAGES.origins, runAt: "document_idle" };
-const ORDERS = new Set(["state", "pause", "resume", "back", "next", "chapter", "close"]);
+const ORDERS = new Set(["state", "pause", "resume", "back", "next", "back15", "next15", "chapter", "close"]);
 const area = chrome.storage.local;
 
 let deps;

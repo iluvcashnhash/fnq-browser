@@ -25,6 +25,8 @@ function desk(bodies, { paged = false, toc, ...more } = {}) {
     async stop(error = null) { if (this.status !== "idle" || error) { this.status = "idle"; this.error = error; aloud.changed(); } },
     pause() { this.status = "paused"; aloud.changed(); },
     resume() { this.status = "playing"; aloud.changed(); },
+    lacks(by) { return Math.max(0, -by - this.index * 4); }, // every phrase lasts four seconds here
+    jump(by) { this.move(Math.trunc(by / 4)); },
     move(by) { this.index = Math.max(0, Math.min(list.length - 1, this.index + by)); aloud.changed(); },
   };
   // Another book with the same parts, unless the test gives it its own.
@@ -120,6 +122,26 @@ test("a jump over a chapter is not heard, and going back crosses the beginning",
   assert.equal(reader.index, 0);
   await aloud.back({});
   assert.equal(words(), "Это фраза номер 3 из главы 2 этой книги.");
+});
+
+test("fifteen seconds back cross the beginning of a chapter, also in a pause", async () => {
+  const { aloud, reader, words } = desk([chapter(1, 8), chapter(2)]);
+  await aloud.start("b", [1, 0], {});
+  assert.equal(words(), "Глава 2");
+  await aloud.jump(-15, {});
+  // About three seconds each.
+  assert.match(words(), /^Это фраза номер [345] из главы 1/);
+  await aloud.jump(8, {});
+  assert.match(words(), /^Это фраза номер [567] из главы 1/);
+  await aloud.start("b", [1, 0], {});
+  reader.pause();
+  await aloud.jump(-15, {});
+  await settle();
+  assert.match(words(), /из главы 1/);
+  assert.equal(reader.status, "paused");
+  await aloud.start("b", [0, 0], {});
+  await aloud.jump(-15, {});
+  assert.equal(words(), "Глава 1", "nothing comes before the beginning");
 });
 
 test("the sleep timer lets the voice end its sentence", async () => {
