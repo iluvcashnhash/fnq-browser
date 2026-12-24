@@ -67,7 +67,8 @@ jobs:
           files=$(grep -hE '^\+\+\+ b/.*\.(cc|mm)$' fnq/patches/*.patch | sed 's#^+++ b/\(.*\)$#../../\1^#' | sort -u)
           echo "$files"
           export SISO_PATH="$_siso_path"
-          python3 "$_depot_tools_dir/autoninja.py" -C "$_out_dir" third_party/fnq $files
+          # -k 0: all mistakes at once, and not one at each try.
+          python3 "$_depot_tools_dir/autoninja.py" -k 0 -C "$_out_dir" third_party/fnq components/helium_onboarding $files
 
       # Stops by itself about an hour before GitHub's limit of six hours.
       - name: Build

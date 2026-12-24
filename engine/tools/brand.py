@@ -15,8 +15,8 @@ from pathlib import Path
 
 ENGINE = Path(__file__).resolve().parent.parent
 NAME = "FnQ"
-# Helium's services, servers and authors stay Helium's.
-OURS = r"\bHelium(?!\w| [Ss]ervices| servers?\b| push\b| Authors)"
+# Helium's services, servers, partners and authors stay Helium's: what is paid to a partner supports Helium, not us.
+OURS = r"(?<!development of )\bHelium(?!\w| [Ss]ervices| servers?\b| push\b| Authors| [Pp]artner)"
 
 
 def change(path, *pairs):
@@ -55,7 +55,9 @@ def main():
     helium = root / "helium-chromium"
     change(helium / "utils/name_substitution_utils.py",
            (r"r'\1helium://'),", rf"r'\1fnq://'),{chr(10)}    (r'helium://', r'fnq://'),{chr(10)}    (r'{OURS}', r'{NAME}'),"),
-           (r"(r'(?:Google )?Chrom(e|ium)(?!\w)', r'Helium')", rf"(r'(?:Google )?Chrom(e|ium)(?!\w)', r'{NAME}')"))
+           (r"(r'(?:Google )?Chrom(e|ium)(?!\w)', r'Helium')", rf"(r'(?:Google )?Chrom(e|ium)(?!\w)', r'{NAME}')"),
+           # Helium's setup page cannot read a file of texts with a header that was not there before.
+           ("xml_declaration=True), fp_map", "xml_declaration=text.lstrip().startswith('<?xml')), fp_map"))
     names = helium / "utils/name_substitution.py"
     text = names.read_text(encoding="utf-8")
     check = re.search(r"def replacement_sanity\(\):.*?\n\n\n", text, re.S)
