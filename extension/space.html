@@ -2,7 +2,7 @@
 <html>
 <head>
   <meta charset="utf-8"><title>fnq</title>
-  <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="look.css"><link rel="stylesheet" href="paper.css"><link rel="stylesheet" href="space.css"><link rel="stylesheet" href="keep.css">
+  <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="look.css"><link rel="stylesheet" href="paper.css"><link rel="stylesheet" href="space.css"><link rel="stylesheet" href="shelves.css"><link rel="stylesheet" href="keep.css">
   <script type="module" src="space.js"></script><script src="mini.js" defer></script>
 </head>
 <body>
@@ -15,7 +15,7 @@
   <main>
     <header id="head">
       <span id="avatar"></span>
-      <div><h1></h1><p id="counts" class="muted"></p></div>
+      <div><nav id="path" data-t-label="folderPath" hidden></nav><h1></h1><p id="counts" class="muted"></p></div>
       <button id="sleep" class="square" data-t-label="sleepFolder"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#moon"/></svg></button>
       <button id="look-of" class="square" data-t-label="folderLook"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#picture"/></svg></button>
       <button id="more" class="square" data-t-label="more" aria-haspopup="menu"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#more"/></svg></button>
@@ -27,17 +27,21 @@
       <div id="will" hidden></div>
     </form>
     <p id="problem" class="notice" hidden></p>
+    <div id="inside" role="group" data-t-label="insideHere"></div>
     <section id="first" class="panel" hidden>
       <h2 data-t="spaceFirst"></h2><p class="muted" data-t="spaceFirstHow"></p>
       <div class="starts">
         <button id="start-tabs"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#window"/></svg><b data-t="startTabs"></b><small></small></button>
         <button id="start-note"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#pen"/></svg><b data-t="startNote"></b><small data-t="startNoteHow"></small></button>
-        <button id="start-file" aria-haspopup="menu"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#file"/></svg><b data-t="startFile"></b><small data-t="startFileHow"></small></button>
+        <button id="start-board"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#board"/></svg><b data-t="newBoard"></b><small data-t="startBoardHow"></small></button>
+        <button id="start-mark"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#bookmark"/></svg><b data-t="startMark"></b><small data-t="startMarkHow"></small></button>
+        <button id="start-file" aria-haspopup="menu"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#plus"/></svg><b data-t="addThing"></b><small data-t="startAnyHow"></small></button>
       </div>
     </section>
-    <div id="chips"><div id="views" role="group" data-t-label="spaceShow"></div><button id="order" aria-haspopup="menu" data-t-label="orderHow"><span></span><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#chevron"/></svg></button></div>
+    <div id="chips"><div id="views" role="group" data-t-label="spaceShow"></div><button id="add-any" aria-haspopup="menu" data-t-label="addThing"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#plus"/></svg><span data-t="addThing"></span></button><button id="order" aria-haspopup="menu" data-t-label="orderHow"><span></span><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#chevron"/></svg></button></div>
     <p id="nothing" class="muted" data-t="nothingFound" hidden></p>
     <div id="panels">
+      <div class="column">
       <section class="panel" data-panel="tabs">
         <header><h2><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#page"/></svg><span data-t="modeTabs"></span></h2>
           <button id="keep" class="mini" data-t-label="startTabs"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#window"/></svg><span data-t="save"></span></button>
@@ -46,17 +50,43 @@
         <div class="group" data-group="open"><h3><span data-t="spaceOpen"></span> <em></em></h3><ul class="tiles"></ul><button class="link all"></button></div>
         <div class="group" data-group="saved"><h3><span data-t="spaceSaved"></span> <em></em><button id="open-all" class="mini"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#play"/></svg><span data-t="openAll"></span></button></h3><ul class="tiles"></ul><button class="link all"></button></div>
       </section>
+      <section class="panel" data-panel="marks" id="marks">
+        <header><h2><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#bookmark"/></svg><span data-t="spaceMarks"></span></h2>
+          <button id="add-group" class="mini"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#plus"/></svg><span data-t="group"></span></button>
+          <button id="add-mark" class="mini"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#plus"/></svg><span data-t="mark"></span></button>
+          <button class="square whole" data-t-label="spaceWhole"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#full"/></svg></button></header>
+        <p id="no-marks" class="muted" data-t="noBookmarks"></p>
+        <div id="mark-groups"></div>
+      </section>
+      </div>
+      <div class="column">
       <section class="panel" data-panel="notes">
         <header><h2><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#card"/></svg><span data-t="spaceNotes"></span></h2>
-          <button id="board" class="mini"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#board"/></svg><span data-t="board"></span></button>
           <button class="square whole" data-t-label="spaceWhole"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#full"/></svg></button></header>
+        <div id="boards" role="group" data-t-label="boardsHere"></div>
         <div class="group" data-group="notes"><button id="new-note" class="wide"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#plus"/></svg><span data-t="spaceNewNote"></span></button><ul class="papers"></ul><button class="link all"></button></div>
+      </section>
+      <section class="panel" data-panel="books">
+        <header><h2><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#books"/></svg><span data-t="books"></span></h2>
+          <button class="square whole" data-t-label="spaceWhole"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#full"/></svg></button></header>
+        <div class="group" data-group="books"><ul class="files covers"></ul><button class="link all"></button></div>
+      </section>
+      <section class="panel" data-panel="repos">
+        <header><h2><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#code"/></svg><span data-t="spaceRepos"></span></h2>
+          <button class="square whole" data-t-label="spaceWhole"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#full"/></svg></button></header>
+        <div class="group" data-group="repos"><ul class="tiles"></ul><button class="link all"></button></div>
+      </section>
+      <section class="panel" data-panel="vaults">
+        <header><h2><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#diamond"/></svg><span data-t="spaceVaults"></span></h2>
+          <button class="square whole" data-t-label="spaceWhole"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#full"/></svg></button></header>
+        <div class="group" data-group="vaults"><ul class="tiles"></ul><button class="link all"></button></div>
       </section>
       <section class="panel" data-panel="files">
         <header><h2><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#file"/></svg><span data-t="spaceFiles"></span></h2>
           <button class="square whole" data-t-label="spaceWhole"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#full"/></svg></button></header>
         <div class="group" data-group="files"><ul class="files"></ul><button class="link all"></button></div>
       </section>
+      </div>
     </div>
   </main>
   <div id="picked" role="toolbar" data-t-label="spacePickedBar" hidden></div>

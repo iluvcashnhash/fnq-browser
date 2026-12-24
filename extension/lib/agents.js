@@ -10,6 +10,7 @@ import { extractPage } from "./extract.js";
 import { pageTool } from "./page-tools.js";
 import { CUT, redact } from "./redact.js";
 import { cardsOf, noteOf as splitNote } from "./note.js";
+import { shelved } from "./shelved.js";
 import { HOME, HOME_TASKS, addSticker, editTasks, homeNames, placeOf, taskLine, tasksOf, ticked } from "./tasks.js";
 
 const t = chrome.i18n.getMessage;
@@ -17,6 +18,7 @@ const area = chrome.storage.session;
 const PART = 48_000; // characters in one answer, about what an agent accepts at once
 const LONGEST = 2_000_000; // more text of one page than this is never looked at
 const KEEP = 200;
+const KEPT = 300; // bookmarks of one folder in one answer
 const LOAD = 15_000;
 const COLORS = ["pink", "purple", "blue", "cyan", "green", "yellow", "orange", "red", "grey"];
 
@@ -296,11 +298,30 @@ async function folderOf(id) {
   if (!folder) throw new Told("There is no such folder. Call folders_list.");
   return folder;
 }
+/** What a folder keeps for long, by what an agent calls it. A long list is cut, and the agent is told. */
+function kept(folder, { groups, things }) {
+  const names = new Map(groups.map((g) => [g.id, g.name]));
+  const mine = things.filter((x) => x.folder === folder);
+  const of = (kind) => mine.filter((x) => x.what.kind === kind);
+  const list = (name, all, show) => (all.length ? { [name]: all.slice(0, KEPT).map(show), ...(all.length > KEPT ? { [`${name}_not_listed`]: all.length - KEPT } : {}) } : {});
+  return {
+    ...list("bookmarks", of("bookmark"), ({ id, title, what }) => ({ id, title, url: what.url, group: names.get(what.group) })),
+    ...list("repositories", of("repo"), ({ id, title, what }) => ({ id, title, url: what.url })),
+    ...list("obsidian_vaults", of("vault"), ({ id, title }) => ({ id, title })),
+  };
+}
+/** One thing of a folder: an item, or something from its shelves. */
+async function thingOf(folder, id) {
+  const item = folder.items.find((i) => i.id === id);
+  const entry = item ? null : (await shelved(hands.request, folder.id)).things.find((x) => x.id === id);
+  if (!item && !entry) throw new Told("The folder holds no such thing.");
+  return { item, entry };
+}
 const allCards = (board) => cardsOf(hands.request, board);
 /** Every board, the shared one first. Boards of their own came later than folders. */
 async function boards() {
   const own = await hands.request({ op: "board_list" }).then((l) => l.boards, () => []);
-  return [{ id: null, name: "shared" }, ...own.map(({ id, name }) => ({ id, name })), ...(await allFolders()).map(({ id, name }) => ({ id, name }))];
+  return [{ id: null, name: "shared" }, ...own.map(({ id, name, folder }) => ({ id, name, ...(folder ? { folder } : {}) })), ...(await allFolders()).map(({ id, name }) => ({ id, name }))];
 }
 async function boardOf(id) {
   const board = (await boards()).find((b) => b.id === (id ?? null));
@@ -374,10 +395,14 @@ export const TOOLS = {
       return quoted(result.url, lines.join("\n") || "(no controls)", result.more ? ` ${result.more} more controls are not listed.` : "");
     } };
   } },
-  folders_list: { plan: async () => lasting(async () => (await allFolders()).map((f) => ({
-    id: f.id, name: f.name, color: f.color,
+  folders_list: { plan: async () => lasting(async () => {
+    const [folders, shelves] = await Promise.all([allFolders(), shelved(hands.request)]);
+    return folders.map((f) => ({
+    id: f.id, name: f.name, color: f.color, parent: f.parent,
     items: f.items.map((i) => ({ id: i.id, title: i.title, kind: i.target.kind, url: i.target.url, query: i.target.query, tabs: i.target.tabs })),
-  }))) },
+    ...kept(f.id, shelves),
+    }));
+  }) },
   notes_list: { plan: async ({ board, from = 0 }) => {
     const here = await boardOf(board);
     return { place: here.name, run: async () => {
@@ -395,7 +420,7 @@ export const TOOLS = {
     } };
   } },
   notes_search: { plan: async ({ query }) => ({ detail: text(query, "query"), run: () => hands.request({ op: "search", query }) }) },
-  tasks_list: { plan: async () => lasting(async () => (await homeTasks()).map(({ at, text: said, done }) => ({ task: at, text: said, done }))) },
+  tasks_list: { plan: async () => lasting(async () => (await homeTasks()).map(({ at, text: said, done, day }) => ({ task: at, text: said, done, ...(day ? { day } : {}) }))) },
   history_search: { plan: async ({ query }) => ({ detail: text(query, "query"), run: async () =>
     (await chrome.history.search({ text: query, startTime: 0, maxResults: 50 })).filter((h) => /^https?:/.test(h.url))
       .map((h) => ({ title: h.title, url: h.url, last: new Date(h.lastVisitTime).toISOString() })) }) },
@@ -449,11 +474,11 @@ export const TOOLS = {
     } };
   } },
 
-  folder_create: { act: true, plan: async ({ name, color }) => {
+  folder_create: { act: true, plan: async ({ name, color, parent }) => {
     text(name, "name");
     colorOf(color);
     return { detail: name, run: async () => {
-      const folder = await hands.request({ op: "folder_create", name });
+      const folder = await hands.request({ op: "folder_create", name, ...(parent && { parent }) });
       return color ? hands.request({ op: "folder_update", id: folder.id, name: folder.name, color }) : folder;
     } };
   } },
@@ -475,18 +500,25 @@ export const TOOLS = {
   } },
   folder_add_site: { act: true, plan: async ({ folder, url, title = "" }) => {
     const [f, to] = [await folderOf(folder), address(url)];
-    return { place: f.name, detail: to, run: () => hands.request({ op: "item_add_site", folder: f.id, title, url: to }) };
+    return { place: f.name, detail: to, run: async () => {
+      const { added, known } = await hands.request({ op: "shelf_add", folder: f.id, group: null, links: [{ title, url: to, kind: "auto" }] });
+      if (!added.length && !known.length) throw new Told("fnq cannot keep this address.");
+      const [{ id, title: name, what }] = [...added, ...known];
+      return { id, title: name, kind: what.kind, already_there: added.length ? undefined : true };
+    } };
   } },
   folder_remove_item: { act: true, plan: async ({ folder, item }) => {
     const f = await folderOf(folder);
-    const it = f.items.find((i) => i.id === item);
-    if (!it) throw new Told("The folder holds no such thing.");
-    return { place: f.name, detail: it.title, run: () => hands.request({ op: "item_remove", folder: f.id, item }) };
+    const { item: it, entry } = await thingOf(f, item);
+    return { place: f.name, detail: (it ?? entry).title, run: () => hands.request(it ? { op: "item_remove", folder: f.id, item } : { op: "shelf_remove", ids: [item] }) };
   } },
   item_open: { act: true, plan: async ({ folder, item }) => {
     const f = await folderOf(folder);
-    const it = f.items.find((i) => i.id === item);
-    if (!it) throw new Told("The folder holds no such thing.");
+    const { item: it, entry } = await thingOf(f, item);
+    if (entry) {
+      const { url } = entry.what;
+      return { place: f.name, detail: [entry.title, url].filter(Boolean).join("\n"), run: async (signal) => (url ? brief(await loaded((await chrome.tabs.create({ url })).id, signal)) : hands.request({ op: "shelf_open", id: entry.id })) };
+    }
     const { kind, url, query, tabs } = it.target;
     if (kind === "window") return { place: f.name, detail: [it.title, ...tabs.map((tab) => tab.url)].join("\n"), run: () => openWindow(it.target).then(() => null) };
     const to = kind === "site" ? url : kind === "search" ? `https://www.google.com/search?${new URLSearchParams({ q: query })}` : null;

@@ -25,8 +25,8 @@ async function appear() {
   if ((await chrome.scripting.getRegisteredContentScripts({ ids: [SCRIPT.id] })).length) return;
   await chrome.scripting.registerContentScripts([SCRIPT]);
   const tabs = await chrome.tabs.query({ url: PAGES.origins, discarded: false });
-  // Some pages belong to the browser and refuse.
-  await Promise.all(tabs.map((tab) => chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: SCRIPT.js }).catch(() => {})));
+  // Not awaited: a tab that never finishes loading would hold up everything after this. Some pages belong to the browser and refuse.
+  for (const tab of tabs) chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: SCRIPT.js }).catch(() => {});
 }
 
 export const turn = (on) => inOrder(async () => {
@@ -40,15 +40,15 @@ const hide = (site) => inOrder(async () => write({ hidden: [...new Set([...(awai
 export const show = (site) => inOrder(async () => write({ hidden: (await read()).hidden.filter((s) => s !== site) }));
 
 /**
- * `does` holds what a page may ask for: `read`, `board`, `task`, `sticker`, `find`. Each gets the text and the
- * sender, and starts at once, because the browser opens its side panel only straight from a click.
+ * `does` holds what a page may ask for: `read`, `boards`, `board`, `task`, `sticker`, `find`. Each gets the text, the
+ * sender and the board that was picked, and starts at once, because the browser opens its side panel only straight from a click.
  */
 export function start(does) {
   const all = { ...does, hide: (_, { tab }) => hide(new URL(tab.url).hostname), off: () => turn(false) };
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (sender.id !== chrome.runtime.id || !sender.tab || !Object.hasOwn(all, message?.helper ?? "")) return;
     const text = String(message.text ?? "").trim();
-    const work = text.length > LONGEST ? Promise.reject(Object.assign(new Error("too long"), { code: "helper_long" })) : Promise.resolve(all[message.helper](text, sender));
+    const work = text.length > LONGEST ? Promise.reject(Object.assign(new Error("too long"), { code: "helper_long" })) : Promise.resolve(all[message.helper](text, sender, message.to));
     work.then((ok) => respond({ ok: ok ?? {} }), (e) => { console.warn("fnq:", e.code, e.message); respond({ error: { code: e.code ?? "unknown" } }); });
     return true;
   });

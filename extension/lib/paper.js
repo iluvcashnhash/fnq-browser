@@ -13,7 +13,7 @@ export const split = (text) => (/^\s*(([-*#>]|\d+[.)]) |!\[)/.test(text) ? { tit
 const onlyEmoji = (text) => /^[\p{Extended_Pictographic}\p{Emoji_Component}\s]{1,24}$/u.test(text) && /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(text);
 
 /** Everything that a card must name when its place or color changes. */
-export const placeOfCard = ({ id, folder, parent, x, y, color, trashed, w, h, layer }) => ({ id, folder, parent, x, y, color, trashed, w, h, layer });
+export const placeOfCard = ({ id, folder, parent, links, x, y, color, trashed, w, h, layer }) => ({ id, folder, parent, ...(links ? { links } : {}), x, y, color, trashed, w, h, layer });
 
 /**
  * `make` saves a new card and `refresh` loads everything again. `words` names the

@@ -1,9 +1,11 @@
-/** The page of one folder: its tabs, notes, files and programs in one place. */
+/** The page of one folder: its tabs, bookmarks, notes, books and files in one place. */
 import { attempt, el, explain, favicon, host, icon, onEvent, send, t, toast, translate } from "./lib/ui.js";
 import { openFile, saveFile, size } from "./lib/canvas/art.js";
 import { kindOf, upload, urlOf } from "./lib/canvas/media.js";
 import { askName } from "./lib/dialog.js";
-import { editFolder, folderMenu, newFolder, openSpace } from "./lib/folder-menu.js";
+import { boardActions, newBoard, shelfOf } from "./lib/boards.js";
+import { editFolder, folderMenu, folderRows, mayLieIn, newFolder, openSpace, putInto } from "./lib/folder-menu.js";
+import { branch, childrenOf, pathOf } from "./lib/tree.js";
 import { avatarOf, coverImage } from "./lib/look.js";
 import { editLook } from "./lib/look-dialog.js";
 import { askTabs, keep as keepTabs } from "./lib/keep-tabs.js";
@@ -13,8 +15,9 @@ import { readable } from "./lib/markdown.js";
 import { papers, placeOfCard } from "./lib/paper.js";
 import { arrange, sortable } from "./lib/sort.js";
 import { untidy } from "./lib/tidy.js";
-import { addressOf, isWeb, openWindow, webUrl } from "./lib/web.js";
-import { bookMenu, pictureOf } from "./lib/books.js";
+import { isWeb, openWindow, webUrl } from "./lib/web.js";
+import { allBooks, bookMenu, pictureOf, state as readSoFar } from "./lib/books.js";
+import { addLinks, askGroup, groupMenu, isRepo, linkMissing, linkOf, shelvesOf, tellAdded, vaultMenu } from "./lib/shelves.js";
 
 translate();
 const $ = (s) => document.querySelector(s);
@@ -22,10 +25,18 @@ const id = new URLSearchParams(location.search).get("folder");
 const own = await chrome.tabs.getCurrent();
 const ask = ({ op, ...fields }) => host(op, fields);
 
-const VIEWS = { all: "spaceAll", tabs: "modeTabs", notes: "spaceNotes", files: "spaceFiles" };
-const PANEL = { open: "tabs", saved: "tabs", notes: "notes", files: "files" };
+const VIEWS = { all: "spaceAll", tabs: "modeTabs", marks: "spaceMarks", notes: "spaceNotes", books: "books", repos: "spaceRepos", vaults: "spaceVaults", files: "spaceFiles" };
+const PANEL = { open: "tabs", saved: "tabs", notes: "notes", books: "books", repos: "repos", vaults: "vaults", files: "files" };
+/** Shelves that are shown only when something lies on them. */
+const RARE = ["books", "repos", "vaults"];
 /** How many of each fit next to the others. The rest waits behind a button. */
-const SHORT = { open: 12, saved: 18, notes: 8, files: 14 };
+const SHORT = { open: 12, saved: 18, notes: 8, books: 8, repos: 8, vaults: 8, files: 14 };
+const SHORT_MARKS = 12;
+const FIRST_MARKS = 300; // bookmarks of a group in the whole view, and 1000 more with every click
+/** Every group of bookmarks is a group on the page. The one without a name is for those that have none. */
+const markGroup = (group) => `marks:${group ?? ""}`;
+const isMarks = (name) => name.startsWith("marks:");
+const panelOf = (name) => (isMarks(name) ? "marks" : PANEL[name]);
 const OPEN_LIMIT = 20; // more tabs at once would stall the browser
 const ORDERS = { mine: "orderMine", name: "orderName", new: "orderNew" };
 
@@ -33,12 +44,17 @@ let windowId = own.windowId;
 let folders = [];
 let folder = null;
 let cards = [];
+let shelf = []; // all boards
+let shelves = { groups: [], things: [] }; // bookmarks and what else is kept for long
+let books = new Map(); // the books of this folder
+const more = new Map(); // group -> how many of its bookmarks are shown
 let tabs = [];
 let around = []; // open sites in all windows
 let copying = null; // how much of the dropped files is here
 let things = new Map(); // key -> thing
 let started = false; // somebody chose to write a note in an empty folder
 let dragged = null; // keys of what is being dragged
+let lifted = false; // a group of bookmarks or a folder is being dragged
 let view = Object.hasOwn(VIEWS, location.hash.slice(1)) ? location.hash.slice(1) : "all";
 let { spaceOrder: order = "mine" } = await chrome.storage.local.get("spaceOrder");
 const picked = new Set();
@@ -48,17 +64,23 @@ const field = $("#go").elements.q;
 /* ---------- loading ---------- */
 
 let turn = 0;
+/** The head of the page can be pressed before the folder is there. */
+const { promise: folderIsHere, resolve: folderCame } = Promise.withResolvers();
 async function load() {
   const mine = ++turn;
   try {
     const all = await host("folder_list");
     const here = all.find((f) => f.id === id);
     if (!here) return location.replace("newtab.html");
-    const [found] = await Promise.all([cardsOf(ask, id), loadTabs()]);
+    const reads = here.items.some((i) => i.target.kind === "book");
+    const [found, boards, kept, library] = await Promise.all([cardsOf(ask, id), host("board_list"), shelvesOf(id), reads ? allBooks().catch(() => []) : [], loadTabs()]);
     if (mine !== turn) return;
-    [folders, folder, cards] = [all, here, found];
-    $("#problem").hidden = true;
+    [folders, folder, cards, shelf, shelves] = [all, here, found, shelfOf(all, boards), kept];
+    books = new Map(library.map((book) => [book.id, book]));
+    $("#problem").hidden = !kept.old;
+    if (kept.old) $("#problem").textContent = t("oldHost");
     draw();
+    folderCame();
   } catch (e) {
     $("#problem").textContent = explain(e);
     $("#problem").hidden = false;
@@ -93,13 +115,26 @@ const ofItem = (item, at) => {
     const { tabs: inside } = item.target;
     return { key: `item:${item.id}`, group: "saved", kind, title: item.title, sub: t("tabCount", inside.length), also: inside.map((tab) => `${tab.title} ${tab.url}`).join(" "), when: at, item };
   }
-  return { key: `item:${item.id}`, group: kind === "site" ? "saved" : "files", kind, title: item.title, sub: kind === "site" ? site(url) : t({ search: "addSearch", app: "addApp", file: "addFile", book: "addBook" }[kind]), url, when: at, item };
+  if (kind === "book") {
+    const book = books.get(item.target.book);
+    return { key: `item:${item.id}`, group: "books", kind, title: item.title, sub: book ? readSoFar(book) : t("addBook"), also: book?.author, url, when: at, item };
+  }
+  return { key: `item:${item.id}`, group: kind === "site" ? "saved" : "files", kind, title: item.title, sub: kind === "site" ? site(url) : t({ search: "addSearch", app: "addApp", file: "addFile" }[kind]), url, when: at, item };
 };
 const ofCard = (card) => {
   const thing = { key: `card:${card.id}`, when: card.created, card };
   if (!card.art) return { ...thing, group: "notes", kind: "note", title: card.title || readable(card.body).trim().slice(0, 80) || t("untitled") };
   if (card.art.kind !== "media") return null; // ink and shapes make sense only on the board
   return { ...thing, group: "files", kind: "media", title: card.title || card.art.name, sub: size(card.art.bytes) };
+};
+
+const ofShelf = (entry, at) => {
+  const { title, what } = entry;
+  const thing = { key: `shelf:${entry.id}`, title, when: at, shelf: entry };
+  if (what.kind === "vault") return { ...thing, group: "vaults", kind: "vault" };
+  if (what.kind === "bookmark") return { ...thing, group: markGroup(what.group), kind: "mark", sub: site(what.url), url: what.url };
+  const name = what.url.replace("https://github.com/", "");
+  return { ...thing, group: "repos", kind: "repo", sub: name === title ? "" : name, url: what.url };
 };
 
 const words = () => field.value.toLocaleLowerCase().split(/\s+/).filter(Boolean);
@@ -124,8 +159,8 @@ let railLook = "";
 let headLook = "";
 
 function draw() {
-  if (!folder || dragged) return;
-  things = new Map([...tabs.map(ofTab), ...folder.items.map(ofItem), ...cards.map(ofCard)].filter(Boolean).map((x) => [x.key, x]));
+  if (!folder || dragged || lifted) return;
+  things = new Map([...tabs.map(ofTab), ...shelves.things.map(ofShelf), ...folder.items.map(ofItem), ...cards.map(ofCard)].filter(Boolean).map((x) => [x.key, x]));
   for (const key of picked) if (!things.has(key)) picked.delete(key);
   for (const key of nodes.keys()) if (!things.has(key)) nodes.delete(key);
   drawRail();
@@ -133,19 +168,28 @@ function draw() {
 
   const all = [...things.values()];
   const wanted = words();
-  const empty = !all.length && !started && !notes.busy() && copying === null;
+  if (RARE.includes(view) && !all.some((x) => x.group === view)) view = "all"; // its last thing has gone
+  const empty = !all.length && !shelves.groups.length && !shelf.some((b) => b.own && b.folder === id) && !started && !notes.busy() && copying === null;
   $("#first").hidden = !empty;
   $("#start-tabs small").textContent = around.length ? t("startTabsHow", around.length, new Set(around.map((tab) => tab.windowId)).size) : t("noTabsOpen");
   $("#chips").hidden = $("#panels").hidden = empty;
   document.body.dataset.view = view;
   drawChips(all);
+  drawBoards();
+  const folderHits = drawInside(wanted);
+  $("#boards").hidden = wanted.length > 0;
 
   const held = holdFocus();
   let hits = 0;
-  for (const name of Object.keys(PANEL)) {
-    const inside = all.filter((x) => x.group === name);
+  drawMarkGroups();
+  const byGroup = Map.groupBy(all, (x) => x.group);
+  for (const name of groupNames()) {
+    const inside = byGroup.get(name) ?? [];
     const fit = sorted(inside.filter((x) => matches(x, wanted)), name);
-    const shown = view === "all" && !wanted.length ? fit.slice(0, SHORT[name]) : fit;
+    const short = view === "all" && !wanted.length;
+    const folded = !wanted.length && isMarks(name) && Boolean(markGroupOf(name)?.folded);
+    const room = folded ? 0 : isMarks(name) ? (short ? SHORT_MARKS : more.get(name) ?? FIRST_MARKS) : short ? SHORT[name] : Infinity;
+    const shown = fit.slice(0, room);
     hits += fit.length;
     const group = groupOf(name);
     const count = group.querySelector("em");
@@ -154,40 +198,73 @@ function draw() {
     // An open editor stays until its text is saved, and then everything is drawn anew.
     if (name !== "notes" || !notes.busy()) arrange(listOf(name), [...shown.map(nodeOf), ...extra(name, wanted)]);
     const rest = group.querySelector(".all");
-    rest.hidden = shown.length === fit.length;
+    rest.hidden = folded || shown.length === fit.length;
     rest.textContent = t("spaceRest", fit.length);
   }
   for (const panel of document.querySelectorAll("[data-panel]")) {
     const groups = [...panel.querySelectorAll(".group")];
-    panel.hidden = (view !== "all" && view !== panel.dataset.panel) || (wanted.length > 0 && groups.every((g) => g.dataset.found === "0"));
-    for (const g of groups) g.hidden = g.dataset.found === "0" && (wanted.length > 0 || g.dataset.group === "open");
+    const { panel: name } = panel.dataset;
+    panel.hidden = (view !== "all" && view !== name) || ((wanted.length > 0 || RARE.includes(name)) && groups.every((g) => g.dataset.found === "0"));
+    // Bookmarks without a group need no place of their own as long as there are none.
+    for (const g of groups) g.hidden = g.dataset.found === "0" && (wanted.length > 0 || ["open", markGroup(null)].includes(g.dataset.group));
   }
+  for (const column of document.querySelectorAll(".column")) column.hidden = [...column.children].every((panel) => panel.hidden);
+  $("#no-marks").hidden = wanted.length > 0 || shelves.groups.length > 0 || all.some((x) => x.kind === "mark");
   $("#new-note").hidden = wanted.length > 0;
   $("#open-all").hidden = !all.some((x) => x.kind === "site") || wanted.length > 0;
   $("#twins").hidden = !twins().length;
-  $("#nothing").hidden = !wanted.length || [...document.querySelectorAll("[data-panel]")].some((p) => !p.hidden);
+  $("#nothing").hidden = !wanted.length || folderHits.length > 0 || [...document.querySelectorAll("[data-panel]")].some((p) => !p.hidden);
   for (const whole of document.querySelectorAll(".whole")) {
     whole.title = whole.ariaLabel = t(view === "all" ? "spaceWhole" : "spaceBack");
     whole.ariaPressed = view !== "all";
   }
-  drawWill(hits);
+  drawWill(hits, folderHits[0]);
   drawPicked();
   giveFocus(held);
 }
 
 function drawRail() {
-  const look = JSON.stringify(folders.map((f) => [f.id, f.name, f.color, f.look]));
+  const row = branch(folders, id);
+  const look = JSON.stringify(row.map(({ folder: f, depth }) => [f.id, f.name, f.color, f.look, depth]));
   if (look === railLook) return;
   railLook = look;
-  $("#folders").replaceChildren(...folders.map((f) => el("button", {
-    class: "place", title: f.name, "aria-label": f.name, "aria-current": String(f.id === id), data: { id: f.id, color: f.color },
+  $("#folders").replaceChildren(...row.map(({ folder: f, depth }) => el("button", {
+    class: depth ? "place deep" : "place", title: f.name, "aria-label": f.name, "aria-current": String(f.id === id), data: { id: f.id, color: f.color },
     onclick: attempt(() => (f.id === id ? null : openSpace(f.id, windowId))), oncontextmenu: (e) => folderMenu(e, f, folders, windowId),
   }, avatarOf(f) ?? letter(f))));
   $("#folders [aria-current=true]").scrollIntoView({ block: "nearest" });
 }
 const letter = (f) => [...new Intl.Segmenter().segment(f.name)][0].segment.toUpperCase();
 
+let insideLook = "";
+/** The folders in this one. Returns those that fit what is typed. */
+function drawInside(wanted) {
+  const all = childrenOf(folders, id);
+  const fit = all.filter((f) => matches({ title: f.name }, wanted));
+  const look = JSON.stringify([fit.map((f) => [f.id, f.name, f.color, f.look, childrenOf(folders, f.id).length]), wanted.length > 0]);
+  $("#inside").hidden = wanted.length > 0 && !fit.length;
+  if (look === insideLook) return wanted.length ? fit : [];
+  insideLook = look;
+  $("#inside").replaceChildren(...fit.map((f) => {
+    const deeper = childrenOf(folders, f.id).length;
+    return el("button", { class: "inside", draggable: true, title: f.name, data: { id: f.id, color: f.color }, onclick: attempt(() => openSpace(f.id, windowId)), oncontextmenu: (e) => folderMenu(e, f, folders, windowId) },
+      el("span", { class: "place", "aria-hidden": "true" }, avatarOf(f) ?? letter(f)), el("span", { class: "names" }, el("b", { class: "ellipsis" }, f.name), deeper ? el("small", {}, t("foldersInside", deeper)) : null));
+  }), ...(wanted.length ? [] : [el("button", { id: "new-inside", onclick: () => newFolder(folders, windowId, id) }, icon("plus"), t("newInside"))]));
+  return wanted.length ? fit : [];
+}
+
+let pathLook = "";
+function drawPath() {
+  const path = pathOf(folders, id).slice(0, -1);
+  const look = JSON.stringify(path.map((f) => [f.id, f.name]));
+  if (look === pathLook) return;
+  pathLook = look;
+  $("#path").hidden = !path.length;
+  $("#path").replaceChildren(...path.flatMap((f, i) => [i ? el("span", { "aria-hidden": "true" }, "/") : null, el("button", { title: f.name, onclick: attempt(() => openSpace(f.id, windowId)) }, f.name)]).filter(Boolean));
+}
+
 function drawHead() {
+  drawPath();
   const look = JSON.stringify([folder.name, folder.color, folder.look]);
   if (look !== headLook) {
     headLook = look;
@@ -197,17 +274,81 @@ function drawHead() {
     $("#glow").replaceChildren(...[coverImage(folder)].filter(Boolean));
   }
   const count = (group) => [...things.values()].filter((x) => x.group === group).length;
-  $("#counts").textContent = things.size ? t("spaceCounts", count("open"), count("saved"), count("notes"), count("files")) : t("spaceEmpty");
+  const marks = [...things.values()].filter((x) => x.kind === "mark").length;
+  $("#counts").textContent = things.size ? t("spaceCounts", count("open"), count("saved"), marks, count("notes"), count("files")) : t("spaceEmpty");
+}
+
+const markGroupOf = (name) => shelves.groups.find((g) => markGroup(g.id) === name);
+const groupNames = () => [...Object.keys(PANEL), ...shelves.groups.map((g) => markGroup(g.id)), markGroup(null)];
+const marksIn = (name) => [...things.values()].filter((x) => x.group === name);
+const markNodes = new Map(); // name of the group on the page -> its element
+/** The groups of bookmarks in their order, and last the place for those without one. */
+function drawMarkGroups() {
+  const list = [...shelves.groups, null];
+  const names = new Set(list.map((g) => markGroup(g?.id)));
+  for (const name of markNodes.keys()) if (!names.has(name)) markNodes.delete(name);
+  arrange($("#mark-groups"), list.map((g) => {
+    const name = markGroup(g?.id);
+    if (!markNodes.has(name)) markNodes.set(name, buildMarkGroup(name));
+    const node = markNodes.get(name);
+    node.querySelector("h3").hidden = !shelves.groups.length;
+    node.querySelector("b").textContent = g?.name ?? t("noGroup");
+    node.querySelector(".open-group").hidden = !things.size || !marksIn(name).length;
+    if (g) {
+      node.dataset.id = g.id;
+      node.querySelector(".fold").ariaExpanded = !g.folded;
+      node.querySelector(".group-dots").ariaLabel = t("thingActions", g.name);
+    }
+    return node;
+  }));
+}
+function buildMarkGroup(name) {
+  const own = name !== markGroup(null);
+  const now = () => markGroupOf(name);
+  const title = [el("b", { class: "ellipsis" }), el("em")];
+  const node = el("div", { class: "group", data: { group: name } },
+    el("h3", {},
+      own ? el("button", { class: "fold", onclick: attempt(async () => { await editGroup(now(), { folded: !now().folded }); await load(); }), onkeydown: (e) => {
+        const by = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+        if (by && e.altKey) { e.preventDefault(); moveGroup(now(), by); }
+      } }, icon("chevron"), ...title) : el("span", { class: "fold" }, ...title),
+      el("button", { class: "mini open-group", title: t("openAll"), onclick: () => open(marksIn(name)) }, icon("play"), el("span", {}, t("openAll"))),
+      own ? el("button", { class: "square group-dots", title: t("action"), "aria-haspopup": "menu", onclick: (e) => markGroupMenu(e.currentTarget, now()) }, icon("more")) : null),
+    el("ul", { class: "tiles" }), el("button", { class: "link all", onclick: () => {
+      if (view === "all" && !words().length) return show("marks");
+      more.set(name, (more.get(name) ?? FIRST_MARKS) + 1000);
+      draw();
+    } }));
+  sortable(node.querySelector("ul"), (order) => reorder(name, order), movable);
+  if (!own) return node;
+  // Only its heading moves the group. Between the bookmarks one would drag it by accident.
+  node.addEventListener("pointerdown", (e) => { node.draggable = Boolean(e.target.closest("h3")); });
+  node.draggable = true;
+  return node;
+}
+
+const openBoard = attempt((board) => send({ action: "board", windowId, board }));
+const desk = { shelf: () => shelf, here: () => undefined, go: openBoard, changed: load, before: () => {}, gone: load };
+let boardsLook = "";
+function drawBoards() {
+  const list = shelf.filter((b) => b.folder === id);
+  const look = JSON.stringify([list, folders.map((f) => f.id)]);
+  if (look === boardsLook) return;
+  boardsLook = look;
+  $("#boards").replaceChildren(...list.map((b) => el("button", { class: "mini", data: { board: b.id, color: b.color }, onclick: () => openBoard(b.id), oncontextmenu: (e) => boardActions(e, b, desk) },
+    el("span", { class: "dot" }), el("span", { class: "ellipsis" }, b.main ? t("mainBoard") : b.name), b.count ? el("small", {}, String(b.count)) : null)),
+  el("button", { id: "new-board", class: "mini", onclick: () => newBoard(id, desk) }, icon("plus"), t("newBoard")));
 }
 
 function drawChips(all) {
-  const count = (name) => all.filter((x) => PANEL[x.group] === name).length;
+  const count = (name) => all.filter((x) => panelOf(x.group) === name).length;
   if (!$("#views").children.length) {
     $("#views").append(...Object.entries(VIEWS).map(([name, label]) => el("button", { data: { name }, onclick: () => show(name) }, t(label), name === "all" ? null : el("small"))));
   }
   for (const chip of $("#views").children) {
     chip.ariaPressed = chip.dataset.name === view;
     if (chip.dataset.name !== "all") chip.querySelector("small").textContent = count(chip.dataset.name);
+    chip.hidden = RARE.includes(chip.dataset.name) && !count(chip.dataset.name);
   }
   $("#order span").textContent = t(ORDERS[order]);
 }
@@ -220,20 +361,17 @@ function show(name) {
 
 /** What stands at the end of a list besides its things. */
 const plus = (label, props, run) => el("li", { class: "plus" }, el("button", { ...props, onclick: run }, el("span", { class: "sight" }, icon("plus")), el("b", {}, t(label))));
-const addSiteNode = el("li", { class: "plus" }, el("button", { id: "add-site", onclick: () => askSite() }, icon("plus"), t("addSite")));
 const addThingNode = plus("addThing", { id: "add-thing", "aria-haspopup": "menu" }, (e) => addMenu(e.currentTarget));
 const copyingNode = el("li", { class: "file", role: "status" }, el("span", { class: "main" }, el("span", { class: "sight" }, icon("clock")), el("b")));
 function extra(name, wanted) {
-  if (wanted.length) return [];
-  if (name === "saved") return [addSiteNode];
-  if (name !== "files") return [];
+  if (wanted.length || name !== "files") return [];
   if (copying !== null) copyingNode.querySelector("b").textContent = t("uploading", Math.floor(copying * 100));
   return [...(copying === null ? [] : [copyingNode]), addThingNode];
 }
 
 /** The element of a thing. It stays the same as long as the thing looks the same. */
 function nodeOf(thing) {
-  const look = JSON.stringify([thing.title, thing.sub, thing.url, thing.state, thing.card && [thing.card.rev, thing.card.color]]);
+  const look = JSON.stringify([thing.kind, thing.title, thing.sub, thing.url, thing.state, thing.card && [thing.card.rev, thing.card.color]]);
   let made = nodes.get(thing.key);
   if (made?.look !== look) nodes.set(thing.key, made = { node: build(thing), look });
   made.node.classList.toggle("picked", picked.has(thing.key));
@@ -241,7 +379,7 @@ function nodeOf(thing) {
   return made.node;
 }
 
-const SIGN = { search: "search", app: "app", file: "file", book: "book" };
+const SIGN = { search: "search", app: "app", file: "file", book: "book", window: "window", repo: "code", vault: "diamond" };
 function build(thing) {
   const { key } = thing;
   const now = () => things.get(key);
@@ -253,12 +391,13 @@ function build(thing) {
     pen.ariaLabel = pen.title = `${t("editNote")}: ${thing.title}`;
   } else {
     const name = [el("b", { class: "ellipsis" }, thing.title), thing.sub ? el("small", { class: "ellipsis" }, thing.sub) : null];
-    const main = thing.group === "files"
+    const large = ["files", "books"].includes(thing.group);
+    const main = large
       ? el("button", { class: "main", title: thing.title }, sight(thing), ...name)
-      : el("button", { class: "main", title: thing.title }, el("span", { class: "fav" }, thing.kind === "window" ? icon("window") : el("img", { src: favicon(thing.url), alt: "", loading: "lazy", draggable: false })), el("span", { class: "names" }, ...name), thing.state ? stateIcon(thing.state) : null);
+      : el("button", { class: "main", title: thing.title }, el("span", { class: "fav" }, SIGN[thing.kind] ? icon(SIGN[thing.kind]) : el("img", { src: favicon(thing.url), alt: "", loading: "lazy", draggable: false })), el("span", { class: "names" }, ...name), thing.state ? stateIcon(thing.state) : null);
     main.addEventListener("click", () => open([now()]));
     main.addEventListener("auxclick", (e) => { if (e.button === 1 && now().tab) remove([now()]); });
-    node = el("li", { class: `${thing.group === "files" ? "file" : "tile"}${thing.state === "moon" ? " asleep" : ""}`, data: { kind: thing.kind } }, main);
+    node = el("li", { class: `${large ? "file" : "tile"}${thing.state === "moon" ? " asleep" : ""}`, data: { kind: thing.kind } }, main);
   }
   node.classList.add("thing");
   node.draggable = true;
@@ -305,7 +444,7 @@ function holdFocus() {
   return node ? { key: node.dataset.id, at: mains().indexOf(node.querySelector(".main")) } : null;
 }
 function giveFocus(held) {
-  for (const name of Object.keys(PANEL)) {
+  for (const name of groupNames()) {
     const all = [...listOf(name).querySelectorAll(":scope > .thing")];
     if (!all.some((n) => n.contains(document.activeElement))) rove(all[0], all);
   }
@@ -381,11 +520,12 @@ function drawPicked() {
   bar.hidden = !list.length;
   if (!list.length) return;
   const held = bar.contains(document.activeElement) ? document.activeElement.dataset.do : null;
-  const button = (name, label, run, props = {}) => el("button", { title: t(label), "aria-label": t(label), ...props, data: { do: name }, onclick: run }, icon({ open: "play", keep: "archive", move: "folder", remove: "trash" }[name]), el("span", {}, t(label)));
+  const button = (name, label, run, props = {}) => el("button", { title: t(label), "aria-label": t(label), ...props, data: { do: name }, onclick: run }, icon({ open: "play", keep: "archive", group: "bookmark", move: "folder", remove: "trash" }[name]), el("span", {}, t(label)));
   bar.replaceChildren(...[
     el("b", { role: "status" }, t("pickedCount", list.length)),
     list.some((x) => x.kind !== "note") ? button("open", "openItem", () => open(list)) : null,
     list.some(canKeep) ? button("keep", "save", () => keep(list)) : null,
+    list.some(canGroup) ? button("group", list.every((x) => x.kind === "mark") ? "toGroup" : "toMarks", (e) => groupPick(e.currentTarget, list), { "aria-haspopup": "menu" }) : null,
     button("move", "toFolder", (e) => moveMenu(e.currentTarget, list), { "aria-haspopup": "menu" }),
     button("remove", "takeOut", () => remove(list), { class: "danger" }),
     el("button", { class: "square", title: t("unpick"), "aria-label": t("unpick"), onclick: unpick }, icon("close")),
@@ -405,11 +545,12 @@ const acting = (work) => attempt(async (...args) => {
 
 const open = attempt(async (list) => {
   if (list.length === 1 && list[0].tab) return chrome.tabs.update(list[0].tab.id, { active: true });
-  const pages = list.filter((x) => x.item && x.url);
+  const pages = list.filter((x) => !x.tab && x.url);
   if (pages.length) await loadTabs(); // while this page was in the back, tabs may have come and gone
   const isOpen = (x) => tabs.find((tab) => (tab.pendingUrl || tab.url) === x.url);
   if (list.length === 1 && pages.length && isOpen(pages[0])) return chrome.tabs.update(isOpen(pages[0]).id, { active: true });
   for (const x of list.filter((y) => y.item && !y.url)) await (x.kind === "window" ? openWindow(x.item.target) : host("item_open", { folder: id, item: x.item.id }));
+  for (const x of list.filter((y) => y.kind === "vault")) await host("shelf_open", { id: x.shelf.id });
   for (const { card } of list.filter((x) => x.kind === "media")) await (kindOf(card.art) === "file" ? saveFile : openFile)(card.art);
   if (!pages.length) return;
   const urls = pages.filter((x) => !isOpen(x)).map((x) => x.url);
@@ -429,10 +570,11 @@ const undoing = (steps) => ({ label: t("undo"), run: acting(async () => { for (c
 
 const remove = acting(async (list) => {
   const back = [];
-  const [closing, items, notes] = [list.filter((x) => x.tab), ids(list, "item"), ids(list, "card")];
+  const [closing, items, notes, kept] = [list.filter((x) => x.tab), ids(list, "item"), ids(list, "card"), ids(list, "shelf")];
   // Each way back is known as soon as its step is done, so that a later failure takes nothing with it.
   try {
     if (items.length) { await host("items_remove", { folder: id, items }); back.push(() => host("items_restore", { folder: id, items })); }
+    if (kept.length) { await host("shelf_remove", { ids: kept }); back.push(() => host("shelf_restore", { ids: kept })); }
     for (const card of notes) { await host("card_trash", { id: card }); back.push(() => host("card_restore", { id: card })); }
     if (closing.length) {
       await chrome.tabs.remove(closing.map((x) => x.tab.id));
@@ -449,8 +591,9 @@ const remove = acting(async (list) => {
 
 const moveTo = acting(async (list, to) => {
   const back = [];
-  const [open, items] = [ids(list, "tab"), ids(list, "item")];
+  const [open, items, kept] = [ids(list, "tab"), ids(list, "item"), ids(list, "shelf")];
   try {
+    if (kept.length) { await host("shelf_move", { ids: kept, to: to.id }); back.push(() => host("shelf_restore", { ids: kept })); }
     if (items.length) {
       const before = folder.items.map((i) => i.id);
       await host("items_move", { from: id, to: to.id, items });
@@ -489,6 +632,7 @@ function withBranches(start) {
 
 function rename(thing) {
   if (thing.kind === "note" || thing.tab) return;
+  if (thing.shelf) return editShelved(thing);
   askName({ title: "rename", label: "itemName", name: thing.title, save: async (title) => {
     if (thing.item) await host("item_rename", { folder: id, item: thing.item.id, title });
     else await host("card_save", { id: thing.card.id, rev: thing.card.rev, title, body: thing.card.body });
@@ -496,17 +640,102 @@ function rename(thing) {
   } });
 }
 
+function editShelved({ shelf: { id: key }, title: name, url, kind }) {
+  askName({ title: url ? "edit" : "rename", label: "itemName", name, also: url ? { label: "siteAddress", value: url, max: 8000 } : null, save: async (title, _, typed) => {
+    const to = url && typed.trim() !== url ? linkOf(typed) : null;
+    if (url && typed.trim() !== url && !to) throw linkMissing();
+    if (to && kind === "repo" && !isRepo(to)) throw repoMissing();
+    await host("shelf_edit", { id: key, title, url: to });
+    await load();
+  } });
+}
+const repoMissing = () => Object.assign(new Error("not a repository"), { code: "not_a_repo" });
+const turnOver = acting((thing) => host("shelf_turn", { id: thing.shelf.id }));
+
+/* ---------- groups of bookmarks ---------- */
+
+/** Bookmarks go into a group. Of tabs a bookmark is made, and they stay where they are. */
+const canMark = (x) => (x.tab || x.kind === "site") && isWeb(x.url);
+const canGroup = (x) => x.kind === "mark" || canMark(x);
+
+const editGroup = (group, change) => host("shelf_group_edit", { id: group.id, name: group.name, folded: group.folded, ...change });
+/** What was put into a folded group would be lost from sight. */
+const unfold = async (group) => { if (group?.folded) await editGroup(group, { folded: false }); };
+
+const place = (list) => host("shelf_order", { folder: id, places: list.map(({ shelf: { id: key, what } }) => ({ id: key, group: what.group ?? null })) });
+const intoGroup = acting(async (list, group) => {
+  const back = [];
+  const name = markGroup(group?.id);
+  const moving = list.filter((x) => x.kind === "mark" && x.group !== name);
+  const pages = list.filter(canMark);
+  let made = null;
+  try {
+    if (moving.length) {
+      const before = shelves.things.filter((x) => x.what.kind === "bookmark" && (markGroup(x.what.group) === name || moving.some((m) => m.shelf.id === x.id))).map((entry) => ({ shelf: entry }));
+      const stay = before.filter((x) => markGroup(x.shelf.what.group) === name);
+      await place([...stay, ...moving.map(({ shelf: entry }) => ({ shelf: { ...entry, what: { ...entry.what, group: group?.id ?? null } } }))]);
+      back.push(() => place(before));
+    }
+    if (pages.length) {
+      made = await addLinks(id, pages, { group: group?.id });
+      if (made.ids.length) back.push(() => host("shelf_remove", { ids: made.ids }));
+    }
+    if (back.length) await unfold(group);
+  } finally {
+    if (moving.length && back.length) toast(t("movedInto", group?.name ?? t("noGroup"), moving.length + (made?.ids.length ?? 0)), undoing(back));
+    else if (made) tellAdded(made, shelves.groups, undoing(back).run);
+  }
+});
+const groupPick = (at, list) => (shelves.groups.length || list.every((x) => x.kind === "mark") ? groupMenu(at, id, shelves.groups, (group) => intoGroup(list.filter(canGroup), group)) : intoGroup(list.filter(canGroup), null));
+
+const orderGroups = attempt(async (now) => { await host("shelf_group_order", { folder: id, ids: now }); await load(); });
+function moveGroup(group, by) {
+  const now = shelves.groups.map((g) => g.id);
+  const at = now.indexOf(group.id);
+  if (at + by < 0 || at + by >= now.length) return;
+  [now[at], now[at + by]] = [now[at + by], now[at]];
+  orderGroups(now);
+}
+const removeGroup = acting(async (group) => {
+  const inside = marksIn(markGroup(group.id));
+  await host("shelf_group_remove", { id: group.id });
+  toast(t("groupRemoved", group.name), undoing([() => host("shelf_restore", { ids: [...ids(inside, "shelf"), group.id] })]));
+});
+function markGroupMenu(at, group) {
+  const place = shelves.groups.indexOf(group);
+  const inside = marksIn(markGroup(group.id));
+  openMenu(at, [
+    ...(inside.length ? [{ label: t("openAll"), icon: "play", run: () => open(inside) }] : []),
+    { label: t("startMark"), icon: "plus", run: () => askMark(group) },
+    { label: t("rename"), icon: "pen", run: () => askName({ title: "rename", label: "groupName", name: group.name, save: async (name) => { await editGroup(group, { name }); await load(); } }) },
+    null,
+    ...(place > 0 ? [{ label: t("moveUp"), icon: "up", run: () => moveGroup(group, -1) }] : []),
+    ...(place < shelves.groups.length - 1 ? [{ label: t("moveDown"), icon: "down", run: () => moveGroup(group, 1) }] : []),
+    { label: t("removeGroup"), icon: "trash", danger: true, run: () => removeGroup(group) },
+  ]);
+}
+sortable($("#mark-groups"), orderGroups, () => !words().length);
+sortable($("#inside"), attempt((now) => host("folder_reorder", { ids: now })), () => !words().length, { into: (one, to) => mayLieIn(folders)(one, to), put: (one, to) => putInto(folders, one, to) });
+document.addEventListener("dragstart", (e) => { lifted = e.target.matches?.(".group, .inside") ?? false; });
+document.addEventListener("dragend", () => { if (lifted) { lifted = false; draw(); } });
+
 function thingMenu(at, thing) {
   const many = picked.has(thing.key) && picked.size > 1;
   const list = many ? chosen() : [thing];
   const pages = list.some((x) => x.kind !== "note");
+  const button = () => (at instanceof Element ? at : nodes.get(thing.key).node.querySelector(".dots"));
+  const marks = list.every((x) => x.kind === "mark");
   openMenu(at, [
     ...(pages ? [{ label: t("openItem"), icon: "play", run: () => open(list) }] : []),
     ...(!many && thing.kind === "note" ? [{ label: t("editNote"), icon: "pen", run: () => notes.write(nodes.get(thing.key).node, thing.card) }] : []),
+    ...(!many && thing.shelf ? [{ label: t(thing.url ? "edit" : "rename"), icon: "pen", run: () => rename(thing) }] : []),
+    ...(list.some(canGroup) ? [{ label: t(marks ? "toGroup" : "toMarks"), icon: "bookmark", run: () => groupPick(button(), list) }] : []),
+    ...(!many && thing.kind === "mark" && isRepo(thing.url) ? [{ label: t("toRepos"), icon: "code", run: () => turnOver(thing) }] : []),
+    ...(!many && thing.kind === "repo" ? [{ label: t("toMark"), icon: "bookmark", run: () => turnOver(thing) }] : []),
     ...(!many && (thing.item || thing.kind === "media") ? [{ label: t("rename"), icon: "pen", run: () => rename(thing) }] : []),
     ...(!many && thing.kind === "media" ? [{ label: t("saveToMac"), icon: "export", run: () => saveFile(thing.card.art) }] : []),
     ...(list.some(canKeep) ? [{ label: t("keepIt"), icon: "archive", run: () => keep(list) }] : []),
-    { label: t("toFolder"), icon: "folder", run: () => moveMenu(at instanceof Element ? at : nodes.get(thing.key).node.querySelector(".dots"), list) },
+    { label: t("toFolder"), icon: "folder", run: () => moveMenu(button(), list) },
     { label: t("pick"), icon: "check", run: () => pick(thing.key) },
     ...(!many && thing.kind === "note" ? [{ colors: thing.card.color, none: true, run: attempt(async (color) => { await host("card_arrange", { cards: [{ ...placeOfCard(thing.card), color }] }); await load(); }) }] : []),
     null,
@@ -516,7 +745,7 @@ function thingMenu(at, thing) {
 
 function moveMenu(button, list) {
   openMenu(button, [
-    ...folders.filter((f) => f.id !== id).map((f) => ({ label: f.name, color: f.color, run: () => moveTo(list, f) })),
+    ...folderRows(folders.filter((f) => f.id !== id), folders, (f) => moveTo(list, f)),
     { label: t("newFolder"), icon: "plus", run: () => askName({
       title: "newFolder", label: "folderName", ok: "create", color: COLORS[folders.length % COLORS.length],
       save: async (name, color) => {
@@ -549,29 +778,45 @@ async function newNote() {
 /** Every line has to be an address, or the text is something else. */
 function linksIn(text) {
   const lines = text.split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
-  const urls = lines.map(addressOf);
+  const urls = lines.map(linkOf);
   return urls.length && urls.every(Boolean) ? urls : null;
 }
-async function addSites(urls) {
-  const known = new Map((await chrome.tabs.query({})).map((tab) => [tab.url, tab.title]));
-  const before = folder.items.length;
-  const { items } = await host("item_add_sites", { folder: id, sites: urls.map((url) => ({ title: (known.get(new URL(url).href) ?? "").slice(0, 200), url })) });
-  toast(t(items.length > before ? "spaceAdded" : "spaceKnown"));
+/** Keeps addresses for long. In a group they always become bookmarks. */
+async function addUrls(urls, { group = null, kind = "auto" } = {}) {
+  const made = await addLinks(id, urls.map((url) => ({ url })), { group: group?.id, kind });
+  if (made.ids.length) await unfold(group);
+  tellAdded(made, shelves.groups, acting(() => host("shelf_remove", { ids: made.ids })));
 }
 const addNote = async (text) => { await makeCard(noteOf(text)); toast(t("spaceAdded")); };
-const addText = acting((text) => (linksIn(text) ? addSites(linksIn(text)) : addNote(text)));
+const addText = acting((text, where) => (linksIn(text) ? addUrls(linksIn(text), where) : addNote(text)));
 
-const askSite = () => askName({ title: "addSite", label: "siteAddress", ok: "addThing", max: 8000, save: async (text) => {
-  const url = addressOf(text);
-  if (!url) throw Object.assign(new Error("not an address"), { code: "not_an_address" });
-  await addSites([url]);
+const askMark = (group = null) => askName({ title: "startMark", label: "siteAddress", ok: "addThing", max: 8000, also: { label: "itemName", value: "", max: 200 }, save: async (text, _, title) => {
+  const url = linkOf(text);
+  if (!url) throw linkMissing();
+  const made = await addLinks(id, [{ url, title: title.trim() }], { group: group?.id });
+  await unfold(group);
+  tellAdded(made, shelves.groups, acting(() => host("shelf_remove", { ids: made.ids })));
+  await load();
+} });
+const askRepo = () => askName({ title: "addRepo", label: "repoAddress", ok: "addThing", max: 8000, save: async (text) => {
+  const url = linkOf(text);
+  if (!url || !isRepo(url)) throw repoMissing();
+  await addUrls([url], { kind: "repo" });
   await load();
 } });
 
 const addMenu = (button) => openMenu(button, [
+  { label: t("addMark"), icon: "bookmark", run: () => askMark() },
+  { label: t("addRepo"), icon: "code", run: askRepo },
+  { label: t("addVault"), icon: "diamond", run: () => vaultMenu(button, id, async (made) => {
+    tellAdded(made, shelves.groups, acting(() => host("shelf_remove", { ids: made.ids })));
+    await load();
+  }) },
+  { label: t("addBookLink"), icon: "book", run: attempt(() => bookMenu(button, id, load)) },
+  { label: t("newInside"), icon: "folder", run: () => newFolder(folders, windowId, id) },
+  null,
   { label: t("addFileLink"), icon: "file", run: attempt(async () => { await host("item_pick_file", { folder: id }); await load(); }) },
   { label: t("addAppLink"), icon: "app", run: attempt(async () => { await host("item_pick_app", { folder: id }); await load(); }) },
-  { label: t("addBookLink"), icon: "book", run: attempt(() => bookMenu(button, id, load)) },
   { label: t("addFileCopy"), icon: "copy", run: () => $("#files").click() },
 ]);
 
@@ -604,11 +849,11 @@ const act = (work) => attempt(async (text) => {
   await load();
 });
 const asNote = act(addNote);
-const asSites = act((text) => addSites(linksIn(text)));
+const asLinks = act((text) => addUrls(linksIn(text)));
 let will = null; // what Enter does
 
 /** Shows what can become of the text. The first one is what Enter does. */
-function drawWill(hits) {
+function drawWill(hits, inside) {
   const box = $("#will");
   const text = field.value.trim();
   box.hidden = !text;
@@ -617,8 +862,9 @@ function drawWill(hits) {
   const links = linksIn(text);
   const first = hits ? things.get(mains()[0]?.closest(".thing").dataset.id) : null;
   const ways = [
-    ...(links ? [["page", links.length > 1 ? t("willSites", links.length) : t("willSite"), () => asSites(text)]] : []),
+    ...(links ? [links.length > 1 ? ["bookmark", t("willMarks", links.length), () => asLinks(text)] : isRepo(links[0]) ? ["code", t("willRepo"), () => asLinks(text)] : ["bookmark", t("willMark"), () => asLinks(text)]] : []),
     ...(first ? [["play", t("willOpen", first.title.slice(0, 40)), () => (first.kind === "note" ? mains()[0].click() : open([first]))]] : []),
+    ...(!first && inside ? [["folder", t("willOpen", inside.name.slice(0, 40)), () => openSpace(inside.id, windowId)]] : []),
     ["card", t("willNote"), () => asNote(text), "⌘↵"],
   ];
   will = ways[0][2];
@@ -649,10 +895,11 @@ const reorder = attempt(async (name, keysNow) => {
     const now = ids(wanted, "tab");
     const first = Math.min(...tabs.filter((tab) => now.includes(tab.id)).map((tab) => tab.index));
     await chrome.tabs.move(now, { index: first });
-  } else await host("item_reorder", { folder: id, ids: merged(folder.items.map((i) => i.id), ids(wanted, "item")) });
+  } else if (wanted[0]?.shelf) await place(wanted);
+  else await host("item_reorder", { folder: id, ids: merged(folder.items.map((i) => i.id), ids(wanted, "item")) });
   await load();
 });
-for (const name of ["open", "saved", "files"]) sortable(listOf(name), (now) => reorder(name, now), movable);
+for (const name of Object.keys(PANEL)) if (name !== "notes") sortable(listOf(name), (now) => reorder(name, now), movable);
 
 /** Alt and an arrow move a thing by one place. */
 function shift(node, by) {
@@ -701,10 +948,15 @@ function target(box, accepts, drop) {
   });
 }
 target($("#folders"), (e) => e.target.closest(".place:not([aria-current=true])"), (list, node) => moveTo(list, folders.find((f) => f.id === node.dataset.id)));
+target($("#inside"), (e) => e.target.closest(".inside"), (list, node) => moveTo(list, folders.find((f) => f.id === node.dataset.id)));
 target(groupOf("saved"), () => (held().every(canKeep) ? groupOf("saved") : null), keep);
-target(groupOf("open"), () => (held().every((x) => x.group === "saved") ? groupOf("open") : null), open);
+target(groupOf("open"), () => (held().every((x) => x.group === "saved" || x.kind === "mark") ? groupOf("open") : null), open);
+target($("#mark-groups"), (e) => {
+  const node = e.target.closest(".group");
+  return node && held().every(canGroup) && held().some((x) => x.group !== node.dataset.group) ? node : null;
+}, (list, node) => intoGroup(list, markGroupOf(node.dataset.group)));
 
-// From outside: files are copied into the folder, addresses become sites and text becomes a note.
+// From outside: files are copied into the folder, addresses become bookmarks or repositories, and text becomes a note.
 const carries = (e) => !dragged && ["Files", "text/uri-list", "text/plain"].some((type) => e.dataTransfer.types.includes(type)) && !e.target.closest?.("textarea, input, dialog");
 document.addEventListener("dragover", (e) => {
   const mine = carries(e);
@@ -717,20 +969,22 @@ document.addEventListener("drop", (e) => {
   if (e.dataTransfer.types.includes("Files")) e.preventDefault(); // or the file would replace the page
   if (!carries(e)) return;
   e.preventDefault();
-  take(e.dataTransfer);
+  // Among the bookmarks an address is one, whatever it leads to.
+  const marks = e.target.closest?.("#marks");
+  take(e.dataTransfer, marks ? { kind: "bookmark", group: markGroupOf(e.target.closest(".group")?.dataset.group) } : undefined);
 });
 document.addEventListener("paste", (e) => {
   if (e.target.closest?.("textarea, input, dialog")) return;
   e.preventDefault();
   take(e.clipboardData);
 });
-function take(data) {
+function take(data, where) {
   // A dropped folder looks like a file without content.
   const files = [...data.items].filter((i) => i.kind === "file" && !i.webkitGetAsEntry()?.isDirectory).map((i) => i.getAsFile()).filter(Boolean);
   if (files.length) return addFiles(files);
   if (data.types.includes("Files")) return toast(t("noDirectories"));
   const text = data.getData("text/uri-list") || data.getData("text/plain");
-  if (text.trim()) addText(text);
+  if (text.trim()) addText(text, where);
 }
 
 /* ---------- buttons ---------- */
@@ -743,12 +997,11 @@ function twins() {
 $("#twins").addEventListener("click", () => remove(twins()));
 $("#open-all").addEventListener("click", () => open([...things.values()].filter((x) => x.kind === "site")));
 $("#new-note").addEventListener("click", attempt(newNote));
-$("#board").addEventListener("click", attempt(() => send({ action: "board", windowId, board: id })));
 $("#home").addEventListener("click", attempt(() => send({ action: "go_home", windowId })));
 $("#new-folder").addEventListener("click", () => newFolder(folders, windowId));
-$("#head h1").addEventListener("dblclick", () => editFolder(folder));
-$("#look-of").addEventListener("click", () => editLook(folder));
-$("#more").addEventListener("click", (e) => folderMenu(e.currentTarget, folder, folders, windowId));
+$("#head h1").addEventListener("dblclick", () => folderIsHere.then(() => editFolder(folder)));
+$("#look-of").addEventListener("click", () => folderIsHere.then(() => editLook(folder)));
+$("#more").addEventListener("click", ({ currentTarget: button }) => folderIsHere.then(() => folderMenu(button, folder, folders, windowId)));
 $("#sleep").addEventListener("click", attempt(async () => {
   const count = await send({ action: "sleep", folder: id, windowId, stay: true });
   toast(count ? t("folderSleeps", count) : t("nothingToSleep"));
@@ -760,7 +1013,10 @@ for (const button of document.querySelectorAll(".whole")) button.addEventListene
 for (const button of document.querySelectorAll(".all")) button.addEventListener("click", () => show(button.closest("[data-panel]").dataset.panel));
 for (const button of [$("#start-tabs"), $("#keep")]) button.addEventListener("click", attempt(() => askTabs(id, windowId, load)));
 $("#start-note").addEventListener("click", attempt(newNote));
-$("#start-file").addEventListener("click", (e) => addMenu(e.currentTarget));
+$("#start-board").addEventListener("click", () => newBoard(id, desk));
+for (const button of [$("#start-file"), $("#add-any")]) button.addEventListener("click", () => addMenu(button));
+for (const button of [$("#start-mark"), $("#add-mark")]) button.addEventListener("click", () => askMark());
+$("#add-group").addEventListener("click", () => askGroup(id, load));
 
 /* ---------- staying up to date ---------- */
 

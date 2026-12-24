@@ -72,6 +72,42 @@ test("a quote, a task and a sticker land in their places", async () => {
   await until(async () => (await cards("home")).some((c) => c.title === "Gardens grow slowly."), "the sticker is there");
 });
 
+test("with several boards one picks where the quote goes, and the last choice stands first", async () => {
+  const study = await b.host(home, "folder_create", { name: "Study" });
+  await b.host(home, "folder_update", { id: study.id, name: "Study", color: "purple" });
+  const maths = await b.host(home, "board_create", { name: "Maths", folder: study.id });
+  for (let i = 0; i < 8; i++) await b.host(home, "board_create", { name: `Board ${i}`, folder: null });
+  const list = page.locator("fnq-helper .boards");
+  const names = () => list.locator(".name").allInnerTexts();
+  await act(page, "#a", "toBoard");
+  await list.locator("button").first().waitFor();
+  assert.equal((await names())[0], await text("sharedBoard"));
+  assert.equal((await names()).length, 11, "without the board of tasks and stickers");
+  assert.equal(await list.locator("button", { hasText: "Maths" }).locator("small").innerText(), "Study");
+  assert.ok((await list.boundingBox()).height <= 190, "it stays small");
+  if (process.env.FNQ_SHOTS) await page.screenshot({ path: `${process.env.FNQ_SHOTS}/boards.png`, clip: { x: 0, y: 0, width: 700, height: 330 } });
+  // The other list takes its place, and a second click folds it.
+  await (await action(page, "more")).click();
+  await list.waitFor({ state: "hidden" });
+  await (await action(page, "toBoard")).click();
+  await list.waitFor();
+  await (await action(page, "toBoard")).click();
+  await list.waitFor({ state: "hidden" });
+  const before = (await cards(null)).length;
+  await (await action(page, "toBoard")).click();
+  await list.locator("button", { hasText: "Maths" }).click();
+  await until(async () => (await said(page).textContent()) === await text("noteSavedOn", "Maths"), "it says where");
+  assert.deepEqual((await cards(maths.id)).map((c) => c.source.quote.trim()), ["Gardens grow slowly."]);
+  assert.equal((await cards(null)).length, before);
+  await act(page, "#b", "toBoard");
+  await list.locator("button").first().waitFor();
+  assert.deepEqual((await names()).slice(0, 2), ["Maths", await text("sharedBoard")]);
+  // A board that is gone by now takes nothing.
+  await b.host(home, "board_delete", { id: maths.id });
+  await list.locator("button", { hasText: "Maths" }).click();
+  await until(async () => (await said(page).textContent()) === await text("error_not_found"), "it says so");
+});
+
 test("it works in frames and in the keyboard's selection", async () => {
   const frame = page.frameLocator("#f");
   await frame.locator("#in").click({ clickCount: 3 });

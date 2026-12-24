@@ -3,6 +3,7 @@
  * and follows what is heard. Sound comes from `say`, goes to `audio`, and `tell` reports changes.
  * A long text, such as a book, comes as phrases that are ready, and `more` brings the next ones.
  */
+import { russian } from "./russian.js";
 import { Router, seconds, sentences } from "./speech.js";
 
 const RATE = 24_000;
@@ -27,6 +28,8 @@ const DOUBT = 1.6;
 const STOCK = 120;
 /** A sound this much shorter or longer than its text is no speech. Short texts and numbers may take their time. */
 const SHORT = 0.25, LONG = 4;
+/** The host takes no longer sentence. Only strange ones grow this long when their signs are written as words. */
+const MOST = 4000;
 /** So many sentences in a row may fail before it is not their fault any more. */
 const PATIENCE = 6;
 
@@ -169,9 +172,10 @@ export class Reader {
     const flight = this.#flying.get(ticket);
     if (!flight) return; // of a text that nobody listens to any more
     const now = this.#deps.now();
-    // Loading a model takes time too, but says nothing about its speed.
-    if (this.#work?.model !== flight.sound.model) this.#work = { model: flight.sound.model, since: now, samples: 0 };
-    else this.#work.samples += samples.length * (this.#flying.size > 1 ? 1 : 1 / ALONE);
+    // Loading a model takes time too, but says nothing about its speed. The Russian voice has one model and nothing to choose.
+    if (flight.sound.model === "russian") { /* not measured */ }
+    else if (this.#work?.model !== flight.sound.model) this.#work = { model: flight.sound.model, since: now, samples: 0 };
+    else this.#work.samples += samples.length * (this.#measured() > 1 ? 1 : 1 / ALONE);
     flight.sound.pieces.push(samples);
     flight.sound.samples += samples.length;
     if (this.#patient && flight.sound.samples / RATE > this.#longest(flight.index)) {
@@ -200,7 +204,26 @@ export class Reader {
     this.#pump();
   }
 
-  #voice(lang, settings) { return lang === "english" ? settings.english : settings.russian; }
+  /** Without its files the Russian voice is null, and the other one says everything. */
+  #russian(index) { return this.#list[index].lang === "russian" && Boolean(this.settings.russian); }
+
+  #voice(lang, settings) { return (lang === "russian" && settings.russian) || settings.english; }
+
+  /** What the voice gets. The Russian one knows no digits and no English letters, so its words differ from the text on the screen. */
+  #said(index) {
+    const sentence = this.#list[index];
+    if (!this.#russian(index)) return sentence.text;
+    if (sentence.said === undefined) {
+      const said = russian(sentence.text).slice(0, MOST);
+      sentence.said = /[а-яё]/iu.test(said) ? said : sentence.text;
+    }
+    return sentence.said;
+  }
+
+  #seconds(index) { return seconds(this.#said(index)); }
+
+  /** Sentences that are being made by the voice whose speed is measured. */
+  #measured() { return [...this.#flying.values()].filter((f) => f.sound.model !== "russian").length; }
 
   #set(status, error = null) {
     if (this.status === status && this.error === error) return;
@@ -238,7 +261,7 @@ export class Reader {
   #supply() {
     if (!this.#more || this.#asking) return;
     let left = 0;
-    for (let i = this.#list.length - 1; i >= this.#current && left < STOCK; i--) left += seconds(this.#list[i].text);
+    for (let i = this.#list.length - 1; i >= this.#current && left < STOCK; i--) left += this.#seconds(i);
     if (left >= STOCK) return;
     this.#asking = true;
     const more = this.#more;
@@ -263,7 +286,7 @@ export class Reader {
       const have = (sound?.samples ?? 0) / RATE;
       gap ||= !sound;
       if (!gap) made += have;
-      if (!sound?.done) left += Math.max(0, seconds(this.#list[i].text) - have);
+      if (!sound?.done) left += Math.max(0, this.#seconds(i) - have);
     }
     return { left, made: Math.max(0, made - (this.#heard - (this.#starts[this.#current] ?? 0)) / RATE) };
   }
@@ -273,7 +296,7 @@ export class Reader {
     const sound = this.#sounds.get(index);
     if (sound.done) return true;
     const have = sound.samples / RATE;
-    const rest = Math.max(0.5, seconds(this.#list[index].text) * LONGER - have);
+    const rest = Math.max(0.5, this.#seconds(index) * LONGER - have);
     // What the player has already, and what waits for it up to this sentence.
     let ahead = (this.#fed - this.#heard) / RATE;
     for (let i = this.#feed.index; i <= index; i++) {
@@ -294,7 +317,7 @@ export class Reader {
     return this.#keeps(index, SHARED) || late && !(this.#feed.open && this.#feed.index === index);
   }
 
-  #longest(index) { return seconds(this.#list[index].text) * LONG + 5; }
+  #longest(index) { return this.#seconds(index) * LONG + 5; }
 
   /** A sentence went wrong. The first time it is made again, then it is left out. */
   #strike(index, sound) {
@@ -315,14 +338,14 @@ export class Reader {
       if (this.#flying.size && (this.#strikes.has(i) || [...this.#flying.values()].some((f) => this.#strikes.has(f.index)))) return;
       const { left, made } = this.#amounts();
       if (made > AHEAD || !this.#free()) return;
-      const model = this.#router.choose({ need: this.settings.speed, remaining: left, buffered: made, now: this.#deps.now() });
-      const { text, lang } = this.#list[i];
+      const { lang } = this.#list[i];
+      const model = this.#russian(i) ? "russian" : this.#router.choose({ need: this.settings.speed, remaining: left, buffered: made, now: this.#deps.now() });
       const sound = { pieces: [], samples: 0, done: false, model };
       const ticket = this.#ticket = (this.#ticket + 1) % 2 ** 32;
       const session = this.#session;
       this.#sounds.set(i, sound);
       this.#flying.set(ticket, { index: i, sound });
-      this.#deps.say({ ticket, model, text, lang, voice: this.#voice(lang, this.settings) }).then(
+      this.#deps.say({ ticket, model, text: this.#said(i), lang, voice: this.#voice(lang, this.settings) }).then(
         () => { if (session === this.#session) this.#finished(ticket, sound); },
         (e) => {
           if (session !== this.#session) return;
@@ -338,7 +361,7 @@ export class Reader {
   #finished(ticket, sound) {
     const index = this.#flying.get(ticket)?.index;
     if (!this.#flying.delete(ticket)) return;
-    const wanted = seconds(this.#list[index].text);
+    const wanted = this.#seconds(index);
     if (this.#patient && wanted > 1.5 && sound.samples / RATE < wanted * SHORT) return this.#strike(index, sound);
     this.#failures = 0;
     sound.done = true;
@@ -351,7 +374,7 @@ export class Reader {
     }
     this.#pump();
     // An idle voice would look like a slow one.
-    if (!this.#flying.size) this.#work = null;
+    if (!this.#measured()) this.#work = null;
   }
 
   /**

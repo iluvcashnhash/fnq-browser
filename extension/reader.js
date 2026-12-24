@@ -1,6 +1,8 @@
 /** Runs in the hidden page: connects the reader to the speakers and, through the service worker, to the voice. */
 import { Reader } from "./lib/reader.js";
 import { Aloud } from "./lib/book/aloud.js";
+import { NowPlaying } from "./lib/now-playing.js";
+import { formulas } from "./lib/math/find.js";
 
 let port, reader, aloud, sound;
 let nextCall = 1;
@@ -51,7 +53,15 @@ function state() {
   if (!aloud?.loading) return { ...reader.state, book: aloud?.about ?? null };
   return { ...reader.state, status: aloud.held ? "paused" : "preparing", error: null, count: 0, book: aloud.about };
 }
-const tell = () => { aloud?.changed(); port?.postMessage({ state: state() }); };
+let called = "fnq"; // the name of a text that is no book. This page has no words of its own.
+const system = new NowPlaying({
+  // The worker knows the settings. It may be asleep during a pause.
+  press: (order) => { if (!port) connect(); port.postMessage({ press: order }); },
+  cover: (id) => call({ op: "book_cover", id }),
+  book: () => state().book,
+  reading: () => called,
+});
+const tell = () => { aloud?.changed(); const now = state(); system.show(now); port?.postMessage({ state: now }); };
 
 const COUNT_EVERY = 10_000;
 let counted = Date.now();
@@ -61,10 +71,15 @@ setInterval(() => {
   const since = counted;
   counted = now;
   // A longer time means that the Mac slept.
-  if (reader?.status === "playing" && aloud.about && now - since < 3 * COUNT_EVERY) port?.postMessage({ listened: since });
+  if (reader?.status === "playing" && aloud.about && now - since < 3 * COUNT_EVERY) port?.postMessage({ listened: since, book: aloud.about.id });
 }, COUNT_EVERY);
 
-async function obey({ order, text, settings, book, at, what }) {
+/** Formulas are read as words. What knows how is only loaded for a text that has one. */
+let texts = 0;
+const said = async (text) => (formulas(text).length ? (await import("./lib/math/words.js")).saidText(text) : text);
+
+async function obey({ order, text, name, settings, book, at, what }) {
+  if (name) called = name;
   if (!reader) {
     if (order !== "start" && order !== "book") return;
     sound ??= speakers().catch((e) => { sound = undefined; throw e; });
@@ -77,7 +92,14 @@ async function obey({ order, text, settings, book, at, what }) {
     }, settings);
     aloud ??= new Aloud({ reader, tell, ask: call, now: () => Date.now(), later: (work, ms) => { const timer = setTimeout(work, ms); return () => clearTimeout(timer); } });
   }
-  if (order === "start") { await aloud.leave(); await reader.start(text, settings); }
+  if (["start", "book", "stop"].includes(order)) texts++;
+  if (order === "start") {
+    const mine = texts;
+    const words = await said(text);
+    if (mine !== texts) return; // another text or a stop came in between
+    await aloud.leave();
+    await reader.start(words, settings);
+  }
   if (order === "book") { const work = aloud.start(book, at, settings); tell(); await work; }
   if (order === "stop") { await aloud.leave(); await reader.stop(); }
   if (order === "pause") aloud.pause();
@@ -98,7 +120,7 @@ function connect() {
       if (m.error) request?.reject(Object.assign(new Error(m.error.message), { code: m.error.code }));
       else request?.resolve(m.ok);
     } else if (m.ticket !== undefined) reader?.sound(m.ticket, decode(m.pcm));
-    else obey(m).catch((e) => { console.warn("fnq:", e.message); port?.postMessage({ state: { status: "idle", error: e.code ?? "unknown", count: 0, index: 0, text: "" } }); });
+    else obey(m).catch((e) => { console.warn("fnq:", e.message); const failed = { status: "idle", error: e.code ?? "unknown", count: 0, index: 0, text: "" }; system.show(failed); port?.postMessage({ state: failed }); });
   });
   p.onDisconnect.addListener(() => {
     if (port === p) port = undefined;

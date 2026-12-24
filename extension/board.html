@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><title>fnq</title>
   <link rel="icon" href="icons/board.svg">
-  <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="board.css"><link rel="stylesheet" href="rich.css">
+  <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="board.css"><link rel="stylesheet" href="rich.css"><link rel="stylesheet" href="flash-make.css">
   <script type="module" src="board.js"></script><script src="mini.js" defer></script>
 </head>
 <body>
@@ -20,6 +20,9 @@
     <button id="redo" class="square" data-t-label="redoStep" disabled><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#redo"/></svg></button>
     <button id="zoom" class="square" data-t-label="actualSize"></button>
     <button id="fit" class="square" data-t-label="resetView"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#fit"/></svg></button>
+    <button id="tidy" class="square" aria-haspopup="menu" data-t-label="tidyBoard"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#tree-both"/></svg></button>
+    <button id="copy" class="square" data-t-label="copyBoardForAi"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#copy"/></svg></button>
+    <button id="flash" class="square" data-t-label="flashMake"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#flash"/></svg></button>
     <button id="export" class="square" data-t-label="export"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#export"/></svg></button>
     <button id="trash" class="square" data-t-label="trash"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#trash"/></svg></button>
     <button id="help" class="square" data-t-label="keys"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#help"/></svg></button>
@@ -27,7 +30,7 @@
   </header>
   <section id="stage">
   <main id="view">
-    <div id="plane"><svg id="lines" aria-hidden="true"></svg></div>
+    <div id="plane"><svg id="lines" aria-hidden="true"></svg><div id="labels"></div></div>
     <div id="marquee" hidden></div>
     <p id="hint" class="muted" data-t="boardEmpty" hidden></p>
     <output id="measure" hidden></output>

@@ -397,7 +397,7 @@ voice = setUpVoice({ id,
     repaint();
     reload().catch(() => {});
   } });
-countTime();
+countTime(id);
 /** The voice begins here, and the page goes with it. */
 async function speakFrom(from) {
   remember();

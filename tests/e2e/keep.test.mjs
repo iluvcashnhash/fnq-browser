@@ -32,7 +32,7 @@ after(() => b?.stop());
 test("an empty folder offers to keep tabs and windows, and no searches", async () => {
   await page.locator("#first").waitFor();
   await page.locator("#start-tabs small", { hasText: await msg("startTabsHow", 5, 2) }).waitFor();
-  assert.equal(await page.locator(".starts button").count(), 3);
+  assert.equal(await page.locator(".starts button").count(), 5);
   assert.doesNotMatch(await page.locator("body").innerText(), /google/i);
   assert.equal(await page.locator("#start-tabs .icon").evaluate((e) => getComputedStyle(e).stroke !== "none"), true, "pictures do not depend on the look in their file");
   await page.locator("#start-tabs").click();

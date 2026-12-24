@@ -1,11 +1,18 @@
 import { attempt, el, explain, host, icon, onEvent, t, toast, translate } from "./lib/ui.js";
-import { askName, confirmThat } from "./lib/dialog.js";
+import { editBoard, openBoards, shelfOf } from "./lib/boards.js";
+import { confirmThat } from "./lib/dialog.js";
 import { markdown, tick } from "./lib/markdown.js";
-import { COLORS, openMenu } from "./lib/menu.js";
+import { withMath } from "./lib/math/view.js";
+import { openMenu } from "./lib/menu.js";
 import { noteOf } from "./lib/note.js";
-import { artClass, artName, artView, dress, lettersOf, saveFile } from "./lib/canvas/art.js";
+import { artClass, artName, artView, dress, lettersOf, saveFile, svg } from "./lib/canvas/art.js";
+import { SIDES, lineAround, lineBetween, sidesOf, spotFor, trace } from "./lib/canvas/geometry.js";
 import { setupHandles } from "./lib/canvas/handles.js";
+import { tidy } from "./lib/canvas/layout.js";
+import { joined, leadsBack, linesTo, withLines, withLinesOf } from "./lib/canvas/links.js";
 import { release, upload } from "./lib/canvas/media.js";
+import { outline } from "./lib/canvas/outline.js";
+import { setupFlash } from "./lib/flash/make.js";
 import { bookAt } from "./lib/web.js";
 import { openBook } from "./lib/books.js";
 import { richText } from "./lib/rich.js";
@@ -16,6 +23,7 @@ const params = new URLSearchParams(location.search);
 const view = $("#view");
 const plane = $("#plane");
 const WIDTH = 230;
+const EMPTY = 50; // how high a card without text is
 const PREVIEW = 1200; // characters of a card's text that its board shows
 
 let board = params.get("folder"); // a folder, a board of its own, or null for the shared one
@@ -51,16 +59,22 @@ function catchUp() {
   else load({ calm: true }).catch(() => {});
 }
 
+let known = null;
+/** Notes and quotes go to the board that was open last, and inside a folder to the one of its boards that was. */
+function noteOpened({ id, folder, main }) {
+  const now = `${folder} ${id}`;
+  if (known === now) return; // a tab in the background that loads again was not opened
+  known = now;
+  chrome.storage.local.set({ ...(main ? {} : { board: id }), ...(folder ? { [`boardIn:${folder}`]: id } : {}) });
+}
+
 let turn = 0;
 /** `calm`: only if the person at this board changes nothing meanwhile. Otherwise the answer is old and it asks again. */
 async function load({ calm = false } = {}) {
   const mine = ++turn;
   const before = [storing, changed];
   await storing; // or the answer would miss what was just changed
-  const [folders, { boards, counts }] = await Promise.all([host("folder_list"), host("board_list")]);
-  const all = [
-    { id: null, name: t("sharedBoard") }, ...boards.map((b) => ({ ...b, own: true })), ...folders.map(({ id, name, color }) => ({ id, name, color, folder: true })),
-  ].map((b) => ({ ...b, count: counts[b.id ?? ""] ?? 0 }));
+  const all = shelfOf(...await Promise.all([host("folder_list"), host("board_list")]));
   const where = all.some((b) => b.id === board) ? board : null;
   const list = await allCards(where, false);
   if (mine !== turn) return; // another board was chosen meanwhile
@@ -68,18 +82,17 @@ async function load({ calm = false } = {}) {
   if (where !== board) forgetSteps();
   [shelf, board] = [all, where];
   // An open editor holds on to its card, so that card must stay the same object.
-  cards = new Map(list.map((c) => [c.id, c.id === editing?.id ? Object.assign(editing, { ...c, rev: editing.rev, title: editing.title, body: editing.body }) : c]));
+  cards = new Map(list.map((c) => [c.id, c.id === editing?.id ? Object.assign(editing, { label: "", links: [], ...c, rev: editing.rev, title: editing.title, body: editing.body }) : c]));
   for (const id of picked) if (!cards.has(id)) picked.delete(id);
   const here = shelf.find((b) => b.id === board);
-  $("#where b").textContent = here.name;
+  $("#where b").textContent = here.path;
   $("#where").dataset.color = here.color ?? "";
-  $("#where").title = t("board");
+  $("#where").title = here.path;
   document.title = `${here.name} · fnq`;
   const url = new URL(location.href);
   url.search = board ? new URLSearchParams({ folder: board }) : "";
   history.replaceState(null, "", url); // the browser finds an open board by its address
-  // Notes and quotes from outside any folder go to the board that was open last.
-  if (!here.folder) chrome.storage.local.set({ board });
+  noteOpened(here);
   draw();
 }
 
@@ -129,12 +142,12 @@ function beginning(text) {
 function cardView({ id, ...card }) {
   const quote = card.source?.quote;
   return el("article", { class: "item card", tabIndex: 0, data: { id, ...tint(card) }, "aria-label": card.title || t("untitled"), oncontextmenu: (e) => cardMenu(e, cards.get(id)) },
-    card.title || (!quote && !card.body) ? el("h2", {}, card.title || t("untitled")) : null,
-    quote ? el("p", { class: "quote" }, quote.slice(0, 400)) : null,
+    card.title || (!quote && !card.body) ? el("h2", {}, ...withMath(card.title || t("untitled"))) : null,
+    quote ? el("p", { class: "quote" }, ...withMath(quote.slice(0, 400))) : null,
     bookAt(card.source?.url) ? bookLink(card.source) : null,
     card.body ? el("div", { class: "text" }, ...markdown(beginning(card.body), attempt((line) => tickBox(cards.get(id), line)))) : null,
-    // A pointer is handled on the board itself, because this button also pulls lines.
-    el("button", { class: "branch", "aria-label": t("branch"), title: t("branchHow"), onclick: (e) => { e.stopPropagation(); if (e.detail === 0) branch(cards.get(id)); } }, icon("plus")));
+    // A pointer is handled on the board itself, because these buttons also pull lines. One of them is enough for the keyboard.
+    ...Object.keys(SIDES).map((side) => el("button", { class: "branch", data: { side }, tabIndex: side === "right" ? 0 : -1, "aria-label": t("branch"), title: t("branchHow"), onclick: (e) => { e.stopPropagation(); if (e.detail === 0) branch(cards.get(id), side); } }, icon("plus"))));
 }
 /** Leads to the place in the book, in the tab that shows the book already. */
 function bookLink({ url, title }) {
@@ -148,6 +161,8 @@ function toBook(e) {
 }
 $("#source a").addEventListener("click", toBook);
 const nodeOf = (id) => nodes.get(id);
+// Drawn formulas have another size than their source, and lines end at the edges of the cards.
+document.addEventListener("math", () => { drawLines(); handles.draw(); });
 function place(node, card) {
   const { art } = card;
   const px = (v) => (v == null ? "" : `${v}px`);
@@ -163,22 +178,100 @@ function mark(node) {
 }
 function markAll() { for (const node of nodes.values()) mark(node); handles.draw(); tools.show(); }
 
-const SVG = "http://www.w3.org/2000/svg";
-function line(a, b, right) {
-  const bend = Math.max(40, Math.abs(b.x - a.x) / 2) * (right ? 1 : -1);
-  const path = document.createElementNS(SVG, "path");
-  path.setAttribute("d", `M${a.x} ${a.y}C${a.x + bend} ${a.y} ${b.x - bend} ${b.y} ${b.x} ${b.y}`);
-  return path;
-}
+const boxOf = (card) => { const { offsetWidth: w, offsetHeight: h } = nodeOf(card.id); return { x: card.x, y: card.y, w, h }; };
+let lines = new Map(); // the ids of both cards -> the line between them
+const isFurther = ({ card, from }) => card.parent !== from;
+/** `pulled` is a line on its way from a card to the pointer. */
 function drawLines(pulled) {
-  const middle = (c) => c.y + nodeOf(c.id).offsetHeight / 2;
-  const wide = (c) => nodeOf(c.id).offsetWidth;
-  // The page is only measured here and written once at the end, or each line would lay it out again.
-  $("#lines").replaceChildren(...[...cards.values()].filter((c) => cards.has(c.parent)).map((c) => {
-    const p = cards.get(c.parent);
-    const right = c.x >= p.x;
-    return line({ x: p.x + (right ? wide(p) : 0), y: middle(p) }, { x: c.x + (right ? 0 : wide(c)), y: middle(c) }, right);
-  }), ...(pulled ? [line({ x: pulled.card.x + wide(pulled.card), y: middle(pulled.card) }, pulled.to, pulled.to.x >= pulled.card.x + wide(pulled.card))] : []));
+  lines = new Map();
+  const boxes = new Map(); // measured once, and only where a line needs it
+  const box = (id) => boxes.get(id) ?? boxes.set(id, boxOf(cards.get(id))).get(id);
+  const put = (card, from, label, line) => lines.set(`${from} ${card.id}`, { card, from, label, ...line });
+  for (const [id, branches] of Map.groupBy([...cards.values()].filter((c) => cards.has(c.parent)), (c) => c.parent)) {
+    sidesOf(box(id), branches.map((c) => box(c.id))).forEach((side, i) => put(branches[i], id, branches[i].label, lineBetween(box(id), box(branches[i].id), side)));
+  }
+  const further = [...cards.values()].flatMap((card) => (card.links ?? []).filter((l) => cards.has(l.from)).map((l) => [card, l]));
+  if (further.length) {
+    // Branches have their place on a map. The other lines go across it, so they and their words look for a way.
+    const solid = [...cards.values()].filter((c) => !c.art || ["text", "media"].includes(c.art.kind)).map((c) => box(c.id));
+    for (const [card, { from, label }] of further) put(card, from, label, lineAround(box(from), box(card.id), solid));
+    const words = [];
+    const size = ({ label }) => ({ w: Math.min(170, label.length * 7 + 20), h: label.length * 7 > 150 ? 42 : 25 });
+    const spot = (line, p) => { line.spot = p; const { w, h } = size(line); words.push({ x: p.x - w / 2, y: p.y - h / 2, w, h }); };
+    const named = [...lines.values()].filter((l) => l.label);
+    for (const line of named) if (!isFurther(line)) spot(line, line.at(0.5));
+    const crossing = named.filter(isFurther);
+    const traces = new Map(crossing.length ? [...lines.values()].map((l) => [l, trace(l)]) : []);
+    for (const line of crossing) spot(line, spotFor(line, size(line), [...solid, ...words], [...traces].flatMap(([l, points]) => (l === line ? [] : points))));
+  }
+  // The page is only measured above and written once here, or each line would lay it out again.
+  $("#lines").replaceChildren(...[...lines].flatMap(([id, line]) => [svg("path", { d: line.d, class: "reach", "data-link": id }), svg("path", { d: line.d, class: isFurther(line) ? "line further" : "line" })]),
+    ...(pulled ? [svg("path", { d: lineBetween(box(pulled.card.id), { ...pulled.to, w: 0, h: 0 }, pulled.side).d, class: "line" })] : []));
+  drawLabels();
+}
+
+/* ---------- lines and the words on them ---------- */
+
+const labels = new Map(); // the same ids -> the words
+let naming = null; // closes the open field
+const lineAt = (e) => { const id = e.target.closest("[data-link]")?.dataset.link; return lines.has(id) ? id : null; };
+function drawLabels() {
+  for (const [id, node] of labels) if (!lines.get(id)?.label) { node.remove(); labels.delete(id); }
+  for (const [id, { label, at, spot = at(0.5) }] of lines) {
+    if (!label) continue;
+    let node = labels.get(id);
+    // A pointer is handled on the board itself, which can also be moved from here.
+    if (!node) $("#labels").append(node = el("button", { class: "label", data: { link: id }, title: t("labelEdit"), onclick: (e) => { if (e.detail === 0) writeLabel(id); } }));
+    labels.set(id, node);
+    if (node.words !== label) node.replaceChildren(...withMath(node.words = label));
+    Object.assign(node.style, { left: `${spot.x}px`, top: `${spot.y}px` });
+  }
+}
+const lay = (card, list) => [card, withLines(cards, card, list)];
+const setLabel = ({ card, from }, label) => arrange([card.parent === from ? [card, { label }] : [card, { links: card.links.map((l) => (l.from === from ? { from, label } : l)) }]]);
+const cut = ({ card, from }) => arrange([lay(card, linesTo(card).filter((l) => l.from !== from))]);
+/** One more line. Two cards need only one between them. */
+function connect(from, to) {
+  if (joined(from, to)) return toast(t("alreadyJoined"));
+  return arrange([lay(to, [...linesTo(to), { from: from.id, label: "" }])]);
+}
+function writeLabel(id) {
+  naming?.();
+  const line = lines.get(id);
+  const { x, y } = line.spot ?? line.at(0.5);
+  const field = el("input", { class: "label-field", value: line.label ?? "", maxLength: 120, autocomplete: "off", placeholder: t("labelHint"), "aria-label": t("labelLine") });
+  Object.assign(field.style, { left: `${x}px`, top: `${y}px` });
+  const close = (keep = true) => {
+    if (naming !== close) return;
+    naming = null;
+    const label = field.value.trim().replace(/\s+/g, " ");
+    field.remove();
+    const now = lines.get(id); // drawn again meanwhile, it is another object
+    if (keep && now && label !== (now.label ?? "")) setLabel(now, label);
+  };
+  naming = close;
+  field.addEventListener("blur", () => close());
+  field.addEventListener("keydown", (e) => {
+    e.stopPropagation();
+    if (e.isComposing || !["Enter", "Escape"].includes(e.key)) return;
+    e.preventDefault();
+    close(e.key === "Enter");
+    (labels.get(id) ?? nodeOf(line.card.id))?.focus({ preventScroll: true });
+  });
+  $("#labels").append(field);
+  field.focus({ preventScroll: true });
+  field.select();
+}
+function lineMenu(e, id) {
+  const { card, from, label } = lines.get(id);
+  openMenu(e, [
+    { label: t(label ? "labelEdit" : "labelLine"), icon: "label", run: () => writeLabel(id) },
+    ...(label ? [{ label: t("labelRemove"), icon: "eraser", run: () => setLabel({ card, from }, "") }] : []),
+    // Arranging the board follows one line to each card.
+    ...(isFurther({ card, from }) && !leadsBack(cards, from, card) ? [{ label: t("mainLine"), icon: "tree-right", run: () => arrange([lay(card, linesTo(card).toSorted((a, b) => (b.from === from) - (a.from === from)))]) }] : []),
+    null,
+    { label: t("cutLine"), icon: "close", run: () => cut({ card, from }) },
+  ]);
 }
 
 /* ---------- moving around ---------- */
@@ -238,15 +331,16 @@ let pressed = [];
 view.addEventListener("pointerdown", (e) => {
   pressed = [pressed.at(-1), under(e)[0]?.id];
   const panning = e.button === 1 || spaceDown || tools.state.tool === "hand";
-  if ((e.button !== 0 && !panning) || e.ctrlKey || writing) return;
+  if ((e.button !== 0 && !panning) || e.ctrlKey || writing || e.target.closest(".label-field")) return;
   const node = e.target.closest(".item");
   const card = node && cards.get(node.dataset.id);
+  const line = lineAt(e);
   const adding = e.shiftKey || e.metaKey;
   let drag = panning ? pan() : tools.press(e);
   if (!drag) {
     // Links, boxes and players answer to the mouse themselves.
-    if (e.target.closest("a, input, video, audio, button:not(.branch)")) return;
-    drag = handles.press(e) ?? (e.target.closest(".branch") ? pullLine(card) : card ? moveCards(card, adding) : e.shiftKey ? frame(e) : pan());
+    if (e.target.closest("a, input, video, audio, button:not(.branch, .label)")) return;
+    drag = handles.press(e) ?? (e.target.closest(".branch") ? pullLine(card, e.target.closest(".branch").dataset.side) : card ? moveCards(card, adding) : e.shiftKey ? frame(e) : line ? { ...pan(), click: () => writeLabel(line) } : pan());
   }
   if (tools.state.tool !== "select") e.preventDefault(); // no text gets selected and nothing takes the focus
   let moved = false;
@@ -308,22 +402,24 @@ function moveCards(card, adding) {
 }
 
 /** Pulls a line from a card: to another card to connect them, or to an empty place for a new one. */
-function pullLine(card) {
+function pullLine(card, side) {
   const under = (e) => document.elementsFromPoint(e.clientX, e.clientY).map((n) => n.closest(".item")).find((n) => n && n.dataset.id !== card.id);
   let target;
   const aim = (node) => { target?.classList.remove("target"); target = node; target?.classList.add("target"); };
   return {
-    move(dx, dy, e) { aim(under(e)); drawLines({ card, to: toPlane(e.clientX, e.clientY) }); },
+    move(dx, dy, e) { aim(under(e)); drawLines({ card, side, to: toPlane(e.clientX, e.clientY) }); },
     end(e) {
       const other = target && cards.get(target.dataset.id);
       aim(null);
       drawLines();
       if (e.type === "pointercancel") return;
-      if (other) return arrange([[other, { parent: card.id }]]);
+      if (other) return connect(card, other);
       const at = toPlane(e.clientX, e.clientY);
-      create({ parent: card.id, x: at.x, y: at.y - 25 });
+      // The new card hangs on the line by the side that the line comes to.
+      const [dx, dy] = SIDES[side];
+      create({ parent: card.id, x: at.x + ((dx - 1) * WIDTH) / 2, y: at.y + ((dy - 1) * EMPTY) / 2 });
     },
-    click() { branch(card); },
+    click() { branch(card, side); },
   };
 }
 
@@ -347,7 +443,7 @@ function frame(e) {
 }
 
 view.addEventListener("dblclick", (e) => {
-  if (tools.state.tool !== "select" || writing) return;
+  if (tools.state.tool !== "select" || writing || naming) return;
   // Pointer capture hides the card from this event, and the first click may already have moved the board.
   const id = pressed.find(Boolean);
   const card = cards.get(id);
@@ -355,7 +451,9 @@ view.addEventListener("dblclick", (e) => {
   if (!id) { const at = toPlane(e.clientX, e.clientY); create({ x: at.x - 30, y: at.y - 20 }); }
 });
 view.addEventListener("contextmenu", (e) => {
-  if (e.target.closest(".item")) return;
+  if (e.target.closest(".item, .label-field")) return;
+  const line = lineAt(e);
+  if (line) return lineMenu(e, line);
   const at = toPlane(e.clientX, e.clientY);
   openMenu(e, [
     { label: t("newCard"), icon: "plus", run: () => create(at) },
@@ -363,7 +461,10 @@ view.addEventListener("contextmenu", (e) => {
     { label: t("newBoard"), icon: "board", run: newBoard },
     null,
     { label: t("selectAll"), icon: "check", run: () => pick(cards.keys()) },
+    { label: t("copyBoardForAi"), icon: "robot", run: () => copyForAi() },
     { label: t("resetView"), icon: "fit", run: fit },
+    null,
+    ...ways(),
   ]);
 });
 
@@ -389,12 +490,14 @@ const STEPS = 100;
 function forgetSteps() { past.length = future.length = 0; showSteps(); }
 function showSteps() { $("#undo").disabled = !past.length; $("#redo").disabled = !future.length; }
 const placeOf = ({ id, folder, parent, x, y, color, trashed, w, h, layer }) => ({ id, folder, parent, x, y, color: color ?? null, trashed, w: w ?? null, h: h ?? null, layer: layer ?? 0 });
-// A drawing can be long, so it is only sent when it changes.
-const stateOf = (card, change) => (change.art ? { ...placeOf(card), art: card.art } : placeOf(card));
+// A drawing can be long, so it is only sent when it changes. The same goes for words on lines and for further lines.
+const stateOf = (card, change) => ({ ...placeOf(card), ...(change.art ? { art: card.art } : {}), ...("label" in change ? { label: card.label ?? "" } : {}), ...("links" in change ? { links: card.links ?? [] } : {}) });
 
 /** Every change except typing goes through here, so every change can be undone. */
 function arrange(changes) {
   if (!changes.length) return Promise.resolve();
+  // Words on a line belong to the two cards that it connected.
+  changes = changes.map(([card, change]) => [card, card.label && "parent" in change && change.parent !== card.parent ? { label: "", ...change } : change]);
   const step = changes.map(([card, change]) => ({ card, before: stateOf(card, change), after: { ...stateOf(card, change), ...change } }));
   apply(step, "after");
   remember(step);
@@ -474,9 +577,26 @@ const moveTo = attempt(async (list, where) => {
   const [x, y] = [Math.min(...all.map((c) => c.x)), Math.min(...all.map((c) => c.y))];
   const left = there.length ? Math.min(...there.map((c) => c.x)) : 0;
   const under = there.length ? Math.max(...there.map((c) => c.y + Math.max(160, c.h ?? 0))) + 60 : 0;
-  await arrange(all.map((c) => [c, { folder: where, x: c.x - x + left, y: c.y - y + under, ...(all.some((p) => p.id === c.parent) ? {} : { parent: null }) }]));
+  // Lines hold only inside one board, on both sides of the move.
+  const gone = new Set(all.map((c) => c.id));
+  const less = [...cards.values()].map((c) => [c, linesTo(c).filter((l) => gone.has(l.from) === gone.has(c.id))]).filter(([c, lines]) => lines.length < linesTo(c).length);
+  const cuts = new Map(withLinesOf(cards, less));
+  for (const c of all) cuts.set(c, { ...cuts.get(c), folder: where, x: c.x - x + left, y: c.y - y + under });
+  await arrange([...cuts]);
   toast(t("movedTo", shelf.find((b) => b.id === where).name), { label: t("undo"), run: undo });
 });
+
+/** Puts maps in order: those of the whole board, or only those that `list` belongs to. */
+const putInOrder = attempt(async (way, list) => {
+  const kind = (c) => (c.art?.kind === "media" ? "file" : c.art ? "drawing" : "card");
+  const size = (c) => { const node = labels.get(`${c.parent} ${c.id}`); return node && { w: node.offsetWidth, h: node.offsetHeight }; };
+  const places = tidy([...cards.values()].map((c) => ({ ...boxOf(c), id: c.id, parent: c.parent, kind: kind(c), label: size(c) })), way, list && new Set(list.map((c) => c.id)));
+  if (!places.size) return toast(t("tidyAlready"));
+  await arrange([...places].map(([id, to]) => [cards.get(id), to]));
+  if (!list) fit();
+  toast(t("tidied"), { label: t("undo"), run: undo });
+});
+const ways = (list) => [["both", "tidyBoth"], ["right", "tidyRight"], ["down", "tidyDown"]].map(([way, name]) => ({ label: t(name), icon: `tree-${way}`, run: () => putInOrder(way, list) }));
 
 /** Makes cards from `fields` and lets one step take them all back. */
 async function add(list) {
@@ -496,11 +616,16 @@ async function addCopies(list, by) {
   const made = new Map();
   const steps = past.length;
   for (const c of withParentsFirst(list)) {
-    const [copy] = await add([{ parent: made.get(c.parent)?.id ?? null, title: c.title, body: c.body, source: c.source ?? null, color: c.color ?? null, w: c.w ?? null, h: c.h ?? null, layer: c.layer ?? 0, art: c.art ?? null, x: c.x + by.x, y: c.y + by.y }]);
+    const [copy] = await add([{ parent: made.get(c.parent)?.id ?? null, ...(c.label && made.has(c.parent) ? { label: c.label } : {}), title: c.title, body: c.body, source: c.source ?? null, color: c.color ?? null, w: c.w ?? null, h: c.h ?? null, layer: c.layer ?? 0, art: c.art ?? null, x: c.x + by.x, y: c.y + by.y }]);
     if (!copy) return;
     made.set(c.id, copy);
   }
   past.push(past.splice(steps).flat()); // one step for all of them
+  // Further lines wait until all copies are there. Taking the copies back takes them along.
+  const further = list.map((c) => [made.get(c.id), linesTo(c).filter((l) => made.has(l.from)).map((l) => ({ ...l, from: made.get(l.from).id }))]).filter(([copy, all]) => all.length > (copy.parent ? 1 : 0));
+  const step = withLinesOf(cards, further).map(([copy, change]) => ({ card: copy, before: stateOf(copy, change), after: { ...stateOf(copy, change), ...change } }));
+  for (const { card, after: { parent } } of step) for (const side of ["before", "after"]) past.at(-1).find((s) => s.card === card)[side].parent = parent;
+  if (step.length) { apply(step, "after"); await store(step, "after", () => {}); }
   pick([...made.values()].map((c) => c.id));
 }
 const copyCards = attempt((list) => addCopies(list, { x: 30, y: 30 }));
@@ -520,19 +645,25 @@ function cardMenu(e, card) {
   const same = list.every((c) => c.color === list[0].color) ? list[0].color ?? null : undefined;
   const layers = [...cards.values()].map((c) => c.layer ?? 0);
   const one = list.length === 1;
+  const own = [...lines].filter(([, l]) => list.includes(l.card)).map(([id]) => id);
   openMenu(e, [
     ...(one && !card.art ? [{ label: t("edit"), icon: "pen", run: attempt(() => openEditor(card)) }, { label: t("branch"), icon: "plus", run: () => branch(card) }] : []),
     ...(one && card.art && card.art.kind !== "media" ? [{ label: t("editText"), icon: "text", run: () => writeOn(card) }] : []),
     ...(one && card.art?.kind === "media" ? [{ label: t("saveToMac"), icon: "export", run: () => saveFile(card.art) }] : []),
     { label: t("duplicate"), icon: "copy", run: () => copyCards(list) },
+    { label: t("copyBranchForAi"), icon: "robot", run: () => copyForAi(withBranches(list)) },
+    { label: t("flashMakeBranch"), icon: "flash", run: () => flash.ask(withBranches(list)) },
     { colors: same ?? null, none: true, run: (color) => arrange(list.map((c) => [c, { color }])) },
     null,
     { label: t("toFront"), icon: "up", run: () => arrange(list.map((c) => [c, { layer: Math.max(...layers) + 1 }])) },
     { label: t("toBack"), icon: "down", run: () => arrange(list.map((c) => [c, { layer: Math.min(...layers) - 1 }])) },
     { label: t("selectBranch"), icon: "board", run: () => pick(withBranches(list).map((c) => c.id)) },
-    ...(list.some((c) => cards.has(c.parent)) ? [{ label: t("detach"), icon: "close", run: () => arrange(list.map((c) => [c, { parent: null }])) }] : []),
+    ...(one && own.length === 1 ? [{ label: t(lines.get(own[0]).label ? "labelEdit" : "labelLine"), icon: "label", run: () => writeLabel(own[0]) }] : []),
+    ...(list.length > 1 || cards.has(card.parent) || [...cards.values()].some((c) => c.parent === card.id)
+      ? [{ label: t("tidyThese"), icon: "tree-both", run: () => (withBranches(list).length > list.length || list.some((c) => cards.has(c.parent)) ? openMenu(nodeOf(card.id), ways(list)) : putInOrder("both", list)) }] : []),
+    ...(own.length ? [{ label: t("detach"), icon: "close", run: () => arrange(list.map((c) => lay(c, []))) }] : []),
     // The first menu is still closing when this one opens.
-    { label: t("moveToBoard"), icon: "right", run: () => openMenu(nodeOf(card.id), shelf.filter((b) => b.id !== board).map((b) => ({ label: b.name, color: b.color, hint: b.count || null, run: () => moveTo(list, b.id) }))) },
+    { label: t("moveToBoard"), icon: "right", run: () => openMenu(nodeOf(card.id), shelf.filter((b) => b.id !== board).map((b) => ({ label: b.path, color: b.color, hint: b.count || null, run: () => moveTo(list, b.id) }))) },
     null,
     { label: t("moveToTrash"), icon: "trash", danger: true, run: () => trash(list) },
   ]);
@@ -547,11 +678,15 @@ const create = attempt(async ({ x, y, parent = null, title = "", body = "" }) =>
   await openEditor(card);
   $("#title").focus();
 });
-function branch(card) {
-  const count = [...cards.values()].filter((c) => c.parent === card.id).length;
-  // Branches fan out below and above the parent in turn.
+function branch(card, side = "right") {
+  const box = boxOf(card);
+  const count = sidesOf(box, [...cards.values()].filter((c) => c.parent === card.id).map(boxOf)).filter((s) => s === side).length;
+  // Branches fan out to both sides of the middle in turn.
   const row = Math.ceil(count / 2) * (count % 2 ? 1 : -1);
-  create({ parent: card.id, x: card.x + nodeOf(card.id).offsetWidth + 90, y: card.y + row * 130 });
+  const [dx, dy] = SIDES[side];
+  if (dx) return create({ parent: card.id, x: dx > 0 ? card.x + box.w + 90 : card.x - WIDTH - 90, y: card.y + row * 130 });
+  // Above there has to be room for the text to come, because a card grows downwards.
+  create({ parent: card.id, x: card.x + (box.w - WIDTH) / 2 + row * (WIDTH + 30), y: dy > 0 ? card.y + box.h + 90 : card.y - 220 });
 }
 async function tickBox(card, at) {
   if (editing === card) { const error = await save(); if (error) throw error; }
@@ -770,56 +905,51 @@ const switchBoard = attempt(async (next) => {
   await load();
   if (board !== next) return;
   if (cameras.has(board)) { camera = { ...cameras.get(board) }; applyCamera(); } else fit();
+  flash.look();
 });
 function stepBoard(by) {
   const at = shelf.findIndex((b) => b.id === board) + by;
   if (at >= 0 && at < shelf.length) switchBoard(shelf[at].id);
 }
 
-const newBoard = () => askName({
-  title: "newBoard", label: "boardName", ok: "create", color: COLORS[shelf.filter((b) => b.own).length % COLORS.length],
-  save: async (name, color) => {
-    const made = await host("board_create", { name });
-    if (made.color !== color) await host("board_update", { id: made.id, name, color });
-    await switchBoard(made.id);
-  },
-});
-const editBoard = (b) => askName({
-  title: "editBoard", label: "boardName", name: b.name, color: b.color,
-  save: async (name, color) => { await host("board_update", { id: b.id, name, color }); await load(); },
-  more: [{ label: "deleteBoard", run: () => confirmThat({
-    title: t("deleteNamed", b.name), text: t("deleteBoardNote"), ok: t("deleteBoard"),
-    run: async () => {
-      await closeEditor();
-      await storing;
-      await host("board_delete", { id: b.id });
-      cameras.delete(b.id);
-      if (board === b.id) await switchBoard(null); else await load();
-    },
-  }) }],
-});
 const here = () => shelf.find((b) => b.id === board);
-function boardMenu(at) {
-  const row = (b) => ({ label: b.name, color: b.color, icon: b.folder ? "folder" : undefined, hint: (b.id === board ? cards.size : b.count) || null, checked: b.id === board, run: () => switchBoard(b.id) });
-  const folders = shelf.filter((b) => b.folder);
-  openMenu(at, [
-    ...shelf.filter((b) => !b.folder).map(row),
-    ...(folders.length ? [null, ...folders.map(row)] : []),
-    null,
-    { label: t("newBoard"), icon: "plus", run: newBoard },
-    ...(here()?.own ? [{ label: t("editBoard"), icon: "pen", run: () => editBoard(here()) }] : []),
-  ]);
-}
-$("#where").addEventListener("click", (e) => boardMenu(e.currentTarget));
-$("#where").addEventListener("contextmenu", (e) => { if (here()?.own) { e.preventDefault(); editBoard(here()); } });
+const desk = {
+  shelf: () => shelf.map((b) => (b.id === board ? { ...b, count: cards.size } : b)), here: () => board, go: switchBoard, changed: load,
+  async before() { await closeEditor(); await storing; },
+  async gone(id) { cameras.delete(id); if (board === id) await switchBoard(null); else await load(); },
+};
+$("#where").addEventListener("click", (e) => openBoards(e.currentTarget, desk));
+$("#where").addEventListener("contextmenu", (e) => { if (here()?.own) { e.preventDefault(); editBoard(here(), desk); } });
 
 /* ---------- header ---------- */
 
 $("#new").addEventListener("click", () => create(middle()));
 $("#fit").addEventListener("click", fit);
+$("#tidy").addEventListener("click", (e) => openMenu(e.currentTarget, ways()));
 $("#zoom").addEventListener("click", () => zoomTo(1));
 $("#undo").addEventListener("click", undo);
 $("#redo").addEventListener("click", redo);
+/** The whole board, or only some cards of it, as text for a chat. */
+async function forAi(list = [...cards.values()]) {
+  // What is being written right now goes along.
+  if (editing) { const error = await save(); if (error) throw error; }
+  return outline(here().name, list);
+}
+function tellCopied({ text, count, mute }) {
+  toast(count ? `${t("copied", text.length.toLocaleString())}${mute ? ` ${t("copiedWithout", mute)}` : ""}` : t("nothingToCopy"));
+}
+const copyForAi = attempt(async (list) => {
+  const made = await forAi(list);
+  if (made.count) await navigator.clipboard.writeText(made.text);
+  tellCopied(made);
+});
+// The shortcut and the button of the panel that copy a page copy the board when it is in front.
+chrome.runtime.onMessage.addListener((m, _, answer) => {
+  if (m.outline === undefined || m.outline !== ownTab) return;
+  forAi().then((made) => { answer({ text: made.count ? made.text : "" }); tellCopied(made); }, (e) => { answer({ text: "" }); toast(explain(e)); });
+  return true;
+});
+$("#copy").addEventListener("click", () => copyForAi());
 $("#export").addEventListener("click", attempt(async () => {
   toast(t("exportNote"));
   await storing;
@@ -833,7 +963,7 @@ async function drawBin() {
   const erase = async (ids) => { await host("card_erase", { ids }); await drawBin(); };
   $("#binned").replaceChildren(...(list.length ? list.map((c) => el("div", { class: "row" },
     el("span", {}, el("span", { class: "ellipsis" }, c.title || c.body.slice(0, 60) || c.source?.title || t("untitled")),
-      el("small", { class: "muted ellipsis" }, shelf.find((b) => b.id === c.folder)?.name ?? "")),
+      el("small", { class: "muted ellipsis" }, shelf.find((b) => b.id === c.folder)?.path ?? "")),
     el("button", { class: "button", onclick: attempt(async () => {
       await host("card_restore", { id: c.id });
       await Promise.all([drawBin(), load()]);
@@ -849,7 +979,7 @@ $("#trash").addEventListener("click", attempt(async () => { await drawBin(); $("
 $("#bin-close").addEventListener("click", () => $("#bin").close());
 
 const KEYS = [["V  H", "keyHands"], ["P  M  E", "keyInk"], ["R  O  L  A  G", "keyShapes"], ["T", "tool_text"], ["S", "snapToGrid"], ["⇧", "keyStraight"], ["…", "keyHold"],
-  ["N", "newCard"], ["/", "findCards"], ["[  ]", "keyBoards"], ["⇧ + drag", "keyFrame"], ["Space + drag", "keyPan"], ["⌘A", "selectAll"], ["⌘D", "duplicate"], ["⌘C  ⌘X  ⌘V", "keyPaste"],
+  ["N", "newCard"], ["/", "findCards"], ["[  ]", "keyBoards"], ["⇧ + drag", "keyFrame"], ["Space + drag", "keyPan"], ["⌘A", "selectAll"], ["⌘D", "duplicate"], ["⌘C  ⌘X  ⌘V", "keyPaste"], ["⌃⇧C", "copyBoardForAi"],
   ["⌫", "moveToTrash"], ["⌘Z  ⇧⌘Z", "keyUndo"], ["+  −  0", "keyZoom"], ["1", "resetView"], ["⌘B  ⌘I", "keyMarks"]];
 $("#keys dl").append(...KEYS.flatMap(([key, name]) => [el("dt", {}, key.replace("drag", t("keyDrag")).replace("Space", t("keySpace")).replace("…", t("keyWait"))), el("dd", {}, t(name))]));
 $("#help").addEventListener("click", () => $("#keys").showModal());
@@ -865,7 +995,7 @@ find.addEventListener("input", attempt(async () => {
   $("#hits").hidden = !query;
   $("#hits").replaceChildren(...(hits.length ? hits.map((h) => el("button", { class: "hit", onclick: () => jump(h.folder, h.id) },
     el("b", { class: "ellipsis" }, h.title || t("untitled")), el("span", { class: "muted ellipsis" }, h.snippet || h.source || ""),
-    h.folder === board ? null : el("small", { class: "muted ellipsis" }, shelf.find((b) => b.id === h.folder)?.name ?? "")))
+    h.folder === board ? null : el("small", { class: "muted ellipsis" }, shelf.find((b) => b.id === h.folder)?.path ?? "")))
     : [el("p", { class: "hit muted" }, t("nothingFound"))]));
 }));
 $("#find").addEventListener("focusout", (e) => { if (!$("#find").contains(e.relatedTarget)) $("#hits").hidden = true; });
@@ -950,6 +1080,11 @@ function under(e) {
   const found = document.elementsFromPoint(e.clientX, e.clientY).map((n) => n.closest(".item")).filter(Boolean);
   return [...new Set(found)].map((n) => cards.get(n.dataset.id)).filter(Boolean);
 }
+const flash = setupFlash({
+  board: () => board, name: () => shelf.find((b) => b.id === board)?.name ?? "", cards: () => [...cards.values()],
+  /** What is being written goes along, and every card has the revision of its last text. */
+  async settled() { if (editing) { const error = await save(); if (error) throw error; } },
+});
 const tools = setupTools({ toPlane, zoom: () => camera.zoom, add, trash, chosen, pick, restyle, write, under, addFiles, writing: () => (writing?.card.art.kind === "text" ? writing.card : null) });
 const handles = setupHandles({ chosen, nodeOf, arrange, toPlane, tools, preview(card, change) { Object.assign(card, change); refresh(card); drawLines(); handles.draw(); } });
 
@@ -960,6 +1095,7 @@ try {
   await load();
   fit();
   if (card) await jump(board, card);
+  flash.look();
 } catch (e) {
   $("#hint").textContent = explain(e);
   $("#hint").hidden = false;
@@ -971,4 +1107,8 @@ onEvent((event, { from }) => {
   if (from === ownTab) changed++;
   if (document.hidden) { if (!editing) load().catch(() => {}); } else if (from !== ownTab) catchUp();
 });
-document.addEventListener("visibilitychange", () => { if (!document.hidden && !editing) load().catch(() => {}); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  known = null; // coming back to a board is opening it
+  if (!editing) load().catch(() => {});
+});

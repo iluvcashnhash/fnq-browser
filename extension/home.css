@@ -16,11 +16,26 @@
 .link { padding: 4px 8px; font-size: 12.5px; color: var(--soft); }
 .link:hover { color: var(--ink); background: var(--hover); }
 #tasks ul { list-style: none; margin: 0; padding: 0; }
-#tasks li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 8px; align-items: start; border-radius: 10px; }
+#tasks li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto auto; gap: 8px; align-items: start; border-radius: 10px; }
 #tasks .text { padding: 6px 2px; text-align: left; overflow-wrap: anywhere; line-height: 20px; }
 #tasks li input:not(.box) { grid-column: 2 / -1; width: 100%; padding: 5px 8px; border-radius: 9px; }
 #tasks .done .text { color: var(--soft); text-decoration: line-through; }
 #tasks li .remove { margin-top: 2px; }
+#tasks li .plan { width: 26px; height: 26px; margin: 3px -6px 0 0; opacity: 0; }
+#tasks li .plan .icon { width: 16px; height: 16px; }
+#tasks li:hover .plan { opacity: 1; }
+@media (hover: none) { #tasks li .plan { opacity: 1; } }
+#tasks .late { margin-left: 7px; color: #f7c744; font-size: 12px; white-space: nowrap; }
+#task-when { display: flex; align-items: center; gap: 6px; min-width: 32px; min-height: 30px; padding: 0 7px; border-radius: 9px; color: var(--soft); white-space: nowrap; }
+#task-when:hover { background: var(--hover); color: var(--ink); }
+#task-when.set { color: var(--accent); background: var(--raised); font-size: 12.5px; }
+#task-when span:empty { display: none; }
+#tasks-later { margin-top: 8px; }
+#tasks-later summary { padding: 6px 2px; color: var(--soft); cursor: pointer; }
+#tasks-later summary:hover { color: var(--ink); }
+#tasks-later summary small { margin-left: 3px; font-size: 12.5px; }
+#tasks-later h3 { margin: 8px 0 1px; font-size: 12.5px; font-weight: 500; color: var(--soft); }
+#tasks-later h3::first-letter { text-transform: uppercase; }
 #tasks li:hover .remove, #side .square:focus-visible { opacity: 1; }
 #tasks form { display: flex; align-items: center; gap: 8px; margin-top: 4px; color: var(--soft); }
 #tasks form .icon { width: 18px; height: 18px; }

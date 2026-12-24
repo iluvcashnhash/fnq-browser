@@ -1,0 +1,54 @@
+/* One line above the logo with time, weather and moon, and the card behind it. Its height is taken from the space above `main`,
+   and it is kept when the line is turned off, so that nothing jumps. */
+main { padding-top: max(60px, calc(22vh - 60px)); }
+#sky-row { container-type: inline-size; width: 100%; height: 60px; display: grid; justify-items: center; align-items: start; }
+#sky { display: flex; align-items: center; gap: 8px 22px; max-width: 100%; min-height: 34px; padding: 5px 14px; border-radius: 17px; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+#sky:hover, #sky[aria-expanded="true"] { background: var(--surface); color: var(--ink); }
+#sky > span, #sky .when { display: flex; align-items: center; gap: 7px; }
+#sky > span:empty { display: none; }
+#sky .clock { color: var(--ink); font-weight: 500; }
+#sky .icon, #sky .moon-disk { width: 18px; height: 18px; }
+#sky small { font-size: 12px; }
+#sky .moon { min-width: 0; }
+#sky .moon span { overflow: hidden; text-overflow: ellipsis; }
+@container (max-width: 560px) { #sky .date { display: none; } }
+@container (max-width: 400px) { #sky { gap: 14px; } #sky .weather small { display: none; } #sky .weather .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@container (max-width: 270px) { #sky .moon span { display: none; } }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.hours li, .days li { position: relative; }
+.moon-disk { flex: none; display: block; }
+.moon-disk circle { fill: #f3edda; }
+.moon-disk ellipse { fill: #d5ccb6; }
+.moon-disk path { fill: #2b3157; }
+#sky { anchor-name: --sky; }
+#sky-card { position: fixed; position-anchor: --sky; position-area: bottom span-all; justify-self: anchor-center; align-self: start; inset: auto; margin: 8px 0 0; width: min(440px, calc(100vw - 24px)); max-height: calc(100% - 20px); padding: 18px 20px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+  border: 1px solid var(--line); border-radius: 20px; background: var(--bg); color: var(--ink); box-shadow: 0 24px 70px rgb(3 4 14 / .7); font-variant-numeric: tabular-nums; }
+#sky-card > * + * { margin-top: 16px; }
+#sky-card > :empty { display: none; }
+#sky-card header { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+#sky-card h2 { font-size: 17px; outline: none; }
+#sky-card h3 { margin: 14px 0 6px; font-size: 13px; font-weight: 600; color: var(--soft); }
+#sky-card h2 { flex: 1; }
+#sky-card header small { flex-basis: 100%; order: 1; }
+#sky-card header small:empty { display: none; }
+#sky-card small { font-size: 12.5px; color: var(--soft); }
+#sky-card .sky-now { display: flex; align-items: center; gap: 12px; }
+#sky-card .sky-now > .icon { width: 34px; height: 34px; stroke-width: 1.4; }
+#sky-card .sky-now > b { font-size: 30px; font-weight: 400; }
+#sky-card .sky-now > div { display: grid; min-width: 0; }
+#sky-card .sky-now > div > span { display: block; }
+#sky-card .sky-now > div > span::first-letter { text-transform: uppercase; }
+#sky-card .sky-now > .moon-disk { width: 44px; height: 44px; }
+#sky-card ol { list-style: none; margin: 14px 0 0; padding: 0; }
+.hours { display: flex; gap: 4px; padding-bottom: 6px !important; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; border-radius: 10px; }
+.hours li { flex: none; display: grid; grid-template-rows: auto auto auto 18px; justify-items: center; gap: 5px; min-width: 50px; }
+.days li { display: grid; grid-template-columns: minmax(0, 1fr) 24px 44px 40px 40px; align-items: center; gap: 8px; min-height: 32px; text-align: right; }
+.days li > :first-child { text-align: left; }
+#sky-moon, #sky-there { padding-top: 16px; border-top: 1px solid var(--line); }
+#sky-card dl { display: grid; gap: 7px; margin: 0; }
+#sky-moon dl { margin: 12px 0; }
+#sky-card dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; }
+#sky-card dt { color: var(--soft); }
+#sky-card dd { margin: 0; white-space: pre-wrap; text-align: right; }
+#sky-source a { color: inherit; }
+#sky-dome { width: 100%; justify-content: center; min-height: 40px; color: inherit; text-decoration: none; }

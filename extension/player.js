@@ -26,12 +26,12 @@ const remove = el("button", { class: "square", title: t("readRemove"), "aria-lab
   sure = 0;
   show(await ask("remove"));
 }) }, icon("trash"));
-let speed, voice, quality;
-let lang = "russian";
+let speed, voices, quality;
 
 function controls({ speeds, names }) {
   speed ??= select("readSpeed", speeds.map((s) => [s, `${s.toLocaleString(chrome.i18n.getUILanguage())}×`]), (v) => ({ speed: Number(v) }));
-  voice ??= select("readVoice", names.map((n) => [n, n.split("_").map((w) => w[0].toUpperCase() + w.slice(1)).join(" ")]), (v) => ({ [lang]: v }));
+  // Each language has its own voices. Only the list of the language that sounds is shown.
+  voices ??= Object.entries(names).map(([of, all]) => [of, select("readVoice", all.map((n) => [n, of === "russian" ? t(`voice_${n}`) : n.split("_").map((w) => w[0].toUpperCase() + w.slice(1)).join(" ")]), (v) => ({ [of]: v }))]);
   quality ??= select("readQuality", ["auto", "good", "fast"].map((q) => [q, t(`readQuality_${q}`)]), (v) => ({ quality: v }));
 }
 
@@ -46,7 +46,7 @@ function show(state) {
   // The controls stay in place, so that an open list or the focus is not lost with every sentence.
   if (kind !== shown || kind !== "player") {
     if (kind === "player") box.replaceChildren(el("div", { class: "row top" }, from, line, close), about,
-      el("div", { class: "row" }, back, toggle, next, speed), el("div", { class: "row picks" }, voice, quality, remove));
+      el("div", { class: "row" }, back, toggle, next, speed), el("div", { class: "row picks" }, ...voices.map(([, list]) => list), quality, remove));
     if (kind === "error") box.replaceChildren(el("div", { class: "row top" }, el("p", { role: "alert" }, explain({ code: state.error, message: state.error })), close), offer ? goOn : "");
     if (kind === "offer") box.replaceChildren(el("div", { class: "row top" }, el("b", { class: "ellipsis" }, offer.title), close), el("small", { class: "muted" }, t("listenOffer")), goOn);
     if (kind === "download") showDownload(state.voices);
@@ -66,9 +66,11 @@ function show(state) {
   toggle.title = t(paused ? "readResume" : "readPause");
   toggle.setAttribute("aria-label", toggle.title);
   toggle.replaceChildren(icon(paused ? "resume" : "pause"));
-  lang = state.lang === "english" ? "english" : "russian";
+  const lang = (state.lang ?? "russian") === "russian" ? "russian" : "english";
   speed.value = String(state.settings.speed);
-  voice.value = state.settings[lang];
+  for (const [of, list] of voices) { list.hidden = of !== lang; list.value = state.settings[of]; }
+  // The Russian voice has one model.
+  quality.hidden = lang === "russian";
   quality.value = state.settings.quality;
   back.disabled = !book && state.index === 0;
   next.disabled = !book && state.index + 1 >= state.count;

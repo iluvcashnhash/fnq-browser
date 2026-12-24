@@ -19,7 +19,13 @@ function language(text) {
   if (cyrillic + latin === 0) return /\p{L}/u.test(text) ? "auto" : null;
   const other = text.match(/\p{L}/gu).length - cyrillic - latin;
   if (other > cyrillic + latin) return "auto";
-  return cyrillic >= latin ? "russian" : "english";
+  // Names are often longer than the words around them: "Купил MacBook Air". The Russian voice can say them, the other one cannot say Russian.
+  if (cyrillic >= latin) return "russian";
+  // But a Russian name or a quotation in an English sentence is not enough.
+  const own = text.replace(/\([^)]*\)|«[^»]*»|"[^"]*"|“[^”]*”|„[^“”]*[“”]/gu, " ");
+  // "Я люблю Counter-Strike: Global Offensive" begins in Russian and goes on so.
+  const share = /^[^\p{L}(«"“„]*\p{Script=Cyrillic}/u.test(text) ? 5 : 2;
+  return cyrillic * share >= latin && /(?<!\p{L})\p{Script=Cyrillic}*\p{Ll}(?!\p{Script=Latin})/u.test(own.replace(/\p{Script=Latin}+/gu, " ")) ? "russian" : "english";
 }
 
 /** Cuts at the last good place before the limit: after a comma, else at a space, else anywhere. */
@@ -76,6 +82,8 @@ const MARGIN = 1.3;
 const RETURN = 1.5;
 const SETTLE = 30_000;
 const WAIT = 2;
+/** The Russian voice is a small program of its own. It made 11 to 26 seconds in a second on an M3, so this leaves room for a slow Mac. */
+const RUSSIAN = 6;
 
 /**
  * Chooses between "good" and "fast". Load slows both alike, so measuring the one that works
@@ -92,7 +100,7 @@ export class Router {
   }
 
   /** Seconds of speech made in a second, by two sentences together. */
-  rate(model) { return model === "good" ? this.power * SHARE : this.power; }
+  rate(model) { return model === "russian" ? RUSSIAN : model === "good" ? this.power * SHARE : this.power; }
 
   measured(model, speech, work) {
     if (!(speech > 0 && work > 0)) return;

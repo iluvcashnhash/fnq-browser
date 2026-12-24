@@ -29,8 +29,8 @@ async function appear() {
   if ((await chrome.scripting.getRegisteredContentScripts({ ids: [SCRIPT.id] })).length) return;
   await chrome.scripting.registerContentScripts([SCRIPT]);
   const tabs = await chrome.tabs.query({ url: PAGES.origins, discarded: false });
-  // Some pages belong to the browser and refuse.
-  await Promise.all(tabs.map((tab) => chrome.scripting.executeScript({ target: { tabId: tab.id }, files: SCRIPT.js }).catch(() => {})));
+  // Not awaited: a tab that never finishes loading would hold up everything after this. Some pages belong to the browser and refuse.
+  for (const tab of tabs) chrome.scripting.executeScript({ target: { tabId: tab.id }, files: SCRIPT.js }).catch(() => {});
 }
 
 export const turn = (on) => inOrder(async () => {

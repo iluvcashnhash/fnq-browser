@@ -7,13 +7,17 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use url::Url;
 
-use crate::model::{ArchivedTab, Art, Avatar, Board, Card, Color, Folder, Item, Look, Site, Source, Span, Spot, Target, embeds, readable};
+use crate::model::{ArchivedTab, Art, Avatar, Board, Card, Color, Folder, Item, Link, Look, Site, Source, Span, Spot, Target, embeds, readable};
 use crate::quarantine::free_names;
 use crate::store::{Record, Removed, Store};
-use crate::{books, files, picture};
+use crate::flash::{Day, Flash, Home, NewFlash, Seen};
+use crate::shelf::{self, Vault};
+use crate::{books, events, files, flash, picture, stats};
 use base64::prelude::{BASE64_STANDARD, Engine};
 use crate::{Error, Result, new_id, search::{search, snippet}};
 
+const MAX_LABEL: usize = 120;
+const MAX_LINKS: usize = 100;
 pub const MAX_NAME: usize = 200;
 pub const MAX_URL: usize = 8_192;
 pub const MAX_BODY: usize = 200_000;
@@ -50,6 +54,13 @@ pub trait Desktop {
     fn pick(&self, what: Pick) -> Result<Option<PathBuf>>;
     fn open(&self, path: &Path) -> Result<()>;
     fn now_ms(&self) -> i64;
+    /// The vaults that Obsidian knows on this computer.
+    fn vaults(&self) -> Result<Vec<Vault>> {
+        Ok(Vec::new())
+    }
+    fn open_vault(&self, _id: &str) -> Result<()> {
+        Err(Error::NotFound)
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -61,10 +72,14 @@ pub enum Request {
         #[serde(default)]
         offset: usize,
     },
-    FolderCreate { name: String },
+    FolderCreate { name: String, parent: Option<String> },
     FolderUpdate { id: String, name: String, color: Color },
     FolderLook { id: String, look: Look },
+    /// Those named are put into this order. It counts among folders that lie side by side.
     FolderReorder { ids: Vec<String> },
+    /// Puts a folder with everything inside into another one, or to the top.
+    FolderMove { id: String, parent: Option<String> },
+    /// Folders inside take its place.
     FolderDelete { id: String },
     ItemAddSite { folder: String, title: String, url: String },
     /// Adds several at once. Addresses that cannot be saved are left out.
@@ -84,10 +99,16 @@ pub enum Request {
     /// What the other folder holds already is only taken out of this one.
     ItemsMove { from: String, to: String, items: Vec<String> },
     ItemOpen { folder: String, item: String },
-    /// Boards that belong to no folder, and how many cards lie on each board.
+    /// All boards besides the shared one and the folders' own, and how many cards lie on each board.
     BoardList {},
-    BoardCreate { name: String },
+    BoardCreate {
+        name: String,
+        #[serde(default)]
+        folder: Option<String>,
+    },
     BoardUpdate { id: String, name: String, color: Color },
+    /// Puts it into a folder, or takes it out of every folder.
+    BoardMove { id: String, folder: Option<String> },
     /// Its cards go to the trash.
     BoardDelete { id: String },
     /// Makes sure that the home page has its board and its tasks, and answers the card with the tasks.
@@ -106,6 +127,8 @@ pub enum Request {
         color: Option<Color>,
         w: Option<f64>,
         h: Option<f64>,
+        #[serde(default)]
+        label: String,
         #[serde(default)]
         layer: i64,
         art: Option<Art>,
@@ -148,6 +171,98 @@ pub enum Request {
     BookUnmark { id: String, mark: String },
     BookFind { id: String, query: String },
     BookRemove { id: String },
+    /// All flashcards. Continue with the returned `next` until it is null.
+    FlashList { offset: usize },
+    /// Cards of boards that flashcards were made from, each with the revision of its text.
+    FlashSeen {},
+    /// What is to be repeated on the day from `from` to `until`, with `more` new ones than usual.
+    FlashDue {
+        from: i64,
+        until: i64,
+        #[serde(default)]
+        more: usize,
+        /// Only these sets. An empty text stands for cards without a set.
+        #[serde(default)]
+        sets: Option<Vec<String>>,
+        /// Any number shuffles them. The same one gives the same order.
+        #[serde(default)]
+        mix: Option<u64>,
+    },
+    /// The sets of flashcards with what waits in them. `main` is the name of the shared board.
+    FlashSets { from: i64, until: i64, main: String },
+    FlashSetAdd { name: String },
+    FlashSetName { id: String, name: String },
+    /// Takes the cards of the set along. It can be restored for a day.
+    FlashSetRemove { id: String },
+    FlashSetRestore { id: String },
+    FlashMove { ids: Vec<String>, set: Home },
+    /// The day of an exam, as `2026-01-31`.
+    FlashSetExam { id: String, day: Option<String> },
+    /// How well a card is learned, from 0 to 3.
+    FlashLearn { id: String, level: u8 },
+    FlashUnlearn { ids: Vec<String> },
+    FlashStar { id: String, on: bool },
+    /// Takes over flashcards. With `draft` they were the draft of this board, which is done now.
+    FlashAdd {
+        board: Option<String>,
+        cards: Vec<NewFlash>,
+        seen: Vec<Seen>,
+        #[serde(default)]
+        draft: bool,
+        #[serde(default)]
+        set: Option<Home>,
+    },
+    /// From 1 (forgotten) to 4 (easy).
+    /// `day` is today by the clock of the device. With it the answer is counted.
+    FlashGrade {
+        id: String,
+        grade: u8,
+        #[serde(default)]
+        day: Option<String>,
+    },
+    FlashPut { flash: Flash },
+    FlashEdit { id: String, front: String, back: String },
+    FlashRemove { id: String },
+    FlashDraft { board: Option<String> },
+    FlashDraftDrop { board: Option<String> },
+    /// Groups and what lies in a folder besides its items, or in all folders. Continue with the returned `next` until it is null.
+    ShelfList { folder: Option<String>, offset: usize },
+    ShelfFind { query: String },
+    /// An address that the folder has already stays where it is, and the answer names it.
+    ShelfAdd { folder: String, group: Option<String>, links: Vec<shelf::Link> },
+    ShelfEdit { id: String, title: String, url: Option<String> },
+    /// Makes a repository of a bookmark, or a bookmark of a repository.
+    ShelfTurn { id: String },
+    /// Those named share out the places that they had among themselves.
+    ShelfOrder { folder: String, places: Vec<shelf::Place> },
+    ShelfRemove { ids: Vec<String> },
+    /// What the other folder has already is only taken out of this one.
+    ShelfMove { ids: Vec<String>, to: String },
+    /// Puts things back as they were before they were last removed or moved, as long as the browser is open.
+    ShelfRestore { ids: Vec<String> },
+    ShelfGroupAdd { folder: String, name: String },
+    ShelfGroupEdit { id: String, name: String, folded: bool },
+    ShelfGroupOrder { folder: String, ids: Vec<String> },
+    /// Its bookmarks stay in the folder.
+    ShelfGroupRemove { id: String },
+    /// Opens a vault in Obsidian. The browser opens everything else.
+    ShelfOpen { id: String },
+    ObsidianList {},
+    ObsidianAdd { folder: String, vault: String },
+    /// The owner's own events. Continue with the returned `next` until it is null.
+    EventList { offset: usize },
+    /// Saves and removes events, all of them or none.
+    EventChange { save: Vec<events::Save>, remove: Vec<events::Gone> },
+    /// Sums of every day, the oldest first. Continue with the returned `next` until it is null.
+    StatList { offset: usize },
+    /// Titles of the books in these sums, also of removed ones.
+    StatBooks {},
+    /// All that was counted on these days so far. The larger number wins, so a day can come again.
+    StatKeep { days: Vec<stats::Keep> },
+    /// An answer while learning flashcards.
+    StatLearn { day: String, right: bool },
+    /// Without `from` or `until` there is no limit on that side.
+    StatClear { from: Option<String>, until: Option<String>, what: stats::What },
     Export {},
 }
 
@@ -166,7 +281,9 @@ pub struct Place {
     h: Option<f64>,
     #[serde(default)]
     layer: i64,
-    /// Left out, the drawing stays as it is.
+    /// Left out, the words on the line, the other lines and the drawing stay as they are.
+    label: Option<String>,
+    links: Option<Vec<Link>>,
     art: Option<Art>,
 }
 
@@ -175,17 +292,21 @@ pub fn handle(store: &Store, request: Request, desktop: &dyn Desktop) -> Result<
         Request::Ping {} => Ok(json!({ "version": env!("CARGO_PKG_VERSION") })),
 
         Request::FolderList { offset } => page("folders", &store.folders()?, offset),
-        Request::FolderCreate { name } => {
+        Request::FolderCreate { name, parent } => {
             let name = short(&name)?;
             store.write(|s| {
                 let folders = s.folders()?;
+                if let Some(parent) = &parent {
+                    get_folder(s, parent)?;
+                }
                 let folder = Folder {
                     id: new_id()?,
                     name,
                     color: Color::ALL[folders.len() % Color::ALL.len()],
-                    order: folders.last().map_or(0, |f| f.order + 1),
+                    order: folders.iter().map(|f| f.order + 1).max().unwrap_or(0),
                     items: Vec::new(),
                     look: Look::default(),
+                    parent,
                 };
                 save_folder(s, &folder)
             })
@@ -216,14 +337,47 @@ pub fn handle(store: &Store, request: Request, desktop: &dyn Desktop) -> Result<
             }
             Ok(Value::Null)
         }),
+        Request::FolderMove { id, parent } => store.write(|s| {
+            let folders = s.folders()?;
+            let above = |id: &str| folders.iter().find(|f| f.id == id).and_then(|f| f.parent.as_deref());
+            let mut at = parent.as_deref();
+            if let Some(parent) = at {
+                get_folder(s, parent)?;
+            }
+            while let Some(folder) = at {
+                if folder == id {
+                    return Err(Error::Invalid("a folder cannot lie in itself"));
+                }
+                at = above(folder);
+            }
+            let mut folder = get_folder(s, &id)?;
+            if folder.parent != parent {
+                folder.order = folders.iter().map(|f| f.order + 1).max().unwrap_or(0);
+                folder.parent = parent;
+            }
+            save_folder(s, &folder)
+        }),
         Request::FolderDelete { id } => drop_files_after(store, || store.write(|s| {
-            get_folder(s, &id)?;
+            let folders = s.folders()?;
+            let gone = folders.iter().find(|f| f.id == id).ok_or(Error::NotFound)?;
+            let (beside, inside) = (folders.iter().filter(|f| f.parent == gone.parent), folders.iter().filter(|f| f.parent.as_ref() == Some(&id)));
+            if inside.clone().next().is_some() {
+                let row = beside.flat_map(|f| if f.id == id { inside.clone().collect() } else { vec![f] });
+                for (order, folder) in row.enumerate() {
+                    save_folder(s, &Folder { order: order as i64, parent: gone.parent.clone(), ..folder.clone() })?;
+                }
+            }
             for mut card in s.cards()? {
                 if card.folder.as_deref() == Some(&id) {
                     card.folder = None;
                     save_card(s, &card)?;
                 }
             }
+            for mut board in s.boards()?.into_iter().filter(|b| b.folder.as_deref() == Some(&id)) {
+                board.folder = None;
+                s.put(&board.id, &Record::Board(board.clone()))?;
+            }
+            shelf::forget(s, &id)?;
             s.delete(&id)?;
             Ok(Value::Null)
         })),
@@ -321,9 +475,12 @@ pub fn handle(store: &Store, request: Request, desktop: &dyn Desktop) -> Result<
             }
             Ok(json!({ "boards": store.boards()?, "counts": counts }))
         }
-        Request::BoardCreate { name } => {
+        Request::BoardCreate { name, folder } => {
             let name = short(&name)?;
             store.write(|s| {
+                if let Some(folder) = &folder {
+                    get_folder(s, folder)?;
+                }
                 let boards = s.boards()?;
                 if boards.len() >= MAX_BOARDS {
                     return Err(Error::Invalid("too many boards"));
@@ -333,6 +490,7 @@ pub fn handle(store: &Store, request: Request, desktop: &dyn Desktop) -> Result<
                     name,
                     color: Color::ALL[boards.len() % Color::ALL.len()],
                     order: boards.last().map_or(0, |b| b.order + 1),
+                    folder,
                 };
                 s.put(&board.id, &Record::Board(board.clone()))?;
                 Ok(json!(board))
@@ -348,6 +506,18 @@ pub fn handle(store: &Store, request: Request, desktop: &dyn Desktop) -> Result<
                 Ok(json!(board))
             })
         }
+        Request::BoardMove { id, folder } => store.write(|s| {
+            let Record::Board(mut board) = s.get(&id)? else { return Err(Error::NotFound) };
+            if id == HOME {
+                return Err(Error::Invalid("the board of the home page stays outside folders"));
+            }
+            if let Some(folder) = &folder {
+                get_folder(s, folder)?;
+            }
+            board.folder = folder;
+            s.put(&id, &Record::Board(board.clone()))?;
+            Ok(json!(board))
+        }),
         Request::BoardDelete { id } => store.write(|s| {
             let Record::Board(_) = s.get(&id)? else { return Err(Error::NotFound) };
             for mut card in s.cards()?.into_iter().filter(|c| c.folder.as_deref() == Some(&id)) {
@@ -372,7 +542,7 @@ pub fn handle(store: &Store, request: Request, desktop: &dyn Desktop) -> Result<
                 .collect();
             page("cards", &cards, offset)
         }
-        Request::CardCreate { folder, parent, title, body, source, x, y, color, w, h, layer, art } => {
+        Request::CardCreate { folder, parent, label, title, body, source, x, y, color, w, h, layer, art } => {
             let source = source.map(checked_source).transpose()?;
             let (title, body) = (clip(title.trim(), MAX_NAME), long(body)?);
             let now = desktop.now_ms();
@@ -393,6 +563,8 @@ pub fn handle(store: &Store, request: Request, desktop: &dyn Desktop) -> Result<
                     rev: 1,
                     folder,
                     parent,
+                    label: line(&label),
+                    links: Vec::new(),
                     title,
                     body,
                     source,
@@ -522,6 +694,49 @@ pub fn handle(store: &Store, request: Request, desktop: &dyn Desktop) -> Result<
         }),
         Request::BookFind { id, query } => books::find(store, &id, &query),
         Request::BookRemove { id } => drop_files_after(store, || books::remove(store, &id)),
+        Request::FlashList { offset } => flash::list(store, offset),
+        Request::FlashSeen {} => flash::seen(store),
+        Request::FlashDue { from, until, more, sets, mix } => flash::due(store, &Day { from, until, more, sets, mix }, desktop.now_ms()),
+        Request::FlashSets { from, until, main } => flash::sets(store, from, until, &main, desktop.now_ms()),
+        Request::FlashSetAdd { name } => flash::add_set(store, name, desktop.now_ms()),
+        Request::FlashSetName { id, name } => flash::name_set(store, &id, &name),
+        Request::FlashSetRemove { id } => flash::remove_set(store, &id, desktop.now_ms()),
+        Request::FlashSetRestore { id } => flash::restore_set(store, &id),
+        Request::FlashSetExam { id, day } => flash::examine(store, &id, day),
+        Request::FlashLearn { id, level } => flash::learn(store, &id, level),
+        Request::FlashUnlearn { ids } => flash::unlearn(store, &ids),
+        Request::FlashStar { id, on } => flash::star(store, &id, on),
+        Request::FlashMove { ids, set } => flash::move_to(store, &ids, set, desktop.now_ms()),
+        Request::FlashAdd { board, cards, seen, draft, set } => flash::add(store, draft.then_some(board.as_deref()), cards, seen, set, desktop.now_ms()),
+        Request::FlashGrade { id, grade, day } => flash::grade(store, &id, grade, day, desktop.now_ms()),
+        Request::FlashPut { flash } => flash::put(store, flash),
+        Request::FlashEdit { id, front, back } => flash::rewrite(store, &id, &front, &back),
+        Request::FlashRemove { id } => flash::remove(store, &id),
+        Request::FlashDraft { board } => flash::draft(store, board.as_deref()),
+        Request::FlashDraftDrop { board } => flash::drop_draft(store, board.as_deref()),
+        Request::ShelfList { folder, offset } => shelf::list(store, folder.as_deref(), offset),
+        Request::ShelfFind { query } => shelf::find(store, &query),
+        Request::ShelfAdd { folder, group, links } => shelf::add(store, &folder, group, links, desktop.now_ms()),
+        Request::ShelfEdit { id, title, url } => shelf::edit(store, &id, &title, url.as_deref()),
+        Request::ShelfTurn { id } => shelf::turn(store, &id),
+        Request::ShelfOrder { folder, places } => shelf::order(store, &folder, places),
+        Request::ShelfRemove { ids } => shelf::remove(store, &ids),
+        Request::ShelfMove { ids, to } => shelf::shift(store, &ids, &to),
+        Request::ShelfRestore { ids } => shelf::restore(store, &ids),
+        Request::ShelfGroupAdd { folder, name } => shelf::add_group(store, &folder, &name),
+        Request::ShelfGroupEdit { id, name, folded } => shelf::edit_group(store, &id, &name, folded),
+        Request::ShelfGroupOrder { folder, ids } => shelf::order_groups(store, &folder, &ids),
+        Request::ShelfGroupRemove { id } => shelf::remove_group(store, &id),
+        Request::ShelfOpen { id } => shelf::open(store, &id, desktop),
+        Request::ObsidianList {} => Ok(json!({ "vaults": desktop.vaults()? })),
+        Request::ObsidianAdd { folder, vault } => shelf::add_vault(store, &folder, &vault, desktop),
+        Request::EventList { offset } => events::list(store, offset),
+        Request::EventChange { save, remove } => events::change(store, save, remove, desktop.now_ms()),
+        Request::StatList { offset } => stats::list(store, offset),
+        Request::StatBooks {} => stats::books(store),
+        Request::StatKeep { days } => stats::keep(store, days),
+        Request::StatLearn { day, right } => stats::learned(store, &day, right),
+        Request::StatClear { from, until, what } => stats::clear(store, from.as_deref(), until.as_deref(), what),
         Request::Export {} => match desktop.pick(Pick::ExportDir)? {
             None => Ok(json!({ "cancelled": true })),
             Some(dir) => export(store, &dir),
@@ -586,7 +801,7 @@ fn home(store: &Store, board: String, tasks: String, now: i64) -> Result<Value> 
         Ok(_) => {}
         Err(Error::NotFound) => {
             let order = store.boards()?.last().map_or(0, |b| b.order + 1);
-            let board = Board { id: HOME.into(), name: board, color: Color::Yellow, order };
+            let board = Board { id: HOME.into(), name: board, color: Color::Yellow, order, folder: None };
             store.put(HOME, &Record::Board(board))?;
         }
         Err(e) => return Err(e),
@@ -600,6 +815,8 @@ fn home(store: &Store, board: String, tasks: String, now: i64) -> Result<Value> 
             rev: 1,
             folder: None,
             parent: None,
+            label: String::new(),
+            links: Vec::new(),
             title: tasks,
             body: String::new(),
             source: None,
@@ -620,7 +837,7 @@ fn home(store: &Store, board: String, tasks: String, now: i64) -> Result<Value> 
     save_card(store, &card)
 }
 
-fn get_folder(store: &Store, id: &str) -> Result<Folder> {
+pub(crate) fn get_folder(store: &Store, id: &str) -> Result<Folder> {
     match store.get(id)? {
         Record::Folder(f) => Ok(f),
         _ => Err(Error::NotFound),
@@ -647,6 +864,15 @@ fn arrange(store: &Store, places: Vec<Place>) -> Result<Value> {
         (card.folder, card.parent) = (place.folder, place.parent);
         (card.color, card.trashed) = (place.color, place.trashed);
         (card.w, card.h, card.layer) = (length(place.w)?, length(place.h)?, place.layer);
+        if let Some(label) = place.label {
+            card.label = line(&label);
+        }
+        if let Some(links) = place.links {
+            if links.len() > MAX_LINKS {
+                return Err(Error::Invalid("too many lines"));
+            }
+            card.links = links.into_iter().map(|l| Link { label: line(&l.label), from: l.from }).collect();
+        }
         if let Some(art) = place.art.map(checked_art).transpose()? {
             let file = |a: &Option<Art>| match a {
                 Some(Art::Media { file, bytes, .. }) => Some((file.clone(), *bytes)),
@@ -667,6 +893,13 @@ fn arrange(store: &Store, places: Vec<Place>) -> Result<Value> {
         if own.parent.as_ref().is_some_and(|p| cards.get(p).is_none_or(|p| p.folder != own.folder)) {
             cards.entry(id.clone()).and_modify(|c| c.parent = None);
         }
+        // So do the other lines. Two cards have one line in the same direction at most.
+        let own = &cards[id];
+        let mut from: HashSet<&str> = own.parent.as_deref().into_iter().chain([id.as_str()]).collect();
+        let links: Vec<Link> = own.links.iter().filter(|l| cards.get(&l.from).is_some_and(|c| c.folder == own.folder) && from.insert(&l.from)).cloned().collect();
+        if links.len() != own.links.len() {
+            cards.entry(id.clone()).and_modify(|c| c.links = links);
+        }
         let mut seen = HashSet::new();
         let mut at = Some(id);
         while let Some(card) = at.and_then(|id| cards.get(id)) {
@@ -680,6 +913,11 @@ fn arrange(store: &Store, places: Vec<Place>) -> Result<Value> {
         save_card(store, &cards[id])?;
     }
     Ok(Value::Null)
+}
+
+/// Words on a line stay on one line of text.
+fn line(label: &str) -> String {
+    clip(&label.split_whitespace().collect::<Vec<_>>().join(" "), MAX_LABEL)
 }
 
 fn length(value: Option<f64>) -> Result<Option<f64>> {
@@ -833,9 +1071,16 @@ pub(crate) fn page<T: Serialize>(name: &str, all: &[T], offset: usize) -> Result
 
 fn export(store: &Store, dir: &Path) -> Result<Value> {
     let mut names: HashMap<String, String> = store.folders()?.into_iter().map(|f| (f.id, f.name)).collect();
-    names.extend(store.boards()?.into_iter().map(|b| (b.id, b.name)));
+    for board in store.boards()? {
+        let name = match board.folder.and_then(|f| names.get(&f)) {
+            Some(folder) => format!("{folder} / {}", board.name),
+            None => board.name,
+        };
+        names.insert(board.id, name);
+    }
     let cards: Vec<Card> = store.cards()?.into_iter().filter(|c| !c.trashed).collect();
-    if cards.is_empty() {
+    let flashes = flash::csv(store)?;
+    if cards.is_empty() && flashes.is_empty() {
         return Ok(json!({ "count": 0 }));
     }
     // Every export gets a folder of its own, so it never meets files from an earlier one.
@@ -870,6 +1115,13 @@ fn export(store: &Store, dir: &Path) -> Result<Value> {
         Ok::<_, Error>(path)
     };
     let mut count = 0;
+    for (i, (name, table)) in flashes.into_iter().enumerate() {
+        // The number keeps names apart that look the same in a file name.
+        let number = if name.is_empty() { String::new() } else { (i + 1).to_string() };
+        write(&mut create(format!("flashcards {name}").trim(), &number, ".csv")?.1, &table)?;
+        count += 1;
+    }
+    let titles: HashMap<String, String> = cards.iter().map(|c| (c.id.clone(), title_or(&c.title, "card"))).collect();
     let mut inside: HashMap<String, String> = HashMap::new(); // files of the texts, and their names here
     let mut drawings: HashMap<Option<String>, Vec<Card>> = HashMap::new();
     for card in cards {
@@ -888,6 +1140,15 @@ fn export(store: &Store, dir: &Path) -> Result<Value> {
         let mut text = format!("# {}\n\n", card.title);
         if let Some(name) = card.folder.as_ref().and_then(|id| names.get(id)) {
             text += &format!("Board: {name}\n\n");
+        }
+        if let Some(from) = card.parent.as_ref().and_then(|id| titles.get(id)).filter(|_| !card.label.is_empty()) {
+            text += &format!("{from} → {}\n\n", card.label);
+        }
+        for link in &card.links {
+            if let Some(from) = titles.get(&link.from) {
+                text += format!("{from} → {}", link.label).trim_end();
+                text += "\n\n";
+            }
         }
         if let Some(s) = &card.source {
             let quote = s.quote.replace('\n', "\n> ");
@@ -944,7 +1205,7 @@ fn checked_source(s: Source) -> Result<Source> {
     })
 }
 
-fn short(text: &str) -> Result<String> {
+pub(crate) fn short(text: &str) -> Result<String> {
     let text = text.trim();
     if text.is_empty() {
         return Err(Error::Invalid("the text is empty"));
@@ -960,7 +1221,7 @@ fn long(text: String) -> Result<String> {
     Ok(text)
 }
 
-fn title_or(title: &str, fallback: &str) -> String {
+pub(crate) fn title_or(title: &str, fallback: &str) -> String {
     let title = title.trim();
     clip(if title.is_empty() { fallback } else { title }, MAX_NAME)
 }

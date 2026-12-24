@@ -3,6 +3,9 @@
  *
  * A note is a list of lines, and every line is one element of the field. The browser types inside a line; whatever
  * goes beyond one line is done here. A line never changes, a new one takes its place, so a step back is just an older list.
+ *
+ * A formula is a part of the text of its line. While the caret is elsewhere, one element that nobody can type into is
+ * drawn in its place and counts as many letters as its source has. The caret opens the source.
  */
 import { attempt, el, icon, t } from "./ui.js";
 import { askName } from "./dialog.js";
@@ -11,6 +14,8 @@ import { upload } from "./canvas/media.js";
 import { openMenu } from "./menu.js";
 import { cut, lengthOf, linesOf, plain, runsOf, sameMarks, textOf, tidyRuns, TYPED, write } from "./rich-lines.js";
 import { linesFromHtml } from "./rich-paste.js";
+import { blockAt, formulas, unfinished } from "./math/find.js";
+import { drawing, load, ready } from "./math/view.js";
 
 const OWN = "application/x-fnq-note";
 const LISTS = ["ul", "ol", "task"];
@@ -20,6 +25,19 @@ const MOST_STEPS = 200;
 const PIECES = { strong: "strong", em: "em", s: "s", mark: "mark", code: "code" };
 const isWhole = (line) => WHOLE.includes(line.type);
 const empty = () => ({ type: "p", runs: [] });
+/** A text that lost the end of its block of formulas goes on as one line. */
+const flat = (runs) => runs.map((run) => ({ ...run, t: run.t.replaceAll("\n", " ") }));
+
+const found = new WeakMap(); // line -> its formulas
+const NOT_TEXT = "\ue000"; // stands for code, in which there are no formulas
+function formulasOf(line) {
+  if (isWhole(line) || line.type === "code") return [];
+  if (!found.has(line)) {
+    const text = line.runs.map((run) => (run.m.code ? NOT_TEXT.repeat(run.t.length) : run.t)).join("");
+    found.set(line, formulas(text).filter((f) => !text.slice(f.from, f.to).includes(NOT_TEXT)).map((f) => ({ ...f, source: text.slice(f.from, f.to) })));
+  }
+  return found.get(line);
+}
 
 export function richText(root, bar, { onInput }) {
   let lines = [empty()];
@@ -33,13 +51,31 @@ export function richText(root, bar, { onInput }) {
 
   /* ---------- drawing ---------- */
 
-  function runView({ t: text, m }) {
-    let node = document.createTextNode(text);
+  function runView({ t: text, m }, inside = document.createTextNode(text)) {
+    let node = inside;
     for (const [name, tag] of Object.entries(PIECES)) if (m[name]) node = el(tag, {}, node);
     return m.a ? el("a", { href: m.a, title: `${m.a}\n${t("linkOpenHow")}` }, node) : node;
   }
   const remove = (node) => () => { const i = lines.indexOf(node.line); if (i >= 0) act(() => { lines.splice(i, 1, ...(lines.length > 1 && i < lines.length - 1 ? [] : [empty()])); return { i, at: 0 }; }); };
-  function lineView(line) {
+  /** What a formula is in the page now: its drawing, or null for its source. `open` tells which ones show that. */
+  const shown = (f, open) => (open(f) ? null : drawing(f));
+  function textView(line, open) {
+    const out = [];
+    let at = 0;
+    const text = (to) => { out.push(...cut(line.runs, at, to).map((run) => runView(run))); at = to; };
+    for (const f of formulasOf(line)) {
+      text(f.from);
+      const [first] = cut(line.runs, f.from, f.to);
+      const math = shown(f, open);
+      if (math) out.push(runView(first, el("span", { class: f.block ? "math block" : "math", contentEditable: "false", data: { tex: f.source } }, math)));
+      else out.push(el("span", { class: "tex", spellcheck: false }, ...cut(line.runs, f.from, f.to).map((run) => runView(run))));
+      at = f.to;
+    }
+    text(Infinity);
+    return out;
+  }
+  const closed = () => false;
+  function lineView(line, open = closed) {
     const node = el("div", { class: "line", data: { type: line.type } });
     node.line = line;
     if (isWhole(line)) node.contentEditable = "false";
@@ -49,7 +85,7 @@ export function richText(root, bar, { onInput }) {
       node.append(box);
     } else if (line.type === "wait") node.append(el("div", { class: "arriving" }, el("b", { class: "ellipsis" }, line.name), line.progress));
     else if (line.type === "hr") node.append(el("hr"));
-    else node.append(...(line.runs.length ? line.runs.map(runView) : [el("br")]));
+    else node.append(...(line.runs.length ? textView(line, open) : [el("br")]));
     if (line.indent) node.style.setProperty("--indent", line.indent);
     if (line.type === "ol") node.dataset.n = `${line.n}.`;
     if (line.type === "task") node.dataset.done = Boolean(line.done);
@@ -64,7 +100,67 @@ export function richText(root, bar, { onInput }) {
     root.toggleAttribute("data-empty", lines.length === 1 && lines[0].type === "p" && !lines[0].runs.length);
   }
 
+  /* ---------- formulas ---------- */
+
+  let held = false; // the pointer is down, and nothing may move under it
+  let composing = false;
+  const peek = el("div", { class: "math-peek", hidden: true });
+  document.body.append(peek);
+  const formulaAt = ({ i, at }, inside = false) => formulasOf(lines[i]).find((f) => (inside ? f.from < at && at < f.to : f.from <= at && at <= f.to));
+
+  /** Opens the formula at the caret, closes the others, and shows under the open one how it looks. */
+  function dressUp() {
+    if (held || composing) return;
+    if (!ready()) { if (lines.some((line) => formulasOf(line).length)) load(); return; }
+    const { anchor, focus } = last;
+    const here = document.activeElement === root;
+    const single = anchor.i === focus.i && anchor.at === focus.at;
+    const opened = (i) => (f) => here && [anchor, focus].some((p) => p.i === i && (single ? f.from <= p.at && p.at <= f.to : f.from < p.at && p.at < f.to));
+    let moved = false;
+    lines.forEach((line, i) => {
+      const node = root.children[i];
+      const list = formulasOf(line);
+      if (!node || (!list.length && !node.querySelector(".math, .tex"))) return;
+      const open = opened(i);
+      const wanted = list.map((f) => (shown(f, open) ? "" : "=") + f.source).join("\0");
+      const now = [...node.querySelectorAll(".math, .tex")].map((n) => (n.dataset.tex ?? `=${n.textContent}`)).join("\0");
+      if (wanted === now) return;
+      node.replaceWith(lineView(line, open));
+      if (here && (i === anchor.i || i === focus.i)) moved = true;
+    });
+    if (moved) getSelection().setBaseAndExtent(...domSpot(anchor), ...domSpot(focus));
+    glance(here && single ? formulaAt(focus) : null);
+  }
+  function glance(f) {
+    const math = f && drawing(f);
+    const node = math && [...root.children[last.focus.i].querySelectorAll(".tex")].find((n) => n.textContent === f.source);
+    peek.hidden = !node;
+    if (!node) return;
+    peek.replaceChildren(math);
+    const [box, field] = [node.getBoundingClientRect(), root.getBoundingClientRect()];
+    if (box.bottom < field.top || box.top > field.bottom) { peek.hidden = true; return; }
+    const { width, height } = peek.getBoundingClientRect();
+    const below = box.bottom + 6;
+    Object.assign(peek.style, { left: `${Math.max(8, Math.min(box.left, innerWidth - width - 8))}px`, top: `${below + height > innerHeight - 8 ? box.top - height - 6 : below}px` });
+  }
+  document.addEventListener("math", dressUp);
+  root.addEventListener("focusin", () => dressUp());
+  root.addEventListener("focusout", () => { if (document.hasFocus()) dressUp(); });
+  root.addEventListener("scroll", () => { if (!peek.hidden) dressUp(); });
+  new ResizeObserver(() => { if (!root.offsetParent) peek.hidden = true; }).observe(root);
+
   /* ---------- where the caret is ---------- */
+
+  const isDrawn = (node) => node.nodeType === Node.ELEMENT_NODE && node.classList.contains("math");
+  const lettersIn = (node) => (node.nodeType === Node.TEXT_NODE ? node.length : isDrawn(node) ? node.dataset.tex.length : [...node.childNodes].reduce((sum, child) => sum + lettersIn(child), 0));
+  /** How many letters of the line stand before a place in the page. */
+  function lettersBefore(top, node, offset) {
+    const drawn = node.parentElement?.closest(".math") ?? (isDrawn(node) ? node : null);
+    if (drawn && top.contains(drawn)) return lettersBefore(top, drawn.parentNode, [...drawn.parentNode.childNodes].indexOf(drawn)) + (offset ? drawn.dataset.tex.length : 0);
+    let sum = node.nodeType === Node.TEXT_NODE ? offset : [...node.childNodes].slice(0, offset).reduce((all, child) => all + lettersIn(child), 0);
+    for (let now = node; now !== top; now = now.parentNode) for (let prior = now.previousSibling; prior; prior = prior.previousSibling) sum += lettersIn(prior);
+    return sum;
+  }
 
   function spot(node, offset) {
     if (node === root) return offset < lines.length ? { i: offset, at: 0 } : { i: lines.length - 1, at: lengthOf(lines.at(-1)) };
@@ -73,14 +169,12 @@ export function richText(root, bar, { onInput }) {
     const i = top ? [...root.children].indexOf(top) : -1;
     if (i < 0) return null;
     if (!lines[i] || isWhole(lines[i])) return { i, at: 0 };
-    const range = document.createRange();
-    range.setStart(top, 0);
-    range.setEnd(node, offset);
-    return { i, at: range.toString().length };
+    return { i, at: lettersBefore(top, node, offset) };
   }
   function look() {
     const now = getSelection();
-    if (!now.anchorNode || !root.contains(now.anchorNode) || !root.contains(now.focusNode)) return null;
+    // Without the focus the page may have lost the place, and the last one is right.
+    if (document.activeElement !== root || !now.anchorNode || !root.contains(now.anchorNode) || !root.contains(now.focusNode)) return null;
     const [anchor, focus] = [spot(now.anchorNode, now.anchorOffset), spot(now.focusNode, now.focusOffset)];
     return anchor && focus ? { anchor, focus } : null;
   }
@@ -95,14 +189,21 @@ export function richText(root, bar, { onInput }) {
   function domSpot({ i, at }) {
     const node = root.children[i];
     if (isWhole(lines[i])) return [root, i];
-    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
-    let rest = at, text = null;
-    while (walker.nextNode()) { text = walker.currentNode; if (rest <= text.length) return [text, rest]; rest -= text.length; }
-    return text ? [text, text.length] : [node, 0];
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, (n) => (n.nodeType === Node.TEXT_NODE || isDrawn(n) ? NodeFilter.FILTER_ACCEPT : n.closest(".math") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP));
+    const beside = (n, after) => [n.parentNode, [...n.parentNode.childNodes].indexOf(n) + after];
+    let rest = at, end = [node, 0];
+    for (let n = walker.nextNode(); n;) {
+      const size = lettersIn(n);
+      if (isDrawn(n)) { if (rest < size) return beside(n, rest ? 1 : 0); end = beside(n, 1); while ((n = walker.nextNode()) && n.parentElement?.closest(".math")); } else { if (rest <= size) return [n, rest]; end = [n, size]; n = walker.nextNode(); }
+      rest -= size;
+    }
+    return end;
   }
   function select(anchor, focus = anchor) {
     last = { anchor, focus };
     root.focus({ preventScroll: true });
+    last = { anchor, focus };
+    dressUp();
     getSelection().setBaseAndExtent(...domSpot(anchor), ...domSpot(focus));
     const node = root.children[focus.i];
     node?.scrollIntoView({ block: "nearest" });
@@ -164,8 +265,9 @@ export function richText(root, bar, { onInput }) {
   function take(from, to) {
     const [a, b] = [lines[from.i], lines[to.i]];
     if (from.i === to.i && isWhole(a)) { lines.splice(from.i, 1, empty()); return { i: from.i, at: 0 }; }
-    const head = isWhole(a) ? empty() : a;
-    const runs = [...(isWhole(a) ? [] : cut(a.runs, 0, from.at)), ...(isWhole(b) ? [] : cut(b.runs, to.at))];
+    let head = isWhole(a) ? empty() : a;
+    let runs = [...(isWhole(a) ? [] : cut(a.runs, 0, from.at)), ...(isWhole(b) ? [] : cut(b.runs, to.at))];
+    if (from.i !== to.i) { runs = flat(runs); if (head.type === "math") head = { type: "p" }; }
     // Several whole lines leave nothing behind, not even their look.
     lines.splice(from.i, to.i - from.i + 1, from.i !== to.i && !runs.length ? empty() : { ...head, runs: tidyRuns(runs) });
     return { i: from.i, at: isWhole(a) ? 0 : from.at };
@@ -191,6 +293,8 @@ export function richText(root, bar, { onInput }) {
   }
   function insertLines(more) {
     const [a, b] = range();
+    // Into the source of a formula goes plain text.
+    if (!isMark([a, b]) && more.every((line) => !isWhole(line)) && formulaAt(a, true)) return put(more.map(plain).join(lines[a.i].type === "math" ? "\n" : " "), {});
     act(() => {
       const at = isMark([a, b]) ? take(a, b) : a;
       const line = lines[at.i];
@@ -217,11 +321,16 @@ export function richText(root, bar, { onInput }) {
       const at = isMark([a, b]) ? take(a, b) : a;
       const line = lines[at.i];
       if (isWhole(line)) { lines.splice(at.i + 1, 0, empty()); return { i: at.i + 1, at: 0 }; }
+      const f = formulaAt(at, true);
+      if (f?.block && ["p", "math"].includes(line.type) && f.source === plain(line).trim() && at.at > f.from + 1 && at.at < f.to - 1) {
+        lines[at.i] = { type: "math", runs: tidyRuns([...cut(line.runs, 0, at.at), { t: "\n", m: {} }, ...cut(line.runs, at.at)]) };
+        return { i: at.i, at: at.at + 1 };
+      }
       const goesOn = LISTS.includes(line.type) || line.type === "quote";
       // An empty item ends the list.
       if (goesOn && !line.runs.length) { lines[at.i] = line.indent ? { ...line, indent: line.indent - 1 } : empty(); return at; }
       lines[at.i] = { ...line, runs: cut(line.runs, 0, at.at) };
-      const next = plainOne || !(goesOn || line.type === "code") ? { type: at.at ? "p" : line.type } : { ...line, done: false };
+      const next = plainOne || line.type === "math" || !(goesOn || line.type === "code") ? { type: at.at || line.type === "math" ? "p" : line.type } : { ...line, done: false };
       lines.splice(at.i + 1, 0, { ...next, runs: cut(line.runs, at.at) });
       return { i: at.i + 1, at: 0 };
     });
@@ -229,10 +338,13 @@ export function richText(root, bar, { onInput }) {
   function joinBack({ i }) {
     act(() => {
       const line = lines[i];
+      // A block of several lines stays one.
+      if (line.type === "math" && line.runs.length) { if (!i) return { i, at: 0 }; if (isWhole(lines[i - 1]) || !lines[i - 1].runs.length) { lines.splice(i - 1, 1); return { i: i - 1, at: 0 }; } return { i: i - 1, at: lengthOf(lines[i - 1]) }; }
       if (line.indent) { lines[i] = { ...line, indent: line.indent - 1 }; return { i, at: 0 }; }
       if (line.type !== "p") { lines[i] = isWhole(line) ? empty() : { type: "p", runs: line.runs }; return { i, at: 0 }; }
       if (!i) return { i, at: 0 };
       if (isWhole(lines[i - 1])) { lines.splice(i - 1, 1); return { i: i - 1, at: 0 }; }
+      if (lines[i - 1].type === "math") { if (!line.runs.length) lines.splice(i, 1); return { i: i - 1, at: lengthOf(lines[i - 1]) }; }
       return take({ i: i - 1, at: lengthOf(lines[i - 1]) }, { i, at: 0 });
     });
   }
@@ -241,6 +353,8 @@ export function richText(root, bar, { onInput }) {
     act(() => {
       if (isWhole(lines[i])) { lines.splice(i, 1); return { i, at: 0 }; }
       if (isWhole(lines[i + 1])) { lines.splice(i + 1, 1); return { i, at }; }
+      if (lines[i].type === "math" && lines[i].runs.length) { if (!lines[i + 1].runs?.length) lines.splice(i + 1, 1); return { i, at }; }
+      if (lines[i + 1].type === "math") { if (!lines[i].runs.length) { lines.splice(i, 1); return { i, at: 0 }; } return { i: i + 1, at: 0 }; }
       return take({ i, at }, { i: i + 1, at: 0 });
     });
   }
@@ -253,7 +367,8 @@ export function richText(root, bar, { onInput }) {
       const off = type !== "p" && all.length > 0 && all.every((line) => line.type === type);
       for (let i = a.i; i <= b.i; i++) {
         if (isWhole(lines[i])) continue;
-        const { runs, indent } = lines[i];
+        const { indent } = lines[i];
+        const runs = lines[i].type === "math" ? flat(lines[i].runs) : lines[i].runs;
         const to = off ? "p" : type;
         lines[i] = { type: to, runs: to === "code" ? tidyRuns(runs.map((run) => ({ t: run.t, m: {} }))) : runs, ...(LISTS.includes(to) && indent ? { indent } : {}), ...(to === "ol" ? { n: 1 } : {}) };
       }
@@ -290,6 +405,8 @@ export function richText(root, bar, { onInput }) {
         while (from > 0 && /[\p{L}\p{N}]/u.test(text[from - 1]) && /[\p{L}\p{N}]/u.test(text[from])) from--;
         while (to < text.length && /[\p{L}\p{N}]/u.test(text[to - 1]) && /[\p{L}\p{N}]/u.test(text[to])) to++;
       }
+      // A formula has one look.
+      for (const f of formulasOf(lines[i])) if (from < f.to && f.from < to) [from, to] = [Math.min(from, f.from), Math.max(to, f.to)];
       if (to > from) parts.push({ i, from, to });
     }
     const off = value === null || (name !== "a" && parts.every(({ i, from, to }) => cut(lines[i].runs, from, to).every((run) => run.m[name] || !run.t.trim())));
@@ -336,12 +453,12 @@ export function richText(root, bar, { onInput }) {
     if (fine && at) {
       for (const i of new Set([at.anchor.i, at.focus.i])) {
         if (isWhole(lines[i])) continue;
-        nodes[i].line = lines[i] = { ...lines[i], runs: runsOf(nodes[i]) };
+        nodes[i].line = lines[i] = { ...lines[i], runs: runsOf(nodes[i], {}, lines[i].type === "math") };
       }
       return false;
     }
     // The browser has made something of its own. Its text counts, and it is drawn anew.
-    lines = nodes.map((node) => (node.line && isWhole(node.line) ? node.line : { type: "p", ...node.line, runs: node.nodeType === Node.TEXT_NODE ? tidyRuns([{ t: node.data, m: {} }]) : runsOf(node) }));
+    lines = nodes.map((node) => (node.line && isWhole(node.line) ? node.line : { type: "p", ...node.line, runs: node.nodeType === Node.TEXT_NODE ? tidyRuns([{ t: node.data, m: {} }]) : runsOf(node, {}, node.line?.type === "math") }));
     if (!lines.length) lines = [empty()];
     render();
     if (at) select(at.anchor, at.focus);
@@ -351,16 +468,25 @@ export function richText(root, bar, { onInput }) {
   function typed() {
     const at = (look() ?? last).focus;
     const line = lines[at.i];
-    if (isWhole(line) || line.type === "code") return;
-    const found = TYPED(line, plain(line));
-    if (found) {
-      const { skip, ...to } = found;
+    if (isWhole(line) || line.type === "code" || line.type === "math") return;
+    const sign = TYPED(line, plain(line));
+    if (sign) {
+      const { skip, ...to } = sign;
       return act(() => {
         lines[at.i] = to.type === "hr" ? { type: "hr" } : { ...to, runs: cut(line.runs, skip) };
         if (to.type === "hr") { lines.splice(at.i + 1, 0, empty()); return { i: at.i + 1, at: 0 }; }
         return { i: at.i, at: Math.max(0, at.at - skip) };
       });
     }
+    // The last sign of a formula that was written over several lines makes one of them.
+    if (line.type === "p" && /(?:\$\$|\\\])\s*$/.test(plain(line))) {
+      for (let i = at.i - 1; i >= 0 && lines[i].type === "p" && lines[i].runs.length; i--) {
+        const block = blockAt(lines.slice(i, at.i + 1).map(plain), 0);
+        if (block?.last !== at.i - i) continue;
+        return act(() => { lines.splice(i, at.i - i + 1, { type: "math", runs: [{ t: block.text, m: {} }] }); return { i, at: block.text.length - lengthOf(line) + at.at }; });
+      }
+    }
+    if (unfinished(plain(line).slice(0, at.at)) || formulaAt(at, true)) return;
     const runs = textOf(write(line.runs));
     const less = lengthOf(line) - lengthOf({ runs });
     if (less <= 0) return;
@@ -384,7 +510,7 @@ export function richText(root, bar, { onInput }) {
     if (type === "insertLineBreak") return own(() => enter(true));
     if (type.startsWith("insertFrom") && type !== "insertFromComposition") return own();
     if (type.startsWith("delete")) {
-      if (a.i !== b.i || (isMark(marked) && isWhole(lines[a.i]))) return own(() => act(() => take(a, b)));
+      if (a.i !== b.i || (isMark(marked) && (isWhole(lines[a.i]) || formulasOf(lines[a.i]).length))) return own(() => act(() => take(a, b)));
       if (!isMark(marked)) {
         const forward = /Forward/.test(type);
         if (!forward && (a.at === 0 || isWhole(lines[a.i]))) return own(() => joinBack(a));
@@ -395,23 +521,26 @@ export function richText(root, bar, { onInput }) {
     if (type === "insertText" && !e.isComposing) {
       const text = e.data ?? "";
       if (text.includes("\n")) return own(() => insertLines(linesOf(text)));
-      if (a.i !== b.i || isWhole(lines[a.i]) || pending) return own(() => put(text, pending));
+      if (a.i !== b.i || isWhole(lines[a.i]) || pending || (isMark(marked) && formulasOf(lines[a.i]).length)) return own(() => put(text, pending));
     }
     if (type === "insertLink" || type === "insertHorizontalRule" || /List$/.test(type)) return own();
     remember("typing");
   });
   root.addEventListener("compositionstart", () => {
+    composing = true;
     const [a, b] = range();
-    if (a.i !== b.i || isWhole(lines[a.i])) act(() => take(a, b));
+    if (a.i !== b.i || isWhole(lines[a.i]) || (isMark([a, b]) && formulasOf(lines[a.i]).length)) act(() => take(a, b));
   });
   root.addEventListener("input", (e) => {
     pending = null;
     read();
     if (!e.isComposing) typed();
     root.toggleAttribute("data-empty", lines.length === 1 && lines[0].type === "p" && !lines[0].runs.length);
+    last = look() ?? last;
+    dressUp();
     tell();
   });
-  root.addEventListener("compositionend", () => { read(); typed(); tell(); });
+  root.addEventListener("compositionend", () => { composing = false; read(); typed(); last = look() ?? last; dressUp(); tell(); });
 
   root.addEventListener("keydown", (e) => {
     if (e.isComposing) return;
@@ -433,9 +562,20 @@ export function richText(root, bar, { onInput }) {
     if (!now) return;
     if (now.focus.i !== last.focus.i || now.focus.at !== last.focus.at) pending = null;
     last = now;
+    dressUp();
     showBar();
   });
+  for (const type of ["pointerup", "pointercancel"]) document.addEventListener(type, () => { if (held) { held = false; last = look() ?? last; dressUp(); } });
   root.addEventListener("pointerdown", (e) => {
+    const drawn = e.target.closest?.(".math");
+    if (drawn && e.button === 0 && !e.shiftKey) {
+      e.preventDefault();
+      const line = drawn.closest(".line");
+      const at = lettersBefore(line, drawn, 0) + drawn.dataset.tex.length;
+      // Right before the signs at its end.
+      return select({ i: [...root.children].indexOf(line), at: at - (/(?:\$\$|\\[)\]])$/.test(drawn.dataset.tex) ? 2 : 1) });
+    }
+    held = e.button === 0;
     const node = e.target.closest?.(".line[data-type=task]");
     // The box is drawn in front of the text.
     if (node && e.button === 0 && e.clientX < node.getBoundingClientRect().left + parseFloat(getComputedStyle(node).paddingLeft)) { e.preventDefault(); tickLine(lines.indexOf(node.line)); }
@@ -564,6 +704,7 @@ export function richText(root, bar, { onInput }) {
       last = { anchor: { i: 0, at: 0 }, focus: { i: 0, at: 0 } };
       root.replaceChildren();
       render();
+      dressUp();
       showBar();
     },
   });

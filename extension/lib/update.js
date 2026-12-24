@@ -46,7 +46,11 @@ export async function update() {
   if (!found) return false;
   await pause(1000);
   if (await news() !== found) return false;
+  return reload(() => area.set({ updateTried: found }));
+}
 
+/** Starts fnq and its program anew. Its tabs come back afterwards. Returns false if one of them does not want to be left. */
+export async function reload(before = async () => {}) {
   const isOwn = (url = "") => url.startsWith(chrome.runtime.getURL("")) || url.startsWith("chrome://newtab");
   const tabs = () => chrome.tabs.query({ windowType: "normal" });
   const updateTabs = (await tabs()).map(({ id, url, pendingUrl }) => ({ id, url: pendingUrl || url })).filter(({ url }) => isOwn(url));
@@ -57,7 +61,7 @@ export async function update() {
     if (i === 30) { await giveBack(); return false; }
     await pause(100);
   }
-  await area.set({ updateTried: found });
+  await before();
   chrome.runtime.reload();
   return true;
 }

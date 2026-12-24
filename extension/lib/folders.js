@@ -49,9 +49,20 @@ async function groupOf(folder, windowId) {
   const groups = await chrome.tabGroups.query({ windowId });
   const taken = Object.entries(state.groups).filter(([id]) => id !== folder.id).map(([, g]) => g);
   const group = groups.find((g) => g.id === state.groups[folder.id])
-    ?? groups.find((g) => g.title === folder.name && !taken.includes(g.id));
+    ?? await groupNamed(folder, groups.filter((g) => g.title === folder.name && !taken.includes(g.id)));
   if (group) await remember(folder.id, group.id, windowId);
   return group;
+}
+
+/** Folders in different places may have the same name. Then the page of a folder in the group tells whose it is. */
+async function groupNamed(folder, groups) {
+  let free;
+  for (const group of groups) {
+    const pages = (await chrome.tabs.query({ groupId: group.id })).filter(isPage).map((tab) => new URL(addressOf(tab)).searchParams.get("folder"));
+    if (pages.includes(folder.id)) return group;
+    if (!pages.length) free ??= group;
+  }
+  return free;
 }
 
 async function remember(folderId, groupId, windowId) {

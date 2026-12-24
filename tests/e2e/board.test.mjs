@@ -86,9 +86,9 @@ test("cards are picked together, moved, colored, connected and undone", async ()
   await board.keyboard.press("ControlOrMeta+KeyZ");
 
   // A line pulled from one card to another connects them, but never in a circle.
-  const pull = async (from, to) => {
+  const pull = async (from, to, side = "right") => {
     await card(from).hover();
-    const dot = await card(from).locator(".branch").boundingBox();
+    const dot = await card(from).locator(`.branch[data-side=${side}]`).boundingBox();
     const end = await card(to).boundingBox();
     await drag(board, { x: dot.x + 15, y: dot.y + 15 }, { x: end.x + 40, y: end.y + 20 });
   };
@@ -97,7 +97,7 @@ test("cards are picked together, moved, colored, connected and undone", async ()
   await pull("Beta", "Alpha");
   await board.locator(".toast.show").waitFor();
   assert.equal((await cards()).Alpha.parent, null);
-  assert.equal(await board.locator("#lines path").count(), 1);
+  assert.equal(await board.locator("#lines .line").count(), 1);
 
   // Markdown is drawn from text, and a box on the card ticks its line.
   assert.equal(await card("Gamma").locator("strong").textContent(), "bold");
@@ -122,6 +122,68 @@ test("cards are picked together, moved, colored, connected and undone", async ()
   await board.goto(url("board.html"));
   await until(async () => (await board.evaluate(() => chrome.storage.local.get("board"))).board === null, "back on the shared board");
   await board.close();
+});
+
+test("a card has a hook on every side, and the line leaves on the side of the other card", async () => {
+  const { page, id, things } = await newBoard("Hooks");
+  const root = await host(page, "card_create", { folder: id, parent: null, title: "Root", body: "", source: null, x: 0, y: 0 });
+  await page.reload();
+  const card = page.locator(".card", { hasText: "Root" });
+  await card.waitFor();
+  for (const [side, dx, dy] of [["left", -300, 0], ["top", 0, -150], ["bottom", 0, 150], ["right", 300, 0]]) {
+    await card.hover();
+    const dot = await card.locator(`.branch[data-side=${side}]`).boundingBox();
+    const from = { x: dot.x + dot.width / 2, y: dot.y + dot.height / 2 };
+    await drag(page, from, { x: from.x + dx, y: from.y + dy });
+    await page.locator("#title").fill(side);
+    await page.keyboard.press("Escape");
+    await page.locator("#editor").waitFor({ state: "hidden" });
+    // The editor may push the board aside, so everything is measured from the card.
+    const made = (await things()).find((c) => c.title === side);
+    assert.equal(made.parent, root.id);
+    const now = await card.boundingBox();
+    const other = await page.locator(".card", { hasText: side }).boundingBox();
+    const away = { x: other.x + other.width / 2 - now.x - now.width / 2, y: other.y + other.height / 2 - now.y - now.height / 2 };
+    assert.ok(dx ? Math.sign(away.x) === Math.sign(dx) && Math.abs(away.y) < 12 : Math.sign(away.y) === Math.sign(dy) && Math.abs(away.x) < 12, `${side}: ${JSON.stringify(away)}`);
+    await page.locator("#fit").click();
+  }
+  const { w, h } = await card.evaluate((n) => ({ w: n.offsetWidth, h: n.offsetHeight }));
+  const starts = await page.locator("#lines .line").evaluateAll((all) => all.map((p) => { const { x, y } = p.getPointAtLength(0); return `${Math.round(x)} ${Math.round(y)}`; }));
+  assert.deepEqual(starts.sort(), [`0 ${Math.round(h / 2)}`, `${w / 2} 0`, `${w / 2} ${h}`, `${w} ${Math.round(h / 2)}`].sort());
+  await host(page, "board_delete", { id });
+  await page.close();
+});
+
+test("the whole board is copied for an AI chat with its branches", async () => {
+  const { page, id } = await newBoard("Thinking");
+  const add = (title, x, y, more = {}) => host(page, "card_create", { folder: id, parent: null, title, body: "", source: null, x, y, ...more });
+  const root = await add("Biases", 0, 0, { body: "# Why\nBecause.", source: { url: "https://example.com/a", title: "A page", quote: "one\ntwo" } });
+  await add("Second", 300, 200, { parent: root.id });
+  await add("First", 300, 0, { parent: root.id });
+  await add("Alone", 0, 500);
+  await add("", 600, 500, { w: 20, h: 20, art: { kind: "rect", style: { width: 2, dash: false, fill: "none" } } });
+  await page.reload();
+  await page.locator(".card", { hasText: "Alone" }).waitFor();
+  await page.evaluate(() => { navigator.clipboard.writeText = async (text) => { window.copied = text; }; });
+  await page.locator("#copy").click();
+  await until(() => page.evaluate(() => Boolean(window.copied)), "copied");
+  const text = "# Thinking\n\n## 1. Biases\n\n> one\n> two\n\nA page: https://example.com/a\n\n### Why\nBecause.\n\n### 1.1. First\n\n### 1.2. Second\n\n## 2. Alone\n";
+  assert.equal(await page.evaluate(() => window.copied), text);
+  await page.locator(".toast.show").waitFor();
+
+  // One branch only.
+  await page.locator(".card", { hasText: "Second" }).click({ button: "right" });
+  await choose(page, "copyBranchForAi");
+  await until(async () => await page.evaluate(() => window.copied) === "# Thinking\n\n## 1. Second\n", "one branch");
+
+  // The shortcut for pages asks the board for its text.
+  const other = await open(url("newtab.html"));
+  const tabId = await page.evaluate(async () => (await chrome.tabs.getCurrent()).id);
+  assert.deepEqual(await other.evaluate((n) => chrome.runtime.sendMessage({ outline: n }), tabId), { text });
+  assert.equal((await send(other, { action: "copy", tabId })).ok.characters, text.length);
+  await other.close();
+  await host(page, "board_delete", { id });
+  await page.close();
 });
 
 test("the new tab finds boards and actions", async () => {

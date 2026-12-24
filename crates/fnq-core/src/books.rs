@@ -53,7 +53,12 @@ struct Part(u32, f32, f32, u8);
 struct Picture(u64, u64, String, u32, u32);
 
 fn aad(book: &str, kind: Leaf, at: u32) -> Vec<u8> {
-    [b"leaf:", book.as_bytes(), &[kind as u8], &at.to_le_bytes()].concat()
+    leaf_place(book, kind as u8, at)
+}
+
+/// Ties a sealed leaf to its book and its place there.
+pub(crate) fn leaf_place(book: &str, kind: u8, at: u32) -> Vec<u8> {
+    [b"leaf:", book.as_bytes(), &[kind], &at.to_le_bytes()].concat()
 }
 
 fn leaf(store: &Store, book: &str, kind: Leaf, at: u32) -> Result<Zeroizing<Vec<u8>>> {

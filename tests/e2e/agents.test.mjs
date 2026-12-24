@@ -195,9 +195,19 @@ test("an agent that stops reading does not hold up the browser", async () => {
 
 test("folders and notes can be managed", async () => {
   const folder = JSON.parse((await agent.call("folder_create", { name: "Trip", color: "green" })).text);
-  await agent.call("folder_add_site", { folder: folder.id, url: `${b.base}/map`, title: "Map" });
+  const map = JSON.parse((await agent.call("folder_add_site", { folder: folder.id, url: `${b.base}/map`, title: "Map" })).text);
+  await agent.call("folder_add_site", { folder: folder.id, url: "https://github.com/rust-lang/rust", title: "Rust" });
+  assert.match((await agent.call("folder_add_site", { folder: folder.id, url: `https://example.com/${"a".repeat(9000)}` })).text, /cannot keep this address/);
+  const { id: group } = await b.host(page, "shelf_group_add", { folder: folder.id, name: "Ways" });
+  await b.host(page, "shelf_order", { folder: folder.id, places: [{ id: map.id, group }] });
   const [trip] = JSON.parse((await agent.call("folders_list")).text);
-  assert.deepEqual([trip.name, trip.color, trip.items[0].title], ["Trip", "green", "Map"]);
+  assert.deepEqual([trip.name, trip.color, trip.items, trip.bookmarks[0], trip.repositories[0].title], ["Trip", "green", [], { id: map.id, title: "Map", url: `${b.base}/map`, group: "Ways" }, "rust-lang/rust"]);
+  const shown = JSON.parse((await agent.call("item_open", { folder: folder.id, item: map.id })).text);
+  assert.ok(shown.url.endsWith("/map"));
+  assert.equal((await agent.call("tab_close", { tab: shown.id })).failed, false);
+  assert.equal((await agent.call("folder_remove_item", { folder: folder.id, item: map.id })).failed, false);
+  assert.equal(JSON.parse((await agent.call("folders_list")).text)[0].bookmarks, undefined);
+  assert.match((await agent.call("item_open", { folder: folder.id, item: map.id })).text, /no such thing/);
   const note = JSON.parse((await agent.call("note_add", { board: folder.id, title: "Plan", text: "- [ ] tickets" })).text);
   assert.equal((await agent.call("note_edit", { note: note.id, rev: note.rev, text: "- [x] tickets" })).failed, false);
   assert.match((await agent.call("note_edit", { note: note.id, rev: note.rev, text: "lost" })).text, /Read it again/);

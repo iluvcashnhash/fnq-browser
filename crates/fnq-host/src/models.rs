@@ -36,8 +36,46 @@ pub const FAST: Model = Model {
     sha256: "4eb38675c736ed6ac72012846ac8d6ef80e5af8bc05726870f0b3a6569588519",
 };
 
-/// What is downloaded, and from where. The smaller ones come first.
-fn wanted() -> (String, Vec<Model>) {
+/// The Russian voice, made by `tools/silero/convert.py`. The weights are Silero's and not for commercial use.
+#[cfg(not(feature = "insecure-test-key"))]
+const RUSSIAN_SOURCE: &str = "https://github.com/iluvcashnhash/fnq-browser/releases/download/russian-voice-1";
+
+pub const RUSSIAN: [Model; 6] = [
+    Model {
+        name: "russian-plan.onnx",
+        size: 4_859_010,
+        sha256: "6fa7ddcd0b0524a293eb0469a18de744dc2f2cead8e3c7732bb83a174661bebb",
+    },
+    Model {
+        name: "russian-words.json",
+        size: 7_251_797,
+        sha256: "6bc91071147a879f80934ec6232d3f1578429625772982f4a1da4b3a4bba6ac9",
+    },
+    Model {
+        name: "russian-accent.onnx",
+        size: 8_270_341,
+        sha256: "411a244fe7ff77ccc2a01b2b43708ca83ace1045e4debd4a9959efd3683d7a6d",
+    },
+    Model {
+        name: "russian-yo.onnx",
+        size: 31_323_742,
+        sha256: "a7c6424ac4bae740ce4c52b6d804457e81de9be753feffed6e2bc1832e40cf57",
+    },
+    Model {
+        name: "russian-homographs.onnx",
+        size: 90_207_095,
+        sha256: "ddfb7f292cab650f43698cd101c89ddd27debf1dd3423a7e2f42fc4eee342e0a",
+    },
+    Model {
+        name: "russian-sound.onnx",
+        size: 107_474_286,
+        sha256: "578d60a7194f845c380583dc51571e3942f8f9e395d925afebf0441f584ec3c3",
+    },
+];
+
+/// What is downloaded, and from where: Qwen for all languages first, so that a missing Russian file does not hold it up,
+/// then the Russian voice.
+fn wanted() -> Vec<(String, Vec<Model>)> {
     #[cfg(feature = "insecure-test-key")]
     {
         // Each file holds its own name and a line end. FNQ_TEST_MODELS is the address of the folder.
@@ -48,10 +86,18 @@ fn wanted() -> (String, Vec<Model>) {
             file(FAST, "055c7bb1440c28aba60001d04bbd3d9edd7878e49af33c84d5daec6d3bc9c54a"),
             file(GOOD, "912805d2a2e5705d39a6faacf28e313a872cb6034e294baec575c9168760ba35"),
         ];
-        (source, files)
+        let russian = RUSSIAN.into_iter().zip([
+                "8ecc03eb5af8868e7b0a8cca16302d57b11aaaa18bf83909ee55302c029d3988",
+                "d09e92a1468f8ab5ad6647df8ed52c465061801ecd937d98436468afa63ac52c",
+                "89e1420e5df824739f3486c881fa7c6c67d7a6f60ed6f69c8928fb5fb4efc0b4",
+                "32aa3a452587cd20425c8f08ae69c1ddc8f64aa8ea44883209e299bbae60dff1",
+                "716f608ed15fb2017eeb0d47208c72d5e0cf745f1d1358f8c60e72775bd4a6c0",
+                "d841fb204c3daf7d3b606699b8b750678fac367a0e5619cb6cc51d924481a909",
+        ]);
+        vec![(source.clone(), files), (source, russian.map(|(m, sha256)| file(m, sha256)).collect())]
     }
     #[cfg(not(feature = "insecure-test-key"))]
-    (SOURCE.into(), vec![CODEC, FAST, GOOD])
+    vec![(SOURCE.into(), vec![CODEC, FAST, GOOD]), (RUSSIAN_SOURCE.into(), RUSSIAN.into())]
 }
 
 /// Bytes that are here and bytes that are needed.
@@ -62,7 +108,7 @@ pub struct Amount {
 }
 
 pub fn amount(dir: &Path) -> Amount {
-    let files = wanted().1;
+    let files: Vec<Model> = wanted().into_iter().flat_map(|w| w.1).collect();
     Amount { done: files.iter().map(|m| here(dir, m)).sum(), total: files.iter().map(|m| m.size).sum() }
 }
 
@@ -75,8 +121,9 @@ fn whole(dir: &Path, model: &Model) -> bool {
     size(&dir.join(model.name)) == model.size
 }
 
-pub fn installed(dir: &Path) -> bool {
-    wanted().1.iter().all(|m| whole(dir, m))
+/// Whether all files of the Russian voice are here, or all files of the other one. Each works without the other.
+pub fn installed(dir: &Path, russian: bool) -> bool {
+    wanted()[usize::from(russian)].1.iter().all(|m| whole(dir, m))
 }
 
 fn part(dir: &Path, model: &Model) -> std::path::PathBuf {
@@ -88,17 +135,18 @@ fn size(path: &Path) -> u64 {
 }
 
 pub fn download(dir: &Path, stop: &dyn Fn() -> bool, progress: &dyn Fn()) -> Result<(), Failure> {
-    let (source, files) = wanted();
-    fetch_all(dir, &source, &files, stop, progress)
+    fetch_all(dir, &wanted(), stop, progress)
 }
 
-fn fetch_all(dir: &Path, source: &str, files: &[Model], stop: &dyn Fn() -> bool, progress: &dyn Fn()) -> Result<(), Failure> {
+fn fetch_all(dir: &Path, wanted: &[(String, Vec<Model>)], stop: &dyn Fn() -> bool, progress: &dyn Fn()) -> Result<(), Failure> {
     crate::install::private_dir(dir).map_err(crate::storage)?;
     // Another browser profile may be downloading the same files.
     let lock = File::create(dir.join(".lock")).map_err(crate::storage)?;
     lock.try_lock().map_err(|_| fail("models_busy", "another window is downloading the voices"))?;
-    for model in files.iter().filter(|m| !whole(dir, m)) {
-        fetch(dir, source, model, &lock, stop, progress)?;
+    for (source, files) in wanted {
+        for model in files.iter().filter(|m| !whole(dir, m)) {
+            fetch(dir, source, model, &lock, stop, progress)?;
+        }
     }
     Ok(())
 }
@@ -174,7 +222,7 @@ fn checksum(path: &Path, stop: &dyn Fn() -> bool) -> io::Result<Option<String>> 
 
 /// Only fnq's own files go. Anything else in the folder stays.
 pub fn remove(dir: &Path) -> Result<(), Failure> {
-    for model in [CODEC, FAST, GOOD] {
+    for model in [CODEC, FAST, GOOD].into_iter().chain(RUSSIAN) {
         for path in [dir.join(model.name), part(dir, &model)] {
             match fs::remove_file(path) {
                 Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(crate::storage(e)),
@@ -192,7 +240,10 @@ mod tests {
     const HELLO: Model = Model { name: "hello", size: 5, sha256: "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824" };
 
     fn get(dir: &Path, source: &Path) -> Result<(), &'static str> {
-        fetch_all(dir, &format!("file://{}", source.display()), &[HELLO], &|| false, &|| {}).map_err(|e| e.code)
+        // A program that another test starts holds a copy of every open lock for a moment.
+        static ALONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _alone = ALONE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        fetch_all(dir, &[(format!("file://{}", source.display()), vec![HELLO])], &|| false, &|| {}).map_err(|e| e.code)
     }
 
     #[test]
@@ -220,5 +271,16 @@ mod tests {
         fs::write(dir.path().join("hello.part"), "jello").unwrap();
         assert_eq!(get(dir.path(), source.path()), Err("models_damaged"));
         assert_eq!(get(dir.path(), source.path()), Ok(()));
+    }
+
+    #[test]
+    fn each_voice_is_installed_by_itself() {
+        let dir = tempfile::tempdir().unwrap();
+        let put = |list: &[Model]| list.iter().for_each(|m| fs::write(dir.path().join(m.name), format!("{}\n", m.name)).unwrap());
+        assert!(!installed(dir.path(), false) && !installed(dir.path(), true));
+        put(&[CODEC, FAST, GOOD]);
+        assert!(installed(dir.path(), false) && !installed(dir.path(), true));
+        put(&RUSSIAN);
+        assert!(installed(dir.path(), true));
     }
 }

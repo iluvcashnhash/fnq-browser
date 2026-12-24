@@ -198,6 +198,29 @@ impl Vault {
     }
 }
 
+/// The public half of a recovery code. Whoever has it can lock something for the code, but open nothing.
+pub fn recovery_public(code: &str) -> Result<Vec<u8>> {
+    Ok(public_bytes(&recovery_secret(code)?))
+}
+
+/// Whether the vault still opens with the code that `public` belongs to.
+pub fn has_code(path: &Path, public: &[u8]) -> Result<bool> {
+    Ok(slots(path)?.iter().any(|s| s.kind == SlotKind::Recovery && s.public == public))
+}
+
+/// A fresh key, and a slot from which only the code gets it back.
+pub(crate) fn key_for_code(public: &[u8]) -> Result<(Key, Slot)> {
+    let key: Key = Zeroizing::new(random()?);
+    let slot = Slot::wrap(new_id()?, Method { kind: SlotKind::Recovery, public: public.to_vec() }, &key)?;
+    Ok((key, slot))
+}
+
+pub(crate) fn key_with_code(slot: &Slot, code: &str) -> Result<Key> {
+    let secret = recovery_secret(code)?;
+    let theirs = PublicKey::from_sec1_bytes(&slot.ephemeral).map_err(|_| Error::Decrypt)?;
+    slot.unwrap(&agree(&secret, &theirs)).map_err(|_| Error::WrongCode)
+}
+
 /// The unlock methods of a vault. Works while it is locked.
 pub fn slots(path: &Path) -> Result<Vec<Slot>> {
     if !path.exists() {

@@ -23,6 +23,15 @@ header .square:disabled { opacity: .35; pointer-events: none; }
 #plane { position: absolute; inset: 0 auto auto 0; width: 0; height: 0; transform-origin: 0 0; }
 #lines { position: absolute; overflow: visible; width: 1px; height: 1px; pointer-events: none; }
 #lines path { fill: none; stroke: #4a5388; stroke-width: 2; stroke-linecap: round; }
+/* A line is thin, so a wider one that nobody sees takes the mouse. */
+#lines .reach { stroke: transparent; stroke-width: calc(16px / min(var(--zoom, 1), 1)); }
+#view[data-tool="select"]:not(.panning, .dragging) .reach { pointer-events: stroke; cursor: pointer; }
+#lines .further { stroke-dasharray: 7 6; }
+#lines .reach:hover + .line { stroke: var(--accent); }
+#labels { position: absolute; z-index: 1; }
+.label, .label-field { position: absolute; translate: -50% -50%; width: max-content; max-width: 170px; padding: 2px 8px; border: 1px solid #4a5388; border-radius: 9px; background: var(--bg); font-size: 12.5px; line-height: 1.35; text-align: center; overflow-wrap: anywhere; }
+.label:hover { border-color: var(--accent); }
+.label-field { z-index: 1; width: max(170px, calc(170px / var(--zoom, 1))); max-width: none; padding: 5px 9px; border-color: var(--accent); font-size: max(13px, calc(12px / var(--zoom, 1))); outline: 0; }
 #hint { position: absolute; inset: 0; display: grid; place-content: center; pointer-events: none; font-size: 16px; }
 .item { position: absolute; cursor: pointer; }
 .item.picked { outline: 2px solid color-mix(in oklab, var(--accent) 70%, transparent); outline-offset: 4px; }
@@ -140,7 +149,11 @@ body > .toast { bottom: 76px; }
 .text hr { border: 0; border-top: 1px solid var(--line); }
 .card p.quote { margin-top: 5px; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
 .card p.quote { color: var(--ink); background: var(--raised); border-radius: 10px; padding: 6px 9px; }
-.card .branch { position: absolute; right: -15px; top: 50%; translate: 0 -50%; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--on-accent); opacity: 0; transition: opacity .15s; }
+.card .branch { position: absolute; translate: -50% -50%; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--on-accent); opacity: 0; transition: opacity .15s; }
+.branch[data-side="right"] { left: 100%; top: 50%; }
+.branch[data-side="left"] { left: 0; top: 50%; }
+.branch[data-side="bottom"] { left: 50%; top: 100%; }
+.branch[data-side="top"] { left: 50%; top: 0; }
 .card .branch .icon { width: 16px; height: 16px; }
 .card:hover .branch, .card:focus-within .branch, .branch:focus-visible { opacity: 1; }
 #editor { grid-row: 2; grid-column: 2; width: min(480px, 45vw); display: flex; flex-direction: column; gap: 10px; padding: 12px 20px 20px; background: var(--surface); border-left: 1px solid var(--line); }
@@ -161,13 +174,16 @@ body > .toast { bottom: 76px; }
 #binned { max-height: 50vh; overflow-y: auto; }
 #binned .row { flex-wrap: nowrap; justify-content: space-between; }
 /* Next to a page there is only half of the window. */
+@media (max-width: 1000px) {
+  header > :is(img, .space) { display: none; }
+  #new { width: 40px; padding: 6px; justify-content: center; }
+  #new span { position: absolute; clip-path: inset(50%); }
+}
 @media (max-width: 860px) {
   #look:has(.part:last-child:not([hidden])) { flex-direction: column; }
   header { flex-wrap: wrap; gap: 4px; padding: 8px 10px; }
-  header > :is(img, .space) { display: none; }
-  #find { flex: 1 1 100px; }
-  #new { width: 40px; padding: 6px; justify-content: center; }
-  #new span { position: absolute; clip-path: inset(50%); }
+  #where { max-width: 200px; }
+  #find { flex: 1 1 90px; min-width: 90px; }
   #editor { grid-column: 1 / -1; width: auto; z-index: 3; border-left: 0; }
 }
 .to-book { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12.5px; color: var(--accent); text-decoration: none; }

@@ -1,0 +1,5 @@
+Maps of the sun, the planets, the moon and Saturn's rings by Solar System Scope (INOVE),
+https://www.solarsystemscope.com/textures/, based on elevation and imagery data of NASA.
+
+Distributed under Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/.
+Changed for fnq: the maps were made smaller as WebP and renamed. The picture of the rings is as it was.

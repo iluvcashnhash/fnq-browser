@@ -1,0 +1,72 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"><title>fnq</title>
+  <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="place.css"><link rel="stylesheet" href="planetarium.css">
+  <script type="module" src="planetarium.js"></script><script src="mini.js" defer></script>
+</head>
+<body>
+  <main id="stage" hidden>
+    <canvas id="sky" tabindex="0" role="application" aria-describedby="keys"></canvas>
+    <canvas id="labels" aria-hidden="true"></canvas>
+  </main>
+  <p id="keys" class="unseen"></p>
+  <p id="say" class="unseen" role="status"></p>
+  <header>
+    <button id="home" class="square" data-t-label="flashHome"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#home"/></svg></button>
+    <h1 class="unseen" data-t="planetarium"></h1>
+    <div id="views" role="group" data-t-label="planetarium"><button type="button" value="sky" data-t="viewSky"></button><button type="button" value="flight" data-t="viewFlight"></button></div>
+    <button id="place-open" class="button" popovertarget="place" hidden><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#pin"/></svg><span class="ellipsis"></span></button>
+    <form id="find" role="search" hidden>
+      <label class="field"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#search"/></svg><input type="search" autocomplete="off" spellcheck="false" maxlength="60" role="combobox" aria-expanded="false" aria-controls="found" aria-autocomplete="list"></label>
+      <div id="found" role="listbox" data-t-label="domeFind" hidden></div>
+    </form>
+    <span class="space"></span>
+    <button id="look-open" class="square" popovertarget="look" data-t-label="domeLook" hidden><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#eye"/></svg></button>
+    <button id="sources-open" class="square" data-t-label="sources"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#help"/></svg></button>
+  </header>
+  <div id="system" hidden>
+    <span id="scale" class="muted"></span>
+    <button id="real" class="button" data-t="scaleReal" aria-pressed="false"></button>
+    <button id="whole" class="button" data-t="wholeSystem"></button>
+  </div>
+  <aside id="about" aria-labelledby="about-name" hidden>
+    <header><h2 id="about-name" tabindex="-1"></h2><button id="about-close" class="square" data-t-label="close"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#close"/></svg></button></header>
+    <p id="about-kind" class="muted"></p>
+    <div id="about-where"></div>
+    <dl id="about-facts"></dl>
+    <button id="about-go" class="button"></button>
+  </aside>
+  <footer id="time" hidden>
+    <div class="buttons">
+      <button id="slower" class="square" data-t-label="timeBack"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#back"/></svg></button>
+      <button id="pause" class="square"></button>
+      <button id="faster" class="square" data-t-label="timeForward"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#next"/></svg></button>
+      <span id="pace" class="muted"></span>
+    </div>
+    <input id="day" type="range" min="0" step="1" aria-label="">
+    <label class="when"><input id="when" type="datetime-local" min="1900-01-01T12:00" max="2100-12-31T12:00" data-t-label="timeAndDate"><small id="zone" class="muted"></small></label>
+    <button id="now" class="button" data-t="timeNow"></button>
+  </footer>
+  <aside id="place" class="box" popover data-t-label="skyChange"><form class="place-form"></form></aside>
+  <aside id="look" class="box" popover data-t-label="domeLook">
+    <label data-view="sky"><input type="checkbox" name="lines"><span data-t="domeLines"></span></label>
+    <label data-view="flight"><input type="checkbox" name="orbits"><span data-t="flightOrbits"></span></label>
+    <label><input type="checkbox" name="names"><span data-t="domeNames"></span></label>
+    <label data-view="sky"><input type="checkbox" name="stars"><span data-t="domeStars"></span></label>
+  </aside>
+  <section id="empty" class="box" hidden><h2 data-t="domeWhere"></h2><p class="muted" data-t="domeWhereAbout"></p><form class="place-form"></form></section>
+  <section id="broken" class="box" role="alert" hidden><h2 data-t="domeBroken"></h2><p class="muted" data-t="domeBrokenAbout"></p></section>
+  <dialog id="sources" aria-labelledby="sources-title">
+    <h2 id="sources-title" data-t="sources"></h2>
+    <ul>
+      <li><a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noreferrer">Astronomy Engine</a>, MIT. <span data-t="sourcePlaces"></span></li>
+      <li><a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noreferrer">d3-celestial</a>, <a href="lib/sky/LICENSE-stars.txt" target="_blank">BSD-3-Clause</a>. <span data-t="sourceStars"></span></li>
+      <li><a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noreferrer">Solar System Scope</a>, <a href="lib/sky/planets/LICENSE.txt" target="_blank">CC BY 4.0</a>. <span data-t="sourcePlanets"></span></li>
+      <li><a href="https://threejs.org/" target="_blank" rel="noreferrer">Three.js</a>, <a href="lib/three/LICENSE" target="_blank">MIT</a>. <span data-t="sourceDrawing"></span></li>
+      <li><a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>, CC BY 4.0. <span data-t="sourceCities"></span></li>
+    </ul>
+    <form method="dialog" class="row end"><button class="button" data-t="close"></button></form>
+  </dialog>
+</body>
+</html>

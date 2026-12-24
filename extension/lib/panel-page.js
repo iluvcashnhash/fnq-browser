@@ -1,5 +1,5 @@
 /** The new tab asks for these pages through here, because it can only open the panel itself. */
-const PAGES = ["vault", "antivirus", "archive"];
+const PAGES = ["vault", "antivirus", "archive", "calendar"];
 
 /** Lets the side panel change to the page that the new tab asked for. Every page of the panel calls this. */
 export async function followNewTab() {

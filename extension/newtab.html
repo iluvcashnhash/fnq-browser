@@ -2,7 +2,7 @@
 <html>
 <head>
   <meta charset="utf-8"><title>fnq</title>
-  <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="newtab.css"><link rel="stylesheet" href="look.css"><link rel="stylesheet" href="paper.css"><link rel="stylesheet" href="home.css"><link rel="stylesheet" href="shelf.css"><link rel="stylesheet" href="keep.css">
+  <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="newtab.css"><link rel="stylesheet" href="look.css"><link rel="stylesheet" href="paper.css"><link rel="stylesheet" href="home.css"><link rel="stylesheet" href="shelf.css"><link rel="stylesheet" href="keep.css"><link rel="stylesheet" href="sky.css"><link rel="stylesheet" href="place.css"><link rel="stylesheet" href="home-sky.css"><link rel="stylesheet" href="backup.css">
   <script type="module" src="newtab.js"></script><script src="mini.js" defer></script>
 </head>
 <body>
@@ -14,11 +14,14 @@
     <button id="archive" class="square" data-t-label="archive"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#archive"/></svg></button>
     <button id="history" class="square" data-t-label="history"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#history"/></svg></button>
     <button id="agents" class="square" data-t-label="agents"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#robot"/></svg></button>
+    <button id="calendar" class="square" data-t-label="calendar"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#calendar"/></svg></button>
+    <button id="stats" class="square" data-t-label="stats"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#stats"/></svg></button>
     <span class="space"></span>
     <button id="options-open" class="square" data-t-label="options" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#options"/></svg></button>
     <button id="board" class="board-button" data-t-label="openBoard"><img src="icons/board.svg" alt=""></button>
   </nav>
   <button id="books" data-t-label="books" aria-expanded="false" aria-controls="shelf"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#books"/></svg></button>
+  <button id="flash" data-t-label="flashcards"></button>
   <button id="goal" aria-haspopup="dialog" hidden></button>
   <aside id="shelf" popover="manual" data-t-label="books">
     <header><h2 data-t="books"></h2>
@@ -32,6 +35,7 @@
     <div id="shelf-hits"></div>
   </aside>
   <main>
+    <div id="sky-row"><button id="sky" hidden popovertarget="sky-card" aria-expanded="false" aria-controls="sky-card"><span class="when"><span class="clock"></span><span class="date"></span></span><span class="weather"></span><span class="moon"></span></button></div>
     <svg class="mark" aria-hidden="true"><use href="icons/ui.svg#fnq"/></svg>
     <h1 data-t="whereTo"></h1>
     <form id="go">
@@ -48,20 +52,34 @@
     <div id="spaces"></div>
     <p id="problem" class="notice" hidden></p>
   </main>
-  <nav id="chats" data-t-label="aiChats">
+  <aside id="sky-card" popover="auto" aria-labelledby="sky-title">
+    <header><h2 id="sky-title" tabindex="-1"></h2><small id="sky-zone"></small>
+      <button id="sky-change" class="link" data-t="skyChange" aria-controls="sky-place" hidden></button><button id="sky-forget" class="link" data-t="skyForget" hidden></button></header>
+    <form id="sky-place" class="place-form" hidden></form>
+    <div id="sky-weather"></div>
+    <div id="sky-moon"></div>
+    <div id="sky-there"></div>
+    <a id="sky-dome" class="button" href="planetarium.html"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#planet"/></svg><span data-t="planetarium"></span></a>
+    <p id="sky-source" class="muted small" hidden><a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>, CC BY 4.0, <span id="sky-at"></span></p>
+  </aside>
+  <nav id="chats" data-t-label="quickAccess">
+    <span class="own"><button id="link-add" data-t-label="newLink" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#plus"/></svg></button></span>
+    <span>
     <a href="https://chatgpt.com/" title="ChatGPT"><img src="icons/chats/chatgpt.svg" alt="ChatGPT"></a>
     <a href="https://claude.ai/new" title="Claude"><img src="icons/chats/claude.svg" alt="Claude"></a>
     <a href="https://grok.com/" title="Grok"><img src="icons/chats/grok.svg" alt="Grok"></a>
     <a href="https://gemini.google.com/app" title="Gemini"><img src="icons/chats/gemini.svg" alt="Gemini"></a>
     <a href="https://www.perplexity.ai/" title="Perplexity"><img src="icons/chats/perplexity.svg" alt="Perplexity"></a>
+    </span>
   </nav>
   <button id="side-open" class="button" popovertarget="side" data-t-label="tasksAndStickers"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#check"/></svg><small></small></button>
   <aside id="side" popover="auto">
     <p id="side-problem" class="notice" hidden></p>
     <section id="tasks">
       <header><h2 data-t="tasks"></h2><button id="tasks-clear" class="link" data-t="clearDone" hidden></button></header>
-      <ul></ul>
-      <form><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#plus"/></svg><input name="text" autocomplete="off" maxlength="1000" data-t-hint="newTask" data-t-label="newTask"></form>
+      <ul id="tasks-now"></ul>
+      <form><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#plus"/></svg><input name="text" autocomplete="off" maxlength="1000" data-t-hint="newTask" data-t-label="newTask"><button id="task-when" type="button" aria-haspopup="menu"><span></span><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#calendar"/></svg></button></form>
+      <details id="tasks-later" hidden><summary><span data-t="tasksLater"></span> <small></small></summary><div></div></details>
     </section>
     <section id="stickers">
       <header><h2 data-t="stickers"></h2>
@@ -77,5 +95,6 @@
     </section>
   </aside>
   <dialog id="options"></dialog>
+  <dialog id="backup-step"></dialog>
 </body>
 </html>

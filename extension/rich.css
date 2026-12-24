@@ -49,3 +49,10 @@ mark { padding: 0 2px; border-radius: 4px; background: color-mix(in srgb, #ffd84
 .text .media img { aspect-ratio: 4 / 3; object-fit: cover; }
 .text .media video { aspect-ratio: 16 / 9; }
 @media (prefers-reduced-motion: reduce) { .line .media .square { transition: none; } }
+
+/* Formulas: what is written while the caret is in one, and how it will look. */
+.line .math { cursor: pointer; border-radius: 6px; }
+.line .math:hover { background: var(--hover); }
+.line .tex { border-radius: 5px; background: color-mix(in srgb, var(--accent) 14%, transparent); font: .92em/1.5 ui-monospace, Menlo, monospace; }
+.math-peek { position: fixed; z-index: 5; max-width: min(520px, calc(100vw - 16px)); padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); color: var(--ink); font-size: 16px; overflow: hidden; pointer-events: none; box-shadow: 0 8px 24px rgb(0 0 0 / .35); }
+.math-peek[hidden] { display: none; }

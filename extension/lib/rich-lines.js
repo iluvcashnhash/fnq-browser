@@ -1,8 +1,10 @@
 /**
  * The lines of a note and their way from and to Markdown.
  * A line is `{ type, runs }`, and a run is a piece of text with its marks: `{ t, m: { strong, em, s, mark, code, a } }`.
+ * A formula is text with its signs. One that goes over several lines is a single line of the type "math" with breaks in it.
  */
 import { fileOf, fileMark, pieces } from "./markdown.js";
+import { blockAt } from "./math/find.js";
 
 const TAGS = { B: "strong", STRONG: "strong", I: "em", EM: "em", S: "s", STRIKE: "s", DEL: "s", MARK: "mark", CODE: "code" };
 const SIGNS = { strong: "**", s: "~~", mark: "==", em: "*", code: "`" };
@@ -30,14 +32,15 @@ export function cut(runs, from, to = Infinity) {
   });
 }
 
-/** What stands in an element of the page. */
-export function runsOf(node, marks = {}) {
+/** What stands in an element of the page. A drawn formula counts as its source. `breaks` tells whether the text may have some. */
+export function runsOf(node, marks = {}, breaks = false) {
   const out = [];
   for (const child of node.childNodes) {
-    if (child.nodeType === Node.TEXT_NODE) out.push({ t: child.data.replace(/[\n\r]/g, " "), m: marks });
+    if (child.nodeType === Node.TEXT_NODE) out.push({ t: breaks ? child.data : child.data.replace(/[\n\r]/g, " "), m: marks });
+    else if (child.nodeType === Node.ELEMENT_NODE && child.classList.contains("math")) out.push({ t: child.dataset.tex, m: marks });
     else if (child.nodeType === Node.ELEMENT_NODE) {
       const name = TAGS[child.tagName];
-      out.push(...runsOf(child, name ? { ...marks, [name]: true } : child.tagName === "A" && child.hasAttribute("href") ? { ...marks, a: child.getAttribute("href") } : marks));
+      out.push(...runsOf(child, name ? { ...marks, [name]: true } : child.tagName === "A" && child.hasAttribute("href") ? { ...marks, a: child.getAttribute("href") } : marks, breaks));
     }
   }
   return tidyRuns(out);
@@ -46,7 +49,7 @@ export function runsOf(node, marks = {}) {
 /** One line of Markdown as runs. A bare address stays text. */
 export function textOf(text) {
   const flat = (parts, m) => parts.flatMap((part) => (typeof part === "string" ? [{ t: part, m }] : part.name === "a" ? [part.bare ? { t: part.bare, m } : { t: part.label, m: { ...m, a: part.href } }]
-    : part.name === "code" ? [{ t: part.text, m: { ...m, code: true } }] : flat(part.inside, { ...m, [part.name]: true })));
+    : part.name === "math" ? [{ t: part.source, m }] : part.name === "code" ? [{ t: part.text, m: { ...m, code: true } }] : flat(part.inside, { ...m, [part.name]: true })));
   return tidyRuns(flat(pieces(text), {}));
 }
 
@@ -63,6 +66,8 @@ export function linesOf(text) {
       i = end < 0 ? all.length : end;
       continue;
     }
+    const block = blockAt(all, i);
+    if (block) { out.push({ type: "math", runs: [{ t: block.text, m: {} }] }); i = block.last; continue; }
     const art = fileOf(line);
     const item = LISTED.exec(line);
     const heading = /^(#{1,6}) (.+)$/.exec(line);
@@ -138,7 +143,7 @@ export function write(what) {
     if (code && !(what[i + 1]?.type === "code" && what[i + 1].first === undefined)) out.push("```");
     if (code || line.type === "wait") continue;
     const space = "  ".repeat(line.indent ?? 0);
-    const text = line.runs ? lineText(line.runs) : "";
+    const text = line.type === "math" ? plain(line) : line.runs ? lineText(line.runs) : "";
     out.push({ media: () => fileMark(line.art), hr: () => "---", ul: () => `${space}- ${text}`, ol: () => `${space}${line.n}. ${text}`, task: () => `${space}- [${line.done ? "x" : " "}] ${text}`,
       quote: () => `> ${text}`, h1: () => `# ${text}`, h2: () => `## ${text}`, h3: () => `### ${text}` }[line.type]?.() ?? text);
   }

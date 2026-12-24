@@ -31,6 +31,15 @@ export function linesFromHtml(html) {
     const tag = node.tagName.toUpperCase();
     if (tag === "INPUT" && node.type === "checkbox" && line && ["ul", "ol"].includes(line.type) && !line.runs.length) { delete line.n; Object.assign(line, { type: "task", done: node.checked }); return; }
     if (SKIP.has(tag) || tag === "INPUT" || node.getAttribute("aria-hidden") === "true" || node.hidden) return;
+    // A formula of a chat or of Wikipedia has its LaTeX with it.
+    const tex = node.matches(".katex, math, .mwe-math-element, mjx-container, .MathJax") ? node.querySelector('annotation[encoding="application/x-tex"]')?.textContent.trim() : null;
+    if (tex) {
+      const own = tex.replace(/^\{\\displaystyle\s*([^]*)\}$/, "$1").trim().replace(/\s*\n\s*/g, " ");
+      const block = Boolean(node.closest(".katex-display, .mwe-math-element-block") ?? node.querySelector('math[display="block"]'));
+      if (!line) open({ type: around.quote ? "quote" : "p" });
+      line.runs.push({ t: block ? `$$${own}$$` : `$${own}$`, m: {} });
+      return;
+    }
     const inside = (marks = m, more = around) => { for (const child of node.childNodes) walk(child, marks, more); };
     if (tag === "BR") { const now = line?.type; end(); if (now === "quote") open({ type: now }); return; }
     if (tag === "HR") { end(); out.push({ type: "hr" }); return; }

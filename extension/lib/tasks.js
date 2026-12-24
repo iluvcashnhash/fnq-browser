@@ -1,19 +1,34 @@
 /**
  * The tasks of the home page. They are the lines of one card with a Markdown
- * checklist, so the board, the search and the export know them already.
+ * checklist, so the board, the search and the export know them already. A task
+ * for a certain day ends with `📅 2026-12-27`, as other programs for Markdown write it.
  */
 import { cardsOf } from "./note.js";
 
 export const HOME = "home";
 export const HOME_TASKS = "home-tasks";
+const DAY = /(?:^|\s+)📅\s*(\d{4}-\d\d-\d\d)\s*$/u;
+const isDay = (day) => { const at = Date.parse(`${day}T00:00Z`); return !Number.isNaN(at) && new Date(at).toISOString().startsWith(day); };
 const TASK = /^(\s*[-*] \[)([ xXхХ])(\] )(.*)$/;
 
 /** Every task with its line. Other lines of the card stay as they are. */
 export const tasksOf = (body) => body.split("\n").flatMap((line, at) => {
   const m = TASK.exec(line);
-  return m ? [{ at, line, text: m[4], done: m[2] !== " " }] : [];
+  if (!m) return [];
+  const [found, day] = DAY.exec(m[4]) ?? [];
+  const dated = Boolean(day) && isDay(day);
+  return [{ at, line, text: dated ? m[4].slice(0, -found.length) : m[4], done: m[2] !== " ", day: dated ? day : null }];
 });
-export const taskLine = (text, done = false) => `- [${done ? "x" : " "}] ${text.trim().replace(/\s+/g, " ")}`;
+export const taskLine = (text, done = false, day = null) => `- [${done ? "x" : " "}] ${text.trim().replace(/\s+/g, " ")}${day ? ` 📅 ${day}` : ""}`;
+/** The same line with other words or for another day. How it begins stays. */
+export const rewritten = ({ line, text, day }, change) => {
+  const now = { text, day, ...change };
+  return line.replace(TASK, (_, a, mark, b) => `${a}${mark}${b}${now.text}${now.day ? ` 📅 ${now.day}` : ""}`);
+};
+/** What is to be done now, with what was left from earlier days, and what has a day of its own ahead, the nearest first. */
+export const byDay = (tasks, today) => ({
+  now: tasks.filter((x) => !x.done && !(x.day > today)), later: tasks.filter((x) => !x.done && x.day > today).sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0)), done: tasks.filter((x) => x.done),
+});
 export const ticked = (line, done) => line.replace(TASK, (_, a, mark, b, rest) => a + (done ? "x" : " ") + b + rest);
 
 /** Finds a line again after others were added or removed. */

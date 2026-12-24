@@ -6,8 +6,12 @@ use std::process::{Command, Stdio};
 
 /// Sends lines, closes the input after `ends` sentences are over, and returns all frames.
 fn talk(lines: &[&str], ends: usize) -> Vec<(u32, u8, Vec<u8>)> {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_fnq-voice"))
-        .args(["m", "c"])
+    talk_to(env!("CARGO_BIN_EXE_fnq-voice"), &["m", "c"], lines, ends)
+}
+
+fn talk_to(program: &str, args: &[&str], lines: &[&str], ends: usize) -> Vec<(u32, u8, Vec<u8>)> {
+    let mut child = Command::new(program)
+        .args(args)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -56,4 +60,10 @@ fn nonsense_and_failures_do_not_end_the_program() {
     assert!(frames.contains(&(0, 2, b"not an order".to_vec())));
     assert!(frames.contains(&(1, 2, b"asked to fail".to_vec())));
     assert!(frames.contains(&(2, 1, vec![])));
+}
+
+#[test]
+fn the_russian_program_talks_in_the_same_way() {
+    let frames = talk_to(env!("CARGO_BIN_EXE_fnq-russian"), &["folder"], &[&say(1, "десять бук")], 1);
+    assert_eq!((frames[0].1, frames.last().unwrap()), (3, &(1, 1, vec![])));
 }

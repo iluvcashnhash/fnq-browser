@@ -8,6 +8,11 @@ import { join, resolve } from "node:path";
 import { chromium } from "playwright-core";
 
 const root = resolve(import.meta.dirname, "../..");
+/**
+ * What a test plays must not turn up in "Now Playing" of this Mac and take its media keys. The browser hears only the
+ * last list of this kind, so this one also has what Playwright turns off.
+ */
+export const APART = `--disable-features=${["HardwareMediaKeyHandling", "AvoidUnnecessaryBeforeUnloadCheckSync", "DestroyProfileOnBrowserClose", "HttpsUpgrades", "HttpsFirstBalancedModeAutoEnable", "LensOverlay", "MediaRouter", "PaintHolding", "SuppressFullscreenFromUnfocusedView", "ThirdPartyStoragePartitioning", "AvoidCorsURLLoaderRestartOnRedirect", "OptimizationHints", "NetworkTimeServiceQuerying", "AimEnabled", "PreconnectToSearch"].join()}`;
 export const id = /EXTENSION_ID: &str = "(\w+)"/.exec(readFileSync(join(root, "crates/fnq-host/src/main.rs"), "utf8"))[1];
 export const url = (page) => `chrome-extension://${id}/${page}`;
 
@@ -52,7 +57,7 @@ export async function start({ answer, prepare = () => {}, manifest: change = () 
   const context = await chromium.launchPersistentContext(join(tmp, "profile"), {
     executablePath: process.env.FNQ_CHROMIUM, headless: true, env, viewport: { width: 1280, height: 800 },
     ignoreDefaultArgs: ["--disable-extensions", ...ignore],
-    args: [`--disable-extensions-except=${all}`, `--load-extension=${all}`, ...args],
+    args: [`--disable-extensions-except=${all}`, `--load-extension=${all}`, APART, ...args],
   });
   context.setDefaultTimeout(Number(process.env.FNQ_WAIT ?? 30_000));
   const stop = async () => { await context.close(); site.close(); rmSync(tmp, { recursive: true, force: true }); };

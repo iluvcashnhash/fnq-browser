@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"><title>fnq</title>
+  <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="flash.css"><link rel="stylesheet" href="learn.css">
+  <script type="module" src="flash.js"></script><script src="mini.js" defer></script>
+</head>
+<body>
+  <header>
+    <button id="home" class="square" data-t-label="flashHome"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#home"/></svg></button>
+    <h1 class="ellipsis"></h1>
+    <span id="left" class="muted" role="status"></span>
+    <span class="space"></span>
+    <button id="undo" class="square" data-t-label="flashUndo" disabled><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#undo"/></svg></button>
+    <button id="new" class="square" data-t-label="flashNew"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#plus"/></svg></button>
+    <button id="learn-set" class="button main" data-t="learnStart"></button>
+    <button id="start" class="button" data-t="flashStart"></button>
+    <button id="sets" class="button" data-t="flashSets"></button>
+  </header>
+  <main id="ask" aria-live="polite" hidden></main>
+  <main id="learn" hidden></main>
+  <main id="list">
+    <div id="modes" role="radiogroup"></div>
+    <div id="mixes"></div>
+    <input type="search" autocomplete="off" data-t-hint="flashFind" data-t-label="flashFind">
+    <div id="marked" class="row" hidden></div>
+    <div id="rows"></div>
+    <button id="set-new" class="button"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#plus"/></svg><span data-t="flashSetNew"></span></button>
+  </main>
+</body>
+</html>

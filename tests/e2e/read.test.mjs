@@ -1,10 +1,10 @@
 /** Reading aloud in a real browser. The voice program makes tones instead of speech, and the models are tiny files. */
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { before, test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { base, env, install, msg, open, send, setUp, tmp, until, url, worker } from "./harness.mjs";
+import { base, context, env, install, launch, msg, open, send, setUp, tmp, until, url, worker } from "./harness.mjs";
 
 const models = join(tmp, "models");
 env.FNQ_TEST_MODELS = pathToFileURL(models).href;
@@ -12,6 +12,7 @@ mkdirSync(models);
 const provide = (change = "") => {
   for (const name of ["qwen-tokenizer-12hz-Q8_0", "qwen-talker-1.7b-customvoice-Q8_0", "qwen-talker-0.6b-customvoice-Q8_0"])
     writeFileSync(join(models, `${name}.gguf`), `${change || name}.gguf\n`.slice(0, name.length + 6).padEnd(name.length + 6, "x"));
+  for (const name of ["plan.onnx", "words.json", "accent.onnx", "yo.onnx", "homographs.onnx", "sound.onnx"]) writeFileSync(join(models, `russian-${name}`), `russian-${name}\n`);
 };
 setUp();
 before(install);
@@ -45,7 +46,13 @@ const said = () => panel.evaluate(() => window.said);
 const ended = () => until(async () => (await state()).status === "idle", "reading ends");
 
 test("the first use offers the voices, refuses a damaged file and then reads", async () => {
+  // A choice from the time when one list of voices served both languages.
+  await worker.evaluate(() => chrome.storage.local.set({ reading: { russian: "serena", english: "aiden" } }));
+  await context.close();
+  await launch();
   panel = await open(url("panel.html"));
+  const { russian, english } = (await state()).settings;
+  assert.deepEqual([russian, english], ["eugene", "aiden"]);
   page = await open(`${base}/read`);
   provide("damaged");
   await watch();
@@ -60,6 +67,32 @@ test("the first use offers the voices, refuses a damaged file and then reads", a
   await ended();
   assert.deepEqual(await said(), LINES);
   assert.equal(await panel.locator("#player").isHidden(), true);
+});
+
+test("formulas in a text are read as words", async () => {
+  await watch();
+  await read([String.raw`Равнодействующая сила $\vec{R} = 0$ равна нулю.`, "Цена от $5 до $10."]);
+  await until(async () => (await said()).length === 2, "both sentences");
+  await ended();
+  assert.deepEqual(await said(), ["Равнодействующая сила вектор эр равно 0 равна нулю.", "Цена от $5 до $10."]);
+
+  // A formula that is drawn on a page of fnq itself.
+  const own = await open(url("newtab.html"));
+  await own.locator("#sticker-add").click();
+  await own.locator(".sticker textarea").fill(String.raw`Скорость тела $\vec{V}$ постоянна.`);
+  await own.keyboard.press("Meta+Enter");
+  await own.locator(".sticker .words mover").waitFor();
+  await own.evaluate(() => getSelection().selectAllChildren(document.querySelector(".sticker .words")));
+  await own.bringToFront();
+  await watch();
+  await worker.evaluate(async (address) => {
+    const [tab] = await chrome.tabs.query({ url: address });
+    chrome.contextMenus.onClicked.dispatch({ menuItemId: "read-aloud", frameId: 0, selectionText: "Скорость тела ?" }, tab);
+  }, own.url());
+  await until(async () => (await said()).length === 1, "the sticker is read");
+  await ended();
+  assert.deepEqual(await said(), ["Скорость тела вектор вэ постоянна."]);
+  await own.close();
 });
 
 test("the highest speed skips nothing and is remembered", async () => {
@@ -107,11 +140,24 @@ test("a new text takes the place of the old one", async () => {
 test("another voice goes on from the same sentence", async () => {
   await read(LINES);
   await until(async () => (await state()).index === 1, "the second sentence");
-  await panel.locator("#player .picks select").first().selectOption("ryan");
+  await panel.locator("#player .picks select").first().selectOption("baya");
   await until(async () => (await state()).status === "playing", "playing again");
   assert.ok((await state()).index >= 1);
-  assert.equal((await state()).settings.russian, "ryan");
+  assert.equal((await state()).settings.russian, "baya");
   await ended();
+});
+
+test("each language shows its own voices", async () => {
+  assert.equal((await send(panel, { action: "reading", order: "change", change: { russian: "serena" } })).error.code, "invalid");
+  assert.equal((await send(panel, { action: "reading", order: "change", change: { english: "eugene" } })).error.code, "invalid");
+  const lists = () => panel.locator("#player .picks select").evaluateAll((all) => all.map((s) => !s.hidden && s.getClientRects().length > 0));
+  await read(Array(4).fill(LINES).flat());
+  await until(async () => (await state()).status === "playing", "Russian plays");
+  await until(async () => (await lists()).join() === "true,false,false", "the Russian voices alone");
+  await read(Array.from({ length: 12 }, (_, i) => `This is the English sentence number ${i} of this text.`));
+  await until(async () => (await state()).lang === "english" && (await state()).status === "playing", "English plays");
+  await until(async () => (await lists()).join() === "false,true,true", "the other voices and the quality");
+  await press("close");
 });
 
 test("a failed second request leaves the controls of the first", async () => {
@@ -132,7 +178,7 @@ test("a failed second request leaves the controls of the first", async () => {
 });
 
 test("a voice that crashes is explained, and the next text works", async () => {
-  await read(["Это предложение проходит без ошибок.", "А на этом предложении голос CRASH падает."]);
+  await read(["This sentence goes well and without faults.", "And at this sentence the voice will CRASH at once."]);
   await panel.getByText(await msg(panel, "error_voice_crashed")).waitFor();
   await watch();
   await read(LINES);
@@ -173,6 +219,24 @@ test("the voices can be deleted", async () => {
   await read(LINES);
   await panel.locator('#player [data-order="download"]').waitFor();
   await press("close");
+});
+
+test("English does not wait for the Russian voice", async () => {
+  // As on the first day of an update: the files of the Russian voice cannot be had.
+  for (const name of readdirSync(models)) if (name.startsWith("russian-")) rmSync(join(models, name));
+  const english = ["This is the first sentence of the text.", "This is the second sentence of the text."];
+  await watch();
+  await read(english);
+  await press("download");
+  await until(async () => (await said()).includes(english[1]), "English is read");
+  await ended();
+  await read(LINES);
+  await press("download");
+  await panel.getByText(await msg(panel, "error_models_offline")).waitFor();
+  provide();
+  await press("download");
+  await until(async () => (await state()).status === "playing" && (await state()).model === "russian", "Russian is read by its own voice");
+  await ended();
 });
 
 // Last, because it takes the place of the real hidden page.

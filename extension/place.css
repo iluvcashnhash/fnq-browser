@@ -1,0 +1,20 @@
+/* The form for a place, on the new tab and in the planetarium. */
+.place-form { display: grid; gap: 10px; }
+.place-form .field { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--soft); }
+.place-form .field:focus-within { border-color: #4a5388; }
+.place-form .field .icon { width: 17px; height: 17px; }
+.place-form .field input { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); outline: none; }
+.place-form .menu-row small { flex: 0 1 auto; min-width: 0; }
+.place-form .found:empty { display: none; }
+.own-place summary { display: flex; align-items: center; gap: 6px; width: max-content; max-width: 100%; min-height: 32px; padding-right: 8px; border-radius: 8px; color: var(--soft); cursor: pointer; list-style: none; }
+.own-place summary:hover { color: var(--ink); }
+.own-place summary .icon { width: 17px; height: 17px; rotate: -90deg; }
+.own-place[open] summary .icon { rotate: none; }
+.own-place > div { display: grid; gap: 10px; padding: 6px 0 4px; }
+.own-place label { display: grid; gap: 4px; min-width: 0; font-size: 12.5px; color: var(--soft); }
+.own-place :is(input, select) { width: 100%; min-height: 36px; padding: 6px 12px; font-size: 14px; color: var(--ink); }
+.own-place [aria-invalid="true"] { border-color: var(--danger); }
+.own-place .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.own-place .wrong { color: var(--danger); }
+.own-place .wrong:empty { display: none; }
+.own-place .button { justify-self: start; }
