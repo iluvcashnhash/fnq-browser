@@ -453,6 +453,12 @@ chrome.runtime.onStartup.addListener(() => { marks.renew(call); });
 
 /* ---------- the sign next to selected text ---------- */
 
+/** Into the language of fnq, and a text that is in it already into the other one. macOS does it, on this Mac. */
+function translate(op, text) {
+  const russian = chrome.i18n.getUILanguage().startsWith("ru");
+  return call({ op, text, to: russian ? "ru" : "en", other: russian ? "en" : "ru" });
+}
+
 helper.start({
   read: (text, { tab, frameId }) => { readAloud(tab, { frameId, selectionText: text }); },
   boards: async (_, { tab }) => ({ boards: await boardsToPick(call, t, (await currentBoard(tab.windowId))?.id ?? null) }),
@@ -465,6 +471,10 @@ helper.start({
   },
   task: async (text) => { await putTask(request, t, null, taskLine(text)); },
   sticker: async (text) => { await addSticker(request, t, noteOf(text)); },
+  translate: (text) => translate("translate_text", text),
+  languages: (text) => translate("translate_prepare", text),
+  speak: (text, { tab }) => { readAloud(tab, { given: text }); },
+  copy: writeClipboard,
   // The new tab takes the text from here, so that it is in no address and no history.
   find: async (text, { tab }) => { await chrome.storage.session.set({ find: text }); await chrome.tabs.create({ windowId: tab.windowId, index: tab.index + 1, url: chrome.runtime.getURL("newtab.html") }); },
 });

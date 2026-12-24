@@ -2,6 +2,7 @@
  * Leads a book that is read aloud: gets part after part, hands the phrases to the reader, and keeps the place where
  * the voice is. It works in the hidden page, so the tab of the book may be closed. Nothing here touches the browser.
  */
+import { seconds } from "../speech.js";
 import { spoken } from "./spoken.js";
 import { after, chapterAt } from "./text.js";
 
@@ -54,8 +55,8 @@ export class Aloud {
   get loading() { return this.#loading; }
   get held() { return this.#held; }
 
-  /** Reads from a place, or from where the book was left. `back` is the place to go back from, to the phrase before `at`. */
-  async start(id, at, settings, { back = null } = {}) {
+  /** Reads from a place, or from where the book was left. `back` is the place to go back from, to the phrase before `at`, and `lacks` how many seconds further. */
+  async start(id, at, settings, { back = null, lacks = 0 } = {}) {
     const turn = ++this.#turn;
     this.#last = this.about;
     this.#loading = true;
@@ -88,6 +89,7 @@ export class Aloud {
         index = await (part < 0 ? this.#open(back) : this.#open([part, book.sizes[part][0]], false, true));
         if (part < 0) break;
       }
+      for (let left = lacks; back && index > 0 && (left -= seconds(this.#phrases[index].text) + this.#phrases[index].rest) > 0;) index--;
       // A book that was left at its very end begins again.
       if (index < 0 && !at) index = await this.#open([0, 0]);
       if (turn !== this.#turn) return;
@@ -282,6 +284,18 @@ export class Aloud {
     const here = this.#phrases[0].from;
     const part = this.#partBefore(here[0]);
     if (part >= 0) await this.start(id, [part, sizes[part][0]], settings, { back: here });
+  }
+  /** Seconds of speech forward or back, also over the beginning of what is prepared. */
+  async jump(by, settings) {
+    if (this.#loading) return;
+    const lacks = this.#book ? this.#reader.lacks(by) : 0;
+    const here = this.#phrases[0]?.from;
+    const part = lacks > 1 && here ? this.#partBefore(here[0]) : -1;
+    if (part < 0) return this.#reader.jump(by);
+    const paused = this.#reader.status === "paused";
+    const work = this.start(this.#book.id, [part, this.#book.sizes[part][0]], settings, { back: here, lacks });
+    if (paused) this.pause();
+    await work;
   }
   #partBefore(part) { return this.#book.sizes.findLastIndex(([units], n) => units && n < part); }
 

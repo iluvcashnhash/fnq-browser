@@ -20,8 +20,8 @@ const LONGER = 1.2, SLOWER = 1.3;
 const START = 1;
 /** Seconds of speech made ahead, so that a pause of the Mac is not heard. */
 const AHEAD = 90;
-/** Sentences behind the current one whose sound is kept for going back. */
-const BEHIND = 3;
+/** Sentences behind the current one whose sound is kept for going back, and seconds of it, whichever is more. */
+const BEHIND = 3, KEPT = 45;
 /** After a stumble the voice counts as this much slower, so that the next one is unlikely. */
 const DOUBT = 1.6;
 /** Seconds of text that wait, so that the end of a part of a long text is not heard as a gap. */
@@ -42,7 +42,7 @@ export class Reader {
   #session = 0;
   #turn = 0;
   #current = 0;
-  #feed = { index: 0, piece: 0, open: false }; // the next piece for the player, and whether its sentence has begun
+  #feed = { index: 0, piece: 0, open: false, skip: 0 }; // the next piece for the player, whether its sentence has begun, and samples to leave out
   #starts = []; // where each sentence begins in the sound that is playing
   #fed = 0;
   #heard = 0;
@@ -146,6 +146,42 @@ export class Reader {
     this.#seek(Math.min(this.#list.length - 1, Math.max(0, this.#current + by)));
   }
 
+  /** How long a sentence takes with the rest after it. Its length is known once it was made, and estimated before. */
+  #lasts(index) {
+    const sound = this.#sounds.get(index);
+    const have = (sound?.samples ?? 0) / RATE;
+    return (sound?.done ? have : Math.max(have, this.#list[index].made ?? this.#seconds(index))) + this.#list[index].rest;
+  }
+
+  /** The place that lies `by` seconds of speech from here: a sentence and seconds in it. Before the first one they are negative. */
+  #away(by) {
+    let index = this.#current;
+    let into = (this.#heard - (this.#starts[index] ?? 0)) / RATE + by;
+    while (into < 0 && index > 0) into += this.#lasts(--index);
+    while (index + 1 < this.#list.length && into >= this.#lasts(index)) into -= this.#lasts(index++);
+    return { index, into };
+  }
+
+  /** Seconds that are missing before the first sentence for going back so far. */
+  lacks(by) { return this.#list.length ? Math.max(0, -this.#away(by).into) : 0; }
+
+  /**
+   * Goes seconds of speech forward, or back when they are negative, also into the middle of a sentence. In one whose
+   * sound is not there yet it begins at the beginning, because everything before the place would have to be waited for.
+   */
+  jump(by) {
+    if (!this.#list.length) return;
+    let { index, into } = this.#away(by);
+    const made = this.#sounds.get(index)?.samples ?? 0;
+    let skip = Math.max(0, Math.round(into * RATE));
+    if (skip >= made) {
+      skip = 0;
+      // Forward must never lead back to the beginning of the same sentence.
+      if (by > 0 && index === this.#current && ++index >= this.#list.length) return;
+    }
+    this.#seek(index, skip);
+  }
+
   change(settings) {
     const before = this.settings;
     this.settings = settings;
@@ -196,7 +232,7 @@ export class Reader {
     if (index !== this.#current) {
       for (let i = this.#current; i < index; i++) this.#passed(i);
       this.#current = index;
-      for (const old of this.#sounds.keys()) if (old < index - BEHIND) this.#sounds.delete(old);
+      this.#forget();
       this.#deps.tell();
     }
     if (over) { this.over = true; this.#passed(index); return void this.stop(); }
@@ -234,15 +270,24 @@ export class Reader {
 
   #fail(code) { return this.stop(code); }
 
-  #seek(index) {
+  /** Lets go of the sound that lies far behind. */
+  #forget() {
+    let seconds = 0;
+    for (let i = this.#current - 1; i >= 0; i--) {
+      if (i < this.#current - BEHIND && seconds >= KEPT) this.#sounds.delete(i);
+      seconds += (this.#sounds.get(i)?.samples ?? 0) / RATE;
+    }
+  }
+
+  #seek(index, skip = 0) {
     this.#current = index;
-    this.#feed = { index, piece: 0, open: false };
+    this.#feed = { index, piece: 0, open: false, skip };
     this.#starts = [];
-    this.#starts[index] = 0;
+    this.#starts[index] = -skip;
     this.#fed = this.#heard = 0;
     this.#starved = false;
     this.#audible = false;
-    for (const old of this.#sounds.keys()) if (old < index - BEHIND) this.#sounds.delete(old);
+    this.#forget();
     this.#deps.audio.clear(++this.#round);
     this.#set(this.#paused ? "paused" : "preparing");
     this.#deps.tell();
@@ -298,7 +343,7 @@ export class Reader {
     const have = sound.samples / RATE;
     const rest = Math.max(0.5, this.#seconds(index) * LONGER - have);
     // What the player has already, and what waits for it up to this sentence.
-    let ahead = (this.#fed - this.#heard) / RATE;
+    let ahead = (this.#fed - this.#heard - this.#feed.skip) / RATE;
     for (let i = this.#feed.index; i <= index; i++) {
       const other = this.#sounds.get(i);
       if (!other) return false;
@@ -365,6 +410,7 @@ export class Reader {
     if (this.#patient && wanted > 1.5 && sound.samples / RATE < wanted * SHORT) return this.#strike(index, sound);
     this.#failures = 0;
     sound.done = true;
+    this.#list[index].made = sound.samples / RATE;
     const now = this.#deps.now();
     const work = this.#work;
     if (work?.model === sound.model && work.samples) {
@@ -388,11 +434,16 @@ export class Reader {
       if (!sound?.pieces.length && !sound?.done) return;
       if (!this.#feed.open && !this.#keeps(index, this.#flying.size > 1 ? SHARED : ALONE)) return;
       this.#feed.open = true;
-      for (; this.#feed.piece < sound.pieces.length; this.#feed.piece++) this.#push(sound.pieces[this.#feed.piece]);
+      for (; this.#feed.piece < sound.pieces.length; this.#feed.piece++) {
+        const piece = sound.pieces[this.#feed.piece];
+        const left = Math.min(this.#feed.skip, piece.length);
+        this.#feed.skip -= left;
+        if (left < piece.length) this.#push(left ? piece.slice(left) : piece);
+      }
       if (!sound.done) return;
       const last = index + 1 === this.#list.length && !this.#more;
       if (!last) this.#push(new Float32Array(Math.round(this.#list[index].rest * RATE)));
-      this.#feed = { index: index + 1, piece: 0, open: false };
+      this.#feed = { index: index + 1, piece: 0, open: false, skip: 0 };
       this.#starts[index + 1] = this.#fed;
       if (last) return this.#deps.audio.end();
     }

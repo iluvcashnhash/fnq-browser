@@ -1721,6 +1721,12 @@
   "readNext": {
     "message": "Next sentence"
   },
+  "readBack15": {
+    "message": "15 seconds back"
+  },
+  "readNext15": {
+    "message": "15 seconds forward"
+  },
   "readStop": {
     "message": "Close"
   },
@@ -1891,6 +1897,39 @@
   },
   "helperFailed": {
     "message": "That did not work. Try once more."
+  },
+  "helperTranslate": {
+    "message": "Translate"
+  },
+  "helperTranslation": {
+    "message": "Translation"
+  },
+  "helperTranslating": {
+    "message": "Translating…"
+  },
+  "helperLanguagesMissing": {
+    "message": "macOS needs two languages for this once: $1 and $2. After that it translates on your Mac, without the internet."
+  },
+  "helperLanguagesGet": {
+    "message": "Download languages"
+  },
+  "helperLanguagesAsked": {
+    "message": "macOS asks about the download in its own window. Leave this text selected, and the translation comes here."
+  },
+  "helperNoLanguage": {
+    "message": "macOS cannot translate between these languages: $1 and $2."
+  },
+  "error_translate_old": {
+    "message": "Translation needs macOS 15 or later."
+  },
+  "error_translate_unknown": {
+    "message": "The language could not be recognized. Select a longer piece."
+  },
+  "error_translate_long": {
+    "message": "This text is too long to translate at once."
+  },
+  "error_translate_failed": {
+    "message": "macOS did not translate this text. Try again."
   },
   "error_helper_access": {
     "message": "Without access to all sites the sign cannot appear."

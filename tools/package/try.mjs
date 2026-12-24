@@ -20,7 +20,7 @@ try {
   const profile = join(tmp, "profile");
   execFileSync(join(folder, "fnq-host"), ["install", "--profile", profile], { env, stdio: "inherit" });
   const { path, allowed_origins: [origin] } = JSON.parse(readFileSync(join(profile, "NativeMessagingHosts/browser.fnq.host.json"), "utf8"));
-  assert.deepEqual(readdirSync(join(path, "..")).sort(), ["fnq Calendar.app", "fnq-book", "fnq-clean", "fnq-heic", "fnq-host", "fnq-icloud", "fnq-icloud.build", "fnq-mac", "fnq-russian", "fnq-scan", "fnq-voice"]);
+  assert.deepEqual(readdirSync(join(path, "..")).sort(), ["fnq Calendar.app", "fnq-book", "fnq-clean", "fnq-heic", "fnq-host", "fnq-icloud", "fnq-icloud.build", "fnq-mac", "fnq-russian", "fnq-scan", "fnq-translate", "fnq-voice"]);
   execFileSync(join(path, "../fnq-voice"), ["check"]);
 
   // An unknown request gets an answer without touching the Keychain.

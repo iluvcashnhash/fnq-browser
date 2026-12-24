@@ -106,6 +106,8 @@ async function obey({ order, text, name, settings, book, at, what }) {
   if (order === "resume") await aloud.resume(settings);
   if (order === "back") await aloud.back(settings);
   if (order === "next") reader.move(1);
+  if (order === "back15") await aloud.jump(-15, settings);
+  if (order === "next15") await aloud.jump(15, settings);
   if (order === "chapter") await aloud.nextChapter(settings);
   if (order === "sleep") { aloud.sleep(what); tell(); }
   if (order === "change") reader.change(settings);

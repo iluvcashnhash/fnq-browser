@@ -207,6 +207,61 @@ test("a phrase of a book that comes out wrong is made once more and then left ou
   assert.equal(reader.error, "voice_failed", "a voice that never works is no fault of the phrases");
 });
 
+/** Sentences of ten seconds and a rest of 0.4, all made. */
+async function ready(count = 20) {
+  const d = desk(0);
+  await d.reader.start(PHRASES(0, count), d.settings);
+  while (d.orders.length) await d.answer(10);
+  const at = (seconds) => d.reader.heard({ round: d.round.now, position: seconds * 24_000, starved: false, over: false });
+  /** Sentences that the voice is asked for again. Those further on are only made ahead. */
+  const again = () => d.orders.map((o) => Number(/\d+/.exec(o.text)[0])).filter((n) => n < 8);
+  return { ...d, at, again };
+}
+
+test("fifteen seconds lead into the middle of a sentence, back and forward", async () => {
+  const { reader, at, again } = await ready();
+  at(10.4 * 2 + 3); // three seconds into the third sentence
+  assert.equal(reader.state.index, 2);
+  reader.jump(-15); // 8.8 seconds into the first one
+  assert.equal(reader.state.index, 0);
+  assert.deepEqual(again(), [], "its sound is still there");
+  at(1); // nine point eight
+  assert.equal(reader.state.index, 0);
+  at(1.7);
+  assert.equal(reader.state.index, 1, "it goes on with the next sentence at the right moment");
+  reader.jump(15); // 0.1 + 15 seconds after the beginning of the second one
+  assert.equal(reader.state.index, 2);
+  at(5.6);
+  assert.equal(reader.state.index, 2);
+  at(5.8);
+  assert.equal(reader.state.index, 3);
+});
+
+test("several jumps back in a row need no new sound, and a pause stays a pause", async () => {
+  const { reader, at, again } = await ready();
+  for (let i = 1; i <= 6; i++) at(10.4 * i + 1);
+  reader.pause();
+  for (let i = 0; i < 3; i++) reader.jump(-15);
+  assert.deepEqual([reader.state.index, reader.status, again()], [1, "paused", []]);
+  assert.equal(reader.lacks(-15), 0);
+  assert.ok(Math.abs(reader.lacks(-60) - (60 - (10.4 * 6 + 1 - 45))) < 0.01, `${reader.lacks(-60)}`);
+  reader.jump(-60);
+  assert.equal(reader.state.index, 0, "it stops at the beginning");
+});
+
+test("forward never leads back, also where the sound is not made yet", async () => {
+  const { reader, orders, round, settings } = desk(0);
+  const [long] = PHRASES(0, 1);
+  await reader.start([{ ...long, text: long.text.repeat(6) }, ...PHRASES(1, 1)], settings); // about twenty seconds each
+  reader.sound(orders[0].ticket, new Float32Array(4 * 24_000));
+  reader.heard({ round: round.now, position: 2 * 24_000, starved: false, over: false });
+  reader.jump(15);
+  assert.equal(reader.state.index, 1);
+  const before = round.now;
+  reader.jump(15);
+  assert.deepEqual([reader.state.index, round.now], [1, before], "nothing comes after the last sentence");
+});
+
 /**
  * The reader with a voice that is as quick as measured on an M3: one sentence alone grows by `alone` seconds in a
  * second, each of two by `both`. That voice is Qwen, so the texts are English. Time is simulated. Every sample of a sentence is 1, and every pause is 0.

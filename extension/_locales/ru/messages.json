@@ -1721,6 +1721,12 @@
   "readNext": {
     "message": "Следующее предложение"
   },
+  "readBack15": {
+    "message": "На 15 секунд назад"
+  },
+  "readNext15": {
+    "message": "На 15 секунд вперёд"
+  },
   "readStop": {
     "message": "Закрыть"
   },
@@ -1891,6 +1897,39 @@
   },
   "helperFailed": {
     "message": "Не получилось. Попробуй ещё раз."
+  },
+  "helperTranslate": {
+    "message": "Перевести"
+  },
+  "helperTranslation": {
+    "message": "Перевод"
+  },
+  "helperTranslating": {
+    "message": "Перевожу…"
+  },
+  "helperLanguagesMissing": {
+    "message": "Один раз нужно скачать языки macOS: $1 и $2. Потом перевод работает прямо на Маке, без интернета."
+  },
+  "helperLanguagesGet": {
+    "message": "Скачать языки"
+  },
+  "helperLanguagesAsked": {
+    "message": "macOS спросит о загрузке в своём окне. Не снимай выделение, и перевод появится здесь."
+  },
+  "helperNoLanguage": {
+    "message": "macOS не умеет переводить между этими языками: $1 и $2."
+  },
+  "error_translate_old": {
+    "message": "Для перевода нужна macOS 15 или новее."
+  },
+  "error_translate_unknown": {
+    "message": "Не удалось узнать язык. Выдели кусок побольше."
+  },
+  "error_translate_long": {
+    "message": "Текст слишком длинный, чтобы перевести его за раз."
+  },
+  "error_translate_failed": {
+    "message": "macOS не перевела этот текст. Попробуй ещё раз."
   },
   "error_helper_access": {
     "message": "Без доступа ко всем сайтам значок не появится."

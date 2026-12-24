@@ -60,9 +60,10 @@ pub fn install(profile: Option<PathBuf>) -> io::Result<()> {
 
 /// Writes the small programs that this one carries.
 fn put_inside(dir: &Path, mode: u32) -> io::Result<()> {
-    let inside: [(&str, &[u8]); 2] = [
+    let inside: [(&str, &[u8]); 3] = [
         ("fnq-mac", include_bytes!(concat!(env!("OUT_DIR"), "/fnq-mac"))),
         ("fnq-heic", include_bytes!(concat!(env!("OUT_DIR"), "/fnq-heic"))),
+        ("fnq-translate", include_bytes!(concat!(env!("OUT_DIR"), "/fnq-translate"))),
     ];
     for (name, program) in inside {
         let fresh = dir.join(name).with_extension("new");
@@ -123,7 +124,7 @@ pub fn put_permitted() -> io::Result<()> {
 
 /// Leaves the data and its key in place.
 pub fn uninstall(profile: Option<PathBuf>) -> io::Result<()> {
-    for path in [manifest_path(profile)?, data_dir()?.join("bin/fnq-host"), helper_path()?, scanner_path()?, cleaner_path()?, heic_path()?, book_path()?, voice_path()?, russian_path()?, icloud_path()?, icloud_path()?.with_extension("build")] {
+    for path in [manifest_path(profile)?, data_dir()?.join("bin/fnq-host"), helper_path()?, scanner_path()?, cleaner_path()?, heic_path()?, translate_path()?, book_path()?, voice_path()?, russian_path()?, icloud_path()?, icloud_path()?.with_extension("build")] {
         match fs::remove_file(path) {
             Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
             _ => {}
@@ -226,6 +227,11 @@ pub fn cleaner_path() -> io::Result<PathBuf> {
 /// Turns HEIC photos into JPEG.
 pub fn heic_path() -> io::Result<PathBuf> {
     Ok(programs()?.join("fnq-heic"))
+}
+
+/// Translates with the languages of macOS.
+pub fn translate_path() -> io::Result<PathBuf> {
+    Ok(programs()?.join("fnq-translate"))
 }
 
 pub fn book_path() -> io::Result<PathBuf> {
