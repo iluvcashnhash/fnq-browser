@@ -50,9 +50,12 @@ const EXPECTED = { ads: 1, trackers: 3, danger: 0, other: 0, files: 0 };
 test("nothing is counted until it is turned on, and only what was blocked", async () => {
   await visit(); // the blocker of a fresh Helium also needs a page to get going
   assert.deepEqual(await sums(), { on: false, since: null, counts: { ads: 0, trackers: 0, danger: 0, other: 0, files: 0 } });
-  assert.equal((await b.send(page, { action: "blocked_turn", on: true })).error.code, "blocked_access");
-  // The worker is already running when the owner agrees, just as in real life.
-  assert.equal(await page.evaluate(() => askBrowser({ permissions: ["webRequest"] })), true);
+  // As a part of FnQ, fnq has the right from the start.
+  if (!await page.evaluate(() => chrome.permissions.contains({ permissions: ["webRequest"] }))) {
+    assert.equal((await b.send(page, { action: "blocked_turn", on: true })).error.code, "blocked_access");
+    // The worker is already running when the owner agrees, just as in real life.
+    assert.equal(await page.evaluate(() => askBrowser({ permissions: ["webRequest"] })), true);
+  }
   assert.equal((await b.send(page, { action: "blocked_turn", on: true })).error, undefined);
   await visit();
   await until(async () => (await sums(1)).counts.trackers === 3, "the numbers arrive");
