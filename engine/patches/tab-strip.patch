@@ -1,0 +1,1395 @@
+The tab strip shows one folder, and the others are pills at its end. A cross
+closes a folder. A star on the strip opens a new tab, and at the start of the
+browser it comes together on the whole window and lands there.
+
+The new files are in engine/chromium. Without all this: FnQ
+--disable-features=FnqOneFolder,FnqSplash
+
+--- a/chrome/browser/ui/browser_commands.cc
++++ b/chrome/browser/ui/browser_commands.cc
+@@ -18,6 +18,7 @@
+ #include "base/command_line.h"
+ #include "base/feature_list.h"
+ #include "base/functional/bind.h"
++#include "base/i18n/message_formatter.h"
+ #include "base/i18n/rtl.h"
+ #include "base/memory/scoped_refptr.h"
+ #include "base/memory/weak_ptr.h"
+@@ -26,9 +27,11 @@
+ #include "base/metrics/histogram_macros.h"
+ #include "base/metrics/user_metrics.h"
+ #include "base/strings/escape.h"
++#include "base/strings/string_util.h"
+ #include "base/strings/utf_string_conversions.h"
+ #include "base/time/time.h"
+ #include "base/trace_event/trace_event.h"
++#include "base/values.h"
+ #include "build/build_config.h"
+ #include "chrome/app/chrome_command_ids.h"
+ #include "chrome/browser/autocomplete/autocomplete_classifier_factory.h"
+@@ -184,6 +187,7 @@
+ #include "components/services/app_service/public/cpp/app_launch_util.h"
+ #include "components/sessions/core/live_tab_context.h"
+ #include "components/sessions/core/tab_restore_service.h"
++#include "components/sessions/core/tab_restore_types.h"
+ #include "components/split_tabs/split_tab_visual_data.h"
+ #include "components/tab_groups/tab_group_id.h"
+ #include "components/tab_groups/tab_group_visual_data.h"
+@@ -605,6 +609,11 @@ bool IsTabSelectable(
+     return false;
+   }
+ 
++  // fnq: tabs of hidden folders have no number on the strip.
++  if (model->IsOutsideShownFolder(tab)) {
++    return false;
++  }
++
+   // Do not select the tab if it is not part of the focused state.
+   if (focused_group.has_value() &&
+       !tabs::TabStripModelSelectionState::IsTabValidInFocusedGroup(
+@@ -1420,8 +1429,12 @@ content::WebContents& NewTab(BrowserWindowInterface* browser,
+ 
+   if (WindowFeatureController::From(browser)->SupportsWindowFeature(
+           WindowFeatureController::WindowFeature::kFeatureTabStrip)) {
+-    return *AddAndReturnTabAt(browser, GURL(), -1, /*foreground=*/true,
+-                              std::nullopt, /*pinned=*/false, window_action);
++    // fnq: a new tab belongs to the folder on the strip.
++    TabStripModel* const model = browser->GetTabStripModel();
++    return *AddAndReturnTabAt(
++        browser, GURL(), -1, /*foreground=*/true,
++        model->ShowsOneFolder() ? model->GetShownFolder() : std::nullopt,
++        /*pinned=*/false, window_action);
+   }
+ 
+   ScopedTabbedBrowserDisplayer displayer(browser->GetProfile());
+@@ -1887,6 +1900,151 @@ void CloseTabGroup(BrowserWindowInterface* browser) {
+   tab_strip_model->CloseAllTabsInGroup(group_id.value());
+ }
+ 
++std::u16string FnqText(std::u16string_view russian,
++                       std::u16string_view english) {
++  return std::u16string(
++      base::StartsWith(base::i18n::GetConfiguredLocale(), "ru") ? russian
++                                                                : english);
++}
++
++std::vector<std::optional<tab_groups::TabGroupId>> GetFolders(
++    TabStripModel* model) {
++  std::vector<std::optional<tab_groups::TabGroupId>> folders;
++  bool loose = false;
++  for (tabs::TabInterface* tab : *model) {
++    if (tab->IsPinned()) {
++      continue;
++    }
++    const std::optional<tab_groups::TabGroupId> folder = tab->GetGroup();
++    if (!folder.has_value()) {
++      loose = true;
++    } else if (folders.empty() || folders.back() != folder) {
++      folders.push_back(folder);
++    }
++  }
++  if (loose) {
++    folders.push_back(std::nullopt);
++  }
++  return folders;
++}
++
++std::u16string GetFolderName(TabStripModel* model,
++                             std::optional<tab_groups::TabGroupId> folder) {
++  if (!folder.has_value()) {
++    return FnqText(u"Без папки", u"No folder");
++  }
++  if (!model->group_model() ||
++      !model->group_model()->ContainsTabGroup(*folder)) {
++    return std::u16string();
++  }
++  const std::u16string& title =
++      model->group_model()->GetTabGroup(*folder)->visual_data()->title();
++  return title.empty() ? FnqText(u"Без названия", u"No name") : title;
++}
++
++int CountTabsInFolder(TabStripModel* model,
++                      std::optional<tab_groups::TabGroupId> folder) {
++  int count = 0;
++  for (tabs::TabInterface* tab : *model) {
++    count += !tab->IsPinned() && tab->GetGroup() == folder;
++  }
++  return count;
++}
++
++void ShowFolder(BrowserWindowInterface* browser,
++                std::optional<tab_groups::TabGroupId> folder) {
++  TabStripModel* const model = browser->GetTabStripModel();
++  tabs::TabInterface* latest = nullptr;
++  for (tabs::TabInterface* tab : *model) {
++    if (tab->IsPinned() || tab->GetGroup() != folder) {
++      continue;
++    }
++    if (!latest || tab->GetContents()->GetLastActiveTime() >
++                       latest->GetContents()->GetLastActiveTime()) {
++      latest = tab;
++    }
++  }
++  if (latest) {
++    model->ActivateTab(latest,
++                       TabStripUserGestureDetails(
++                           TabStripUserGestureDetails::GestureType::kMouse));
++  }
++}
++
++void ShowNeighbourFolder(BrowserWindowInterface* browser, int by) {
++  TabStripModel* const model = browser->GetTabStripModel();
++  const std::vector<std::optional<tab_groups::TabGroupId>> folders =
++      GetFolders(model);
++  const auto now = std::ranges::find(folders, model->GetShownFolder());
++  if (now == folders.end()) {
++    return;
++  }
++  const int next = static_cast<int>(now - folders.begin()) + by;
++  if (next >= 0 && next < static_cast<int>(folders.size())) {
++    ShowFolder(browser, folders[next]);
++  }
++}
++
++void CloseFolder(BrowserWindowInterface* browser,
++                 const tab_groups::TabGroupId& folder) {
++  TabStripModel* const model = browser->GetTabStripModel();
++  if (!model->group_model() || !model->group_model()->ContainsTabGroup(folder)) {
++    return;
++  }
++  // The caller may be a view of this folder, so the values are copied.
++  const tab_groups::TabGroupId closing = folder;
++  const std::u16string name = GetFolderName(model, closing);
++  const int count = CountTabsInFolder(model, closing);
++
++  // The neighbour comes first, so that closing does not open a new tab.
++  const tabs::TabInterface* const active = model->GetActiveTab();
++  if (active && active->GetGroup() == closing) {
++    const std::vector<std::optional<tab_groups::TabGroupId>> folders =
++        GetFolders(model);
++    const auto now =
++        std::ranges::find(folders, std::make_optional(closing));
++    if (now != folders.end() && folders.size() > 1) {
++      ShowFolder(browser, std::next(now) != folders.end() ? *std::next(now)
++                                                          : *std::prev(now));
++    }
++  }
++  model->CloseAllTabsInGroup(closing);
++
++  if (ToastController* const toasts = ToastController::From(browser)) {
++    ToastParams params(ToastId::kFnqFolderClosed);
++    params.body_string_override = base::i18n::MessageFormatter::
++        FormatWithNumberedArgs(
++            FnqText(u"Папка «{0}» закрыта, в ней {1, plural, one {# вкладка} "
++                    u"few {# вкладки} many {# вкладок} other {# вкладки}}",
++                    u"Folder “{0}” is closed, {1, plural, one {# tab} "
++                    u"other {# tabs}} in it"),
++            name, count);
++    params.action_button_callback_data = base::Value(closing.ToString());
++    toasts->MaybeShowToast(std::move(params));
++  }
++}
++
++void ReopenClosedFolder(BrowserWindowInterface* browser,
++                        const base::Value& folder) {
++  sessions::TabRestoreService* const service =
++      TabRestoreServiceFactory::GetForProfile(browser->GetProfile());
++  if (!service || !folder.is_string()) {
++    return;
++  }
++  for (const auto& entry : service->entries()) {
++    if (entry->type != sessions::tab_restore::Type::GROUP ||
++        static_cast<const sessions::tab_restore::Group&>(*entry)
++                .group_id.ToString() != folder.GetString()) {
++      continue;
++    }
++    service->RestoreEntryById(
++        BrowserLiveTabContext::FindContextForWebContents(
++            browser->GetTabStripModel()->GetActiveWebContents()),
++        entry->id, ui::mojom::WindowOpenDisposition::kNewForegroundTab);
++    return;
++  }
++}
++
+ void FocusNextTabGroup(BrowserWindowInterface* browser) {
+   TabStripModel* tab_strip_model = browser->GetTabStripModel();
+   if (!tab_strip_model->SupportsTabGroups()) {
+--- a/chrome/browser/ui/browser_commands.h
++++ b/chrome/browser/ui/browser_commands.h
+@@ -7,6 +7,7 @@
+ 
+ #include <optional>
+ #include <string>
++#include <string_view>
+ #include <vector>
+ 
+ #include "base/memory/weak_ptr.h"
+@@ -21,6 +22,7 @@
+ #include "chrome/browser/ui/tabs/tab_strip_model_delegate.h"
+ #include "chrome/browser/ui/tabs/tab_strip_user_gesture_details.h"
+ #include "components/split_tabs/split_tab_id.h"
++#include "components/tab_groups/tab_group_id.h"
+ #include "content/public/common/page_zoom.h"
+ #include "printing/buildflags/buildflags.h"
+ #include "ui/actions/actions.h"
+@@ -30,8 +32,13 @@ class BrowserWindowInterface;
+ class CommandObserver;
+ class GURL;
+ class Profile;
++class TabStripModel;
+ enum class DevToolsOpenedByAction;
+ 
++namespace base {
++class Value;
++}
++
+ namespace content {
+ class NavigationHandle;
+ class WebContents;
+@@ -230,6 +237,28 @@ void CreateNewTabGroup(BrowserWindowInterface* browser);
+ void CloseTabGroup(BrowserWindowInterface* browser);
+ // Finds the next tab group that isn't the current one in the tab strip and
+ // activates the first tab in the group.
++// fnq: folders on the strip. A folder is a tab group, and nullopt stands for the
++// tabs without a group. The list is in the order of the strip, with those last.
++std::vector<std::optional<tab_groups::TabGroupId>> GetFolders(
++    TabStripModel* model);
++std::u16string GetFolderName(TabStripModel* model,
++                             std::optional<tab_groups::TabGroupId> folder);
++int CountTabsInFolder(TabStripModel* model,
++                      std::optional<tab_groups::TabGroupId> folder);
++// Goes to the tab of the folder that was in front last.
++void ShowFolder(BrowserWindowInterface* browser,
++                std::optional<tab_groups::TabGroupId> folder);
++// Goes to a neighbour of the folder on the strip and stops at the ends.
++void ShowNeighbourFolder(BrowserWindowInterface* browser, int by);
++// Closes the folder's tabs and offers to bring them back.
++void CloseFolder(BrowserWindowInterface* browser,
++                 const tab_groups::TabGroupId& folder);
++void ReopenClosedFolder(BrowserWindowInterface* browser,
++                        const base::Value& folder);
++// The text in Russian for a browser in Russian, and in English for any other.
++std::u16string FnqText(std::u16string_view russian,
++                       std::u16string_view english);
++
+ void FocusNextTabGroup(BrowserWindowInterface* browser);
+ // Finds the previous tab group that isn't the current one in the tabstrip and
+ // activates the first tab in the group.
+--- a/chrome/browser/ui/tabs/tab_strip_model.cc
++++ b/chrome/browser/ui/tabs/tab_strip_model.cc
+@@ -2443,6 +2443,38 @@ void TabStripModel::PromoteEphemeralTabGroup(
+   }
+ }
+ 
++bool TabStripModel::ShowsOneFolder() const {
++  if (!group_model_ || !base::FeatureList::IsEnabled(features::kFnqOneFolder)) {
++    return false;
++  }
++  // A vertical strip has room for all folders at once.
++  BrowserWindowInterface* const browser =
++      delegate_->GetBrowserWindowInterface();
++  if (!browser) {
++    return false;
++  }
++  const auto* const vertical =
++      tabs::VerticalTabStripStateController::From(browser);
++  return !vertical || !vertical->ShouldDisplayVerticalTabs();
++}
++
++std::optional<tab_groups::TabGroupId> TabStripModel::GetShownFolder() const {
++  const tabs::TabInterface* const active = selection_model_.active_tab();
++  if (active && !active->IsPinned()) {
++    shown_folder_ = active->GetGroup();
++  }
++  if (shown_folder_.has_value() &&
++      (!group_model_ || !group_model_->ContainsTabGroup(*shown_folder_))) {
++    shown_folder_.reset();
++  }
++  return shown_folder_;
++}
++
++bool TabStripModel::IsOutsideShownFolder(const tabs::TabInterface* tab) const {
++  return !tab->IsPinned() && ShowsOneFolder() &&
++         tab->GetGroup() != GetShownFolder();
++}
++
+ // Returns the ID of the group that is focused. If no group is focused,
+ // returns nullopt.
+ std::optional<tab_groups::TabGroupId> TabStripModel::GetFocusedGroup() const {
+@@ -4437,6 +4469,11 @@ std::vector<tabs::TabHandle> TabStripModel::GetTabsClosedByCommand(
+       continue;
+     }
+ 
++    // fnq: tabs that nobody sees must not be closed with those in sight.
++    if (IsOutsideShownFolder(tab)) {
++      continue;
++    }
++
+     if (tab == invoked_tab || tab->IsPinned()) {
+       continue;
+     }
+@@ -4689,7 +4726,12 @@ std::vector<tabs::TabInterface*> TabStripModel::GetTabRange(
+   auto start = tabs::TabCollection::TabIterator(left);
+   auto end = ++tabs::TabCollection::TabIterator(right);
+ 
+-  return {start, end};
++  // fnq: tabs of hidden folders may lie between the two.
++  std::vector<tabs::TabInterface*> range{start, end};
++  std::erase_if(range, [this, left, right](const tabs::TabInterface* tab) {
++    return tab != left && tab != right && IsOutsideShownFolder(tab);
++  });
++  return range;
+ }
+ 
+ tabs::TabInterface* TabStripModel::GetFirstSelectedTab() const {
+@@ -5023,6 +5065,11 @@ void TabStripModel::SelectRelativeTab(TabRelativeDirection direction,
+       return true;
+     }
+ 
++    // fnq: the next tab is the next one in sight.
++    if (IsOutsideShownFolder(GetTabAtIndex(i))) {
++      return true;
++    }
++
+     // Do not select the tab if it is not part of the focused state.
+     return focused_group.has_value() &&
+            !tabs::TabStripModelSelectionState::IsTabValidInFocusedGroup(
+@@ -5089,6 +5136,14 @@ void TabStripModel::MoveTabRelative(TabRelativeDirection direction) {
+     }
+   }
+ 
++  // fnq: a tab does not leave its folder by a step to the side, because the
++  // next folder is not in sight.
++  const bool one_folder = ShowsOneFolder();
++  if (one_folder && current_group.has_value() &&
++      current_group != target_group) {
++    return;
++  }
++
+   // If the tab is at a group boundary and the group is expanded, instead of
+   // actually moving the tab just change its group membership.
+   if (group_model_ && current_group != target_group) {
+@@ -5100,7 +5155,7 @@ void TabStripModel::MoveTabRelative(TabRelativeDirection direction) {
+       // collapsed group as a tab and find the next available slot for the tab
+       // to move to.
+       const TabGroup* group = group_model_->GetTabGroup(target_group.value());
+-      if (group->visual_data()->is_collapsed()) {
++      if (one_folder || group->visual_data()->is_collapsed()) {
+         const gfx::Range tabs_in_group = group->ListTabs();
+         target_index = direction == TabRelativeDirection::kNext
+                            ? tabs_in_group.end() - moving_index_range.length()
+@@ -6544,17 +6599,23 @@ std::optional<int> TabStripModel::DetermineNewSelectedIndex(
+   // caller deems selectable. `focused_group` restricts the candidates to the
+   // tabs the user is allowed to activate while that group is focused; when it
+   // is nullopt every tab outside the block is a candidate.
++  // fnq: the first search stays in the folder on the strip.
++  bool same_folder = ShowsOneFolder();
+   auto find_candidate =
+-      [this, &block_tabs, start_index, block_size,
++      [this, &block_tabs, start_index, block_size, &same_folder,
+        &tab_or_collection](std::optional<tab_groups::TabGroupId> focused_group)
+       -> std::optional<int> {
+     // Focus mode is the only restriction that applies to a tab which is
+     // otherwise a legitimate selection, so it is kept separate from the
+     // visibility check below.
+-    auto is_valid_for_focus = [this, &focused_group](int index) {
++    auto is_valid_for_focus = [this, &focused_group, &same_folder](int index) {
+       if (!ContainsIndex(index)) {
+         return false;
+       }
++      if (same_folder && (GetTabAtIndex(index)->IsPinned() ||
++                          IsOutsideShownFolder(GetTabAtIndex(index)))) {
++        return false;
++      }
+       return !focused_group.has_value() ||
+              tabs::TabStripModelSelectionState::IsTabValidInFocusedGroup(
+                  GetTabAtIndex(index), focused_group);
+@@ -6648,6 +6709,10 @@ std::optional<int> TabStripModel::DetermineNewSelectedIndex(
+   // ending so retry across all tabs.
+   const std::optional<tab_groups::TabGroupId> focused_group = GetFocusedGroup();
+   std::optional<int> new_selected_index = find_candidate(focused_group);
++  if (!new_selected_index.has_value() && same_folder) {
++    same_folder = false;
++    new_selected_index = find_candidate(focused_group);
++  }
+   if (!new_selected_index.has_value() && focused_group.has_value()) {
+     new_selected_index = find_candidate(std::nullopt);
+   }
+--- a/chrome/browser/ui/tabs/tab_strip_model.h
++++ b/chrome/browser/ui/tabs/tab_strip_model.h
+@@ -740,6 +740,18 @@ class TabStripModel {
+   // observers via OnTabGroupAdded() and then OnTabGroupPromoted().
+   void PromoteEphemeralTabGroup(const tab_groups::TabGroupId& group_id);
+ 
++  // fnq: whether the strip shows the tabs of one folder. A folder is a tab
++  // group, and the tabs without a group count as one more folder.
++  bool ShowsOneFolder() const;
++
++  // fnq: the folder on the strip, or nullopt for the tabs without a group. It
++  // is the folder of the active tab. While a pinned tab is active, it stays the
++  // one that was there before.
++  std::optional<tab_groups::TabGroupId> GetShownFolder() const;
++
++  // fnq: true for a tab that the strip hides, because its folder is not shown.
++  bool IsOutsideShownFolder(const tabs::TabInterface* tab) const;
++
+   // Returns the ID of the group that is focused. If no group is focused,
+   // returns nullopt.
+   std::optional<tab_groups::TabGroupId> GetFocusedGroup() const;
+@@ -1624,6 +1636,9 @@ class TabStripModel {
+   // List of tabs for MRU cycling
+   std::vector<int> mru_cycle_list_;
+ 
++  // fnq: see GetShownFolder().
++  mutable std::optional<tab_groups::TabGroupId> shown_folder_;
++
+   base::WeakPtrFactory<TabStripModel> weak_factory_{this};
+ };
+ 
+--- a/chrome/browser/ui/toasts/api/toast_id.cc
++++ b/chrome/browser/ui/toasts/api/toast_id.cc
+@@ -73,6 +73,8 @@ std::string_view GetToastName(ToastId toast_id) {
+       return "MultistepFilterSuggestionRecent";
+     case ToastId::kSkillSavedWithoutInvokeButton:
+       return "SkillSavedWithoutInvokeButton";
++    case ToastId::kFnqFolderClosed:
++      return "FnqFolderClosed";
+     case ToastId::kZenModeNewTabCreated:
+       return "ZenModeNewTabCreated";
+     case ToastId::kSendTabToSelfTabOpened:
+--- a/chrome/browser/ui/toasts/api/toast_id.h
++++ b/chrome/browser/ui/toasts/api/toast_id.h
+@@ -89,7 +89,8 @@ enum class ToastId {
+   kGlic = 66,
+   kIndigoWebAndAppActivityOff = 73,
+   kZenModeNewTabCreated = 301,
+-  kMaxValue = kZenModeNewTabCreated,
++  kFnqFolderClosed = 302,
++  kMaxValue = kFnqFolderClosed,
+ };
+ // LINT.ThenChange(/tools/metrics/histograms/metadata/toasts/enums.xml:ToastId)
+ 
+--- a/chrome/browser/ui/toasts/toast_service.cc
++++ b/chrome/browser/ui/toasts/toast_service.cc
+@@ -803,6 +803,17 @@ void ToastService::RegisterToasts() {
+             .Build());
+   }
+ 
++  // fnq: the text is given where the folder is closed.
++  toast_registry_->RegisterToast(
++      ToastId::kFnqFolderClosed,
++      ToastSpecification::Builder(
++          features::IsRoundedIconsEnabled() ? kInfoIcon : kInfoOldIcon)
++          .AddActionButton(IDS_SESSION_CRASHED_VIEW_RESTORE_BUTTON,
++                           base::BindRepeating(&chrome::ReopenClosedFolder))
++          .AddCloseButton()
++          .AddGlobalScoped()
++          .Build());
++
+   toast_registry_->RegisterToast(
+       ToastId::kTabGroupFocusExited,
+       ToastSpecification::Builder(kFilterTiltShiftIcon,
+--- a/chrome/browser/ui/ui_features.cc
++++ b/chrome/browser/ui/ui_features.cc
+@@ -627,6 +627,10 @@ bool IsTabGroupsFocusFreezingEnabled() {
+          kTabGroupsFocusFreezing.Get();
+ }
+ 
++BASE_FEATURE(kFnqOneFolder, base::FEATURE_ENABLED_BY_DEFAULT);
++
++BASE_FEATURE(kFnqSplash, base::FEATURE_ENABLED_BY_DEFAULT);
++
+ BASE_FEATURE(kTabGroupRibbon, base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+ bool IsTabGroupRibbonEnabled() {
+--- a/chrome/browser/ui/ui_features.h
++++ b/chrome/browser/ui/ui_features.h
+@@ -424,6 +424,12 @@ BASE_DECLARE_FEATURE_PARAM(int, kTabGroupsFocusingIphMinTabs);
+ BASE_DECLARE_FEATURE_PARAM(base::TimeDelta, kTabGroupsFocusingIphPromoDelay);
+ bool IsTabGroupsFocusFreezingEnabled();
+ 
++// fnq: the strip shows the tabs of one folder, and the other folders are pills.
++BASE_DECLARE_FEATURE(kFnqOneFolder);
++
++// fnq: the star that opens the first window.
++BASE_DECLARE_FEATURE(kFnqSplash);
++
+ BASE_DECLARE_FEATURE(kTabGroupRibbon);
+ bool IsTabGroupRibbonEnabled();
+ 
+--- a/chrome/browser/ui/views/frame/BUILD.gn
++++ b/chrome/browser/ui/views/frame/BUILD.gn
+@@ -490,6 +490,7 @@ source_set("horizontal_tab_strip_region_view") {
+   ]
+   deps = [
+     ":browser_view_header",
++    ":fnq_splash",
+     ":safe_invoke",
+     ":themed_background",
+     "//chrome/app:generated_resources",
+@@ -509,6 +510,7 @@ source_set("horizontal_tab_strip_region_view") {
+     "//chrome/browser/ui/views:tab_search_bubble_host",
+     "//chrome/browser/ui/views/tabs:base",
+     "//chrome/browser/ui/views/tabs:new_tab_button",
++    "//chrome/browser/ui/views/tabs:tab_group",
+     "//chrome/browser/ui/views/tabs:tab_strip_button",
+     "//chrome/browser/ui/views/tabs:tab_style_views",
+     "//chrome/browser/ui/views/tabs/common",
+@@ -678,6 +680,34 @@ source_set("contents_separator") {
+   ]
+ }
+ 
++source_set("fnq_splash") {
++  public = [
++    "fnq_splash_view.h",
++    "fnq_star.h",
++  ]
++  sources = [
++    "fnq_splash_view.cc",
++    "fnq_star.cc",
++    "fnq_stars.inc",
++  ]
++  public_deps = [
++    "//base",
++    "//skia",
++    "//ui/base/metadata",
++    "//ui/gfx/animation",
++    "//ui/gfx/geometry",
++    "//ui/views",
++  ]
++  deps = [
++    "//cc/paint",
++    "//chrome/browser/ui/color:color_headers",
++    "//ui/color",
++    "//ui/compositor",
++    "//ui/events",
++    "//ui/gfx",
++  ]
++}
++
+ source_set("scrim_view") {
+   public = [ "scrim_view.h" ]
+   sources = [ "scrim_view.cc" ]
+@@ -775,6 +805,7 @@ source_set("browser_view") {
+     ":contents_separator",
+     ":contents_web_view",
+     ":custom_floating_corner",
++    ":fnq_splash",
+     ":horizontal_tab_strip_region_view",
+     ":main_background_region_view",
+     ":multi_contents_view",
+--- a/chrome/browser/ui/views/frame/browser_view.cc
++++ b/chrome/browser/ui/views/frame/browser_view.cc
+@@ -86,6 +86,7 @@
+ #include "chrome/browser/ui/browser_commands.h"
+ #include "chrome/browser/ui/browser_element_identifiers.h"
+ #include "chrome/browser/ui/browser_init_state.h"
++#include "chrome/browser/ui/views/frame/fnq_splash_view.h"
+ #if BUILDFLAG(IS_MAC)
+ #include "chrome/browser/ui/browser_shortcuts/browser_shortcut_platform_mac.h"
+ #endif
+@@ -1275,6 +1276,7 @@ BrowserView::~BrowserView() {
+   main_shadow_overlay_ = nullptr;
+   window_scrim_view_ = nullptr;
+   side_panel_content_transition_scrim_view_ = nullptr;
++  splash_ = nullptr;
+   vertical_tab_strip_region_view_ = nullptr;
+   vertical_tab_strip_background_blur_backdrop_ = nullptr;
+   organizer_tray_ = nullptr;
+@@ -1860,12 +1862,16 @@ void BrowserView::Show() {
+ 
+   // Guard against destruction by platform event handlers called during Show().
+   auto weak_ptr = weak_ptr_factory_.GetWeakPtr();
++  MaybeAddSplash();
+   browser_widget_->Show();
+   if (!weak_ptr) {
+     return;
+   }
+ 
+   OnWindowDidShow();
++  if (splash_) {
++    splash_->Start();
++  }
+ 
+   // The fullscreen transition clears out focus, but there are some cases (for
+   // example, new window in Mac fullscreen with toolbar showing) where we need
+@@ -2896,6 +2902,28 @@ void BrowserView::RefreshWindowControlsOverlayAfterFullscreenTransition() {
+   InvalidateLayout();
+ }
+ 
++void BrowserView::MaybeAddSplash() {
++  // Only when the browser starts, not for every window.
++  static bool first_window = true;
++  if (!first_window ||
++      browser_->GetType() != BrowserWindowInterface::Type::TYPE_NORMAL) {
++    return;
++  }
++  first_window = false;
++  if (!base::FeatureList::IsEnabled(features::kFnqSplash)) {
++    return;
++  }
++  splash_ = AddChildView(std::make_unique<FnqSplashView>(base::BindOnce(
++      &BrowserView::RemoveSplash, weak_ptr_factory_.GetWeakPtr())));
++  splash_->SetBoundsRect(GetLocalBounds());
++}
++
++void BrowserView::RemoveSplash() {
++  if (splash_) {
++    RemoveChildViewT(std::exchange(splash_, nullptr));
++  }
++}
++
+ void BrowserView::OnWindowDidShow() {
+   if (window_has_shown_) {
+     return;
+@@ -5245,6 +5273,9 @@ void BrowserView::Layout(PassKey) {
+   }
+ 
+   LayoutSuperclass<views::View>(this);
++  if (splash_) {
++    splash_->SetBoundsRect(GetLocalBounds());
++  }
+ 
+   // TODO(jamescook): Why was this in the middle of layout code?
+   toolbar_->location_bar()->UpdateFocusBehavior(IsToolbarVisible());
+--- a/chrome/browser/ui/views/frame/browser_view.h
++++ b/chrome/browser/ui/views/frame/browser_view.h
+@@ -87,6 +87,7 @@ class CustomFloatingCorner;
+ struct DropData;
+ class ExclusiveAccessBubbleViews;
+ class ExclusiveAccessBubbleViewsContext;
++class FnqSplashView;
+ class GlobalErrorService;
+ class HeliumLayoutStateController;
+ class InfoBarContainerView;
+@@ -1084,6 +1085,11 @@ class BrowserView : public BrowserWindow,
+   // Called each time the browser window is shown.
+   void OnWindowDidShow();
+ 
++  // fnq: puts the splash over the first window of the browser, and takes it
++  // away.
++  void MaybeAddSplash();
++  void RemoveSplash();
++
+   // Updates the Window Controls Overlay availability in this window.
+   void UpdateWindowControlsOverlayAvailable();
+ 
+@@ -1288,6 +1294,9 @@ class BrowserView : public BrowserWindow,
+   raw_ptr<ScrimView> window_scrim_view_ = nullptr;
+   raw_ptr<ScrimView> side_panel_content_transition_scrim_view_ = nullptr;
+ 
++  // fnq: over everything else, and only for the first moments.
++  raw_ptr<FnqSplashView> splash_ = nullptr;
++
+   // Anchor point for help bubbles and other dialogs that want to reliably
+   // anchor outside the content area of the window.
+   std::unique_ptr<views::ViewSubregionAnchor> dialog_anchor_;
+--- a/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.cc
++++ b/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.cc
+@@ -7,6 +7,7 @@
+ #include "base/feature_list.h"
+ #include "base/functional/bind.h"
+ #include "base/task/single_thread_task_runner.h"
++#include "base/time/time.h"
+ #include "build/build_config.h"
+ #include "build/buildflag.h"
+ #include "chrome/browser/glic/public/glic_enabling.h"
+@@ -26,6 +27,7 @@
+ #include "chrome/browser/ui/tabs/tab_style.h"
+ #include "chrome/browser/ui/ui_features.h"
+ #include "chrome/browser/ui/views/frame/browser_view.h"
++#include "chrome/browser/ui/views/frame/fnq_star.h"
+ #include "chrome/browser/ui/views/frame/safe_invoke/safe_invoke.h"
+ #include "chrome/browser/ui/views/frame/themed_background.h"
+ #include "chrome/browser/ui/views/tab_search_bubble_host.h"
+@@ -34,6 +36,7 @@
+ #include "chrome/browser/ui/views/tabs/common/tab_strip_view.h"
+ #include "chrome/browser/ui/views/tabs/common/unpinned_tab_container_view.h"
+ #include "chrome/browser/ui/views/tabs/dragging/tab_drag_controller.h"
++#include "chrome/browser/ui/views/tabs/fnq_folder_pills.h"
+ #include "chrome/browser/ui/views/tabs/hovercard/tab_hover_card_controller.h"
+ #include "chrome/browser/ui/views/tabs/new_tab_button.h"
+ #include "chrome/browser/ui/views/tabs/shared/new_tab_button.h"
+@@ -258,6 +261,19 @@ HorizontalTabStripRegionViewOld::HorizontalTabStripRegionViewOld(
+ 
+   tab_strip_ = AddChildView(CreateTabStrip(this, browser_view));
+ 
++  if (browser &&
++      browser->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL) {
++    star_ = AddChildViewAt(
++        std::make_unique<FnqStarButton>(base::BindRepeating(
++            &TabStrip::NewTabButtonPressed, base::Unretained(tab_strip_))),
++        0);
++    star_->SetTooltipText(l10n_util::GetStringUTF16(IDS_TOOLTIP_NEW_TAB));
++    star_->GetViewAccessibility().SetName(
++        l10n_util::GetStringUTF16(IDS_ACCNAME_NEWTAB));
++    star_->SetProperty(views::kCrossAxisAlignmentKey,
++                       views::LayoutAlignment::kCenter);
++  }
++
+   // Allow the |tab_strip_| to grow into the free space available in
+   // the HorizontalTabStripRegionViewOld.
+   const views::FlexSpecification tab_strip_flex_spec =
+@@ -300,6 +316,12 @@ HorizontalTabStripRegionViewOld::HorizontalTabStripRegionViewOld(
+                                views::MaximumFlexSizeRule::kUnbounded)
+           .WithOrder(3));
+ 
++  if (browser &&
++      browser->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL) {
++    folder_pills_ = AddChildView(
++        std::make_unique<FolderPills>(browser, tab_strip_.get()));
++  }
++
+   SetProperty(views::kElementIdentifierKey, kTabStripRegionElementId);
+ 
+   if (tab_strip_action_container) {
+@@ -312,6 +334,12 @@ HorizontalTabStripRegionViewOld::HorizontalTabStripRegionViewOld(
+ HorizontalTabStripRegionViewOld::~HorizontalTabStripRegionViewOld() {
+   // These objects have pointers to TabStripController, which is also destoroyed
+   // by this class. Remove child views that hold raw_ptr to TabStripController.
++  if (folder_pills_) {
++    RemoveChildViewT(std::exchange(folder_pills_, nullptr));
++  }
++  if (star_) {
++    RemoveChildViewT(std::exchange(star_, nullptr));
++  }
+   if (tab_strip_action_container_) {
+     RemoveChildViewT(std::exchange(tab_strip_action_container_, nullptr));
+   }
+@@ -383,6 +411,14 @@ views::View::Views HorizontalTabStripRegionViewOld::GetChildrenInZOrder() {
+     children.emplace_back(reserved_grab_handle_space_.get());
+   }
+ 
++  if (folder_pills_) {
++    children.emplace_back(folder_pills_.get());
++  }
++
++  if (star_) {
++    children.emplace_back(star_.get());
++  }
++
+   return children;
+ }
+ 
+@@ -405,6 +441,10 @@ void HorizontalTabStripRegionViewOld::Layout(PassKey) {
+   }
+ 
+   UpdateTabStripMargin();
++  if (folder_pills_) {
++    // The tabs keep the larger part.
++    folder_pills_->SetMaxWidth(width() * 9 / 20);
++  }
+   LayoutSuperclass<views::AccessiblePaneView>(this);
+ 
+   if (combo_button_) {
+@@ -434,6 +474,34 @@ void HorizontalTabStripRegionViewOld::Layout(PassKey) {
+   }
+ }
+ 
++bool HorizontalTabStripRegionViewOld::OnMouseWheel(
++    const ui::MouseWheelEvent& event) {
++  BrowserWindowInterface* const browser = browser_view_->browser();
++  if (!folder_pills_ || !browser->GetTabStripModel()->ShowsOneFolder()) {
++    return false;
++  }
++  const base::TimeTicks now = event.time_stamp();
++  const bool goes_on = now - last_wheel_ < base::Milliseconds(140);
++  last_wheel_ = now;
++  if (goes_on && now - last_folder_step_ < base::Milliseconds(900)) {
++    return true;
++  }
++  if (!goes_on) {
++    wheel_way_ = 0;
++  }
++  wheel_way_ +=
++      std::abs(event.x_offset()) > std::abs(event.y_offset()) ? event.x_offset()
++                                                              : event.y_offset();
++  // A light touch is not a wish to go somewhere.
++  if (std::abs(wheel_way_) < 14) {
++    return true;
++  }
++  last_folder_step_ = now;
++  chrome::ShowNeighbourFolder(browser, wheel_way_ < 0 ? 1 : -1);
++  wheel_way_ = 0;
++  return true;
++}
++
+ bool HorizontalTabStripRegionViewOld::CanDrop(const OSExchangeData& data) {
+   return TabDragController::IsSystemDnDSessionRunning() &&
+          data.HasCustomFormat(ui::ClipboardFormatType::CustomPlatformType(
+--- a/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.h
++++ b/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.h
+@@ -25,6 +25,8 @@ namespace views {
+ class ActionViewController;
+ class Button;
+ }
++class FnqStarButton;
++class FolderPills;
+ class NewTabButton;
+ class TabStripActionContainer;
+ class TabStripComboButton;
+@@ -59,6 +61,9 @@ class HorizontalTabStripRegionViewOld : public TabStripRegionView {
+   // position the TabSearchButton to layer over the TabStrip.
+   void Layout(PassKey) override;
+ 
++  // fnq: scrolling over the strip goes from folder to folder.
++  bool OnMouseWheel(const ui::MouseWheelEvent& event) override;
++
+   // views::AccessiblePaneView:
+   void ChildPreferredSizeChanged(views::View* child) override;
+   views::View* GetDefaultFocusableChild() override;
+@@ -127,6 +132,14 @@ class HorizontalTabStripRegionViewOld : public TabStripRegionView {
+   raw_ptr<views::View> tab_strip_container_ = nullptr;
+   raw_ptr<views::View> reserved_grab_handle_space_ = nullptr;
+   raw_ptr<TabStrip> tab_strip_ = nullptr;
++  // fnq: the folders that are not on the strip.
++  raw_ptr<FolderPills> folder_pills_ = nullptr;
++  // fnq: a new tab, before all tabs.
++  raw_ptr<FnqStarButton> star_ = nullptr;
++  // fnq: one gesture is one step, also when a trackpad goes on by itself.
++  base::TimeTicks last_wheel_;
++  base::TimeTicks last_folder_step_;
++  int wheel_way_ = 0;
+   raw_ptr<TabStripScrollContainer> tab_strip_scroll_container_ = nullptr;
+   raw_ptr<TabStripComboButton> combo_button_ = nullptr;
+   raw_ptr<views::Button> new_tab_button_ = nullptr;
+--- a/chrome/browser/ui/views/tabs/BUILD.gn
++++ b/chrome/browser/ui/views/tabs/BUILD.gn
+@@ -56,6 +56,7 @@ source_set("base_impl") {
+ 
+ source_set("tab_group") {
+   sources = [
++    "fnq_folder_pills.h",
+     "tab_group_header.h",
+     "tab_group_highlight.h",
+     "tab_group_style_views.h",
+@@ -67,6 +68,7 @@ source_set("tab_group") {
+     ":base",
+     "//base",
+     "//chrome/browser/ui/tabs:tab_group",
++    "//chrome/browser/ui/tabs:tab_strip_model_observer",
+     "//chrome/browser/ui/views/tabs/common",
+     "//chrome/browser/ui/views/tabs/groups",
+     "//chrome/browser/ui/views/tabs/hovercard",
+@@ -76,12 +78,14 @@ source_set("tab_group") {
+     "//ui/base/metadata",
+     "//ui/base/mojom:ui_base_types",
+     "//ui/gfx/geometry",
++    "//ui/menus",
+     "//ui/views",
+   ]
+ }
+ 
+ source_set("tab_group_impl") {
+   sources = [
++    "fnq_folder_pills.cc",
+     "tab_group_header.cc",
+     "tab_group_highlight.cc",
+     "tab_group_style_views.cc",
+@@ -96,13 +100,16 @@ source_set("tab_group_impl") {
+     ":tab_strip",
+     "//base",
+     "//base:i18n",
++    "//cc/paint",
+     "//chrome/app:generated_resources",
+     "//chrome/app/vector_icons",
+     "//chrome/browser/tab_group_sync:factories",
++    "//chrome/browser/ui:browser_commands",
+     "//chrome/browser/ui:browser_element_identifiers",
+     "//chrome/browser/ui:layout_constants",
+     "//chrome/browser/ui:ui_features",
+     "//chrome/browser/ui/browser_window",
++    "//chrome/browser/ui/color:color_headers",
+     "//chrome/browser/ui/tabs",
+     "//chrome/browser/ui/tabs:tab_group",
+     "//chrome/browser/ui/tabs:tab_strip",
+@@ -122,8 +129,10 @@ source_set("tab_group_impl") {
+     "//ui/base/interaction",
+     "//ui/base/metadata",
+     "//ui/base/mojom:ui_base_types",
++    "//ui/color",
+     "//ui/gfx",
+     "//ui/gfx/geometry",
++    "//ui/menus",
+     "//ui/views",
+   ]
+ }
+--- a/chrome/browser/ui/views/tabs/browser_tab_strip_controller.cc
++++ b/chrome/browser/ui/views/tabs/browser_tab_strip_controller.cc
+@@ -632,6 +632,7 @@ void BrowserTabStripController::OnTabStripModelChanged(
+   if (selection.selection_changed()) {
+     tabstrip_->SetSelection(selection.new_model);
+   }
++  tabstrip_->UpdateShownFolder();
+ }
+ 
+ void BrowserTabStripController::OnTabWillBeAdded() {
+@@ -706,6 +707,7 @@ void BrowserTabStripController::OnTabGroupChanged(
+     }
+     case TabGroupChange::kClosed: {
+       tabstrip_->OnGroupClosed(change.group);
++      tabstrip_->UpdateShownFolder();
+       break;
+     }
+   }
+@@ -715,6 +717,7 @@ void BrowserTabStripController::OnTabPinnedStateChanged(tabs::TabInterface* tab,
+                                                         int model_index) {
+   tabstrip_->OnTabPinnedStateChanged(model_index, tab->IsPinned());
+   UpdateTabFocusFreezing(model_index);
++  tabstrip_->UpdateShownFolder();
+ }
+ 
+ void BrowserTabStripController::TabGroupedStateChanged(
+@@ -734,6 +737,7 @@ void BrowserTabStripController::TabGroupedStateChanged(
+   }
+ 
+   UpdateTabFocusFreezing(index);
++  tabstrip_->UpdateShownFolder();
+ }
+ 
+ void BrowserTabStripController::OnSplitTabChanged(
+--- a/chrome/browser/ui/views/tabs/dragging/dragging_tabs_session.cc
++++ b/chrome/browser/ui/views/tabs/dragging/dragging_tabs_session.cc
+@@ -238,6 +238,11 @@ DraggingTabsSession::CalculateGroupForDraggedTabs(int to_index) {
+     return focused_group;
+   }
+ 
++  // fnq: and in the folder on the strip.
++  if (attached_model->ShowsOneFolder()) {
++    return attached_model->GetShownFolder();
++  }
++
+   std::optional<tab_groups::TabGroupId> left_group =
+       adjacent_indices.first.has_value()
+           ? attached_model->GetTabGroupForTab(adjacent_indices.first.value())
+--- a/chrome/browser/ui/views/tabs/dragging/tab_drag_controller.cc
++++ b/chrome/browser/ui/views/tabs/dragging/tab_drag_controller.cc
+@@ -1570,8 +1570,10 @@ void TabDragController::AttachToNewContext(
+   // When focus mode is active, initial insertion of attached dragged unpinned
+   // tabs should target the focused group's range to prevent index desync.
+   // Pinned tabs cannot be inserted into tab groups.
++  // fnq: tabs from another window join the folder on this strip.
+   const std::optional<tab_groups::TabGroupId> focused_group =
+-      tab_strip_model->GetFocusedGroup();
++      tab_strip_model->ShowsOneFolder() ? tab_strip_model->GetShownFolder()
++                                        : tab_strip_model->GetFocusedGroup();
+   if (focused_group.has_value() &&
+       !drag_data_.group_header_drag_data_.has_value() &&
+       !std::ranges::any_of(drag_data_.tab_drag_data_, &TabDragData::pinned)) {
+--- a/chrome/browser/ui/views/tabs/tab_container.cc
++++ b/chrome/browser/ui/views/tabs/tab_container.cc
+@@ -785,6 +785,9 @@ void TabContainer::SetTabSlotVisibility() {
+       if (focused_group.has_value() && last_tab_group != focused_group) {
+         should_header_be_visible = false;
+       }
++      if (controller_->IsOutsideShownFolder(last_tab_group)) {
++        should_header_be_visible = false;
++      }
+       if (should_header_be_visible != group_view->header()->GetVisible()) {
+         visibility_changed_groups.insert(last_tab_group.value());
+       }
+@@ -815,6 +818,10 @@ void TabContainer::SetTabSlotVisibility() {
+             current_group.value() != focused_group.value();
+       }
+     }
++    if (!tab->data().pinned &&
++        controller_->IsOutsideShownFolder(current_group)) {
++      is_collapsed_by_focus_mode = true;
++    }
+ 
+     // Collapsed tabs disappear once they've reached their minimum size. This
+     // is different than very small non-collapsed tabs, because in that case
+@@ -1499,6 +1506,9 @@ bool TabContainer::IsTabVisible(const Tab* tab) const {
+   if (focused_group.has_value()) {
+     return tab->group() == focused_group;
+   }
++  if (controller_->IsOutsideShownFolder(tab->group())) {
++    return false;
++  }
+   if (tab->group().has_value() &&
+       controller_->IsGroupCollapsed(tab->group().value())) {
+     return false;
+--- a/chrome/browser/ui/views/tabs/tab_container_controller.h
++++ b/chrome/browser/ui/views/tabs/tab_container_controller.h
+@@ -67,6 +67,12 @@ class TabContainerController {
+   // is focused.
+   virtual std::optional<tab_groups::TabGroupId> GetFocusedGroup() const = 0;
+ 
++  // fnq: whether the strip hides the tabs of `group`, because it shows another
++  // folder. Pinned tabs have no group and are always in sight, so ask only about
++  // the others.
++  virtual bool IsOutsideShownFolder(
++      const std::optional<tab_groups::TabGroupId>& group) const = 0;
++
+   // Whether the window drag handle area can be extended to include the top of
+   // inactive tabs.
+   virtual bool CanExtendDragHandle() const = 0;
+--- a/chrome/browser/ui/views/tabs/tab_group_header.cc
++++ b/chrome/browser/ui/views/tabs/tab_group_header.cc
+@@ -13,14 +13,20 @@
+ #include "base/functional/bind.h"
+ #include "base/i18n/break_iterator.h"
+ #include "base/i18n/rtl.h"
++#include "base/location.h"
+ #include "base/memory/raw_ptr.h"
++#include "base/memory/weak_ptr.h"
+ #include "base/metrics/histogram_functions.h"
+ #include "base/metrics/user_metrics.h"
+ #include "base/metrics/user_metrics_action.h"
++#include "base/strings/strcat.h"
++#include "base/strings/string_number_conversions.h"
+ #include "base/strings/utf_string_conversions.h"
++#include "base/task/single_thread_task_runner.h"
+ #include "build/build_config.h"
+ #include "chrome/app/vector_icons/vector_icons.h"
+ #include "chrome/browser/tab_group_sync/tab_group_sync_service_factory.h"
++#include "chrome/browser/ui/browser_commands.h"
+ #include "chrome/browser/ui/browser_element_identifiers.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/color/chrome_color_id.h"
+@@ -30,11 +36,13 @@
+ #include "chrome/browser/ui/tabs/tab_group_data.h"
+ #include "chrome/browser/ui/tabs/tab_group_features.h"
+ #include "chrome/browser/ui/tabs/tab_group_theme.h"
++#include "chrome/browser/ui/tabs/tab_strip_model.h"
+ #include "chrome/browser/ui/tabs/tab_style.h"
+ #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
+ #include "chrome/browser/ui/ui_features.h"
+ #include "chrome/browser/ui/views/tabs/common/tab_group_style.h"
+ #include "chrome/browser/ui/views/tabs/common/tab_group_unfocus_button.h"
++#include "chrome/browser/ui/views/tabs/fnq_folder_pills.h"
+ #include "chrome/browser/ui/views/tabs/groups/tab_group_accessibility.h"
+ #include "chrome/browser/ui/views/tabs/groups/tab_group_editor_bubble_tracker.h"
+ #include "chrome/browser/ui/views/tabs/groups/tab_group_editor_bubble_view.h"
+@@ -130,6 +138,10 @@ bool IsSingleGrapheme(std::u16string_view text) {
+ }
+ #endif
+ 
++// fnq: room for the number of tabs or the cross at the end of the chip.
++constexpr int kChipEndWidth = 22;
++constexpr int kChipCrossSize = 16;
++
+ // Returns a horizontal pixel offset to apply to the tab group title for
+ // visual centering, accounting for RTL. Most titles return 0 (advance-width
+ // centering is correct). On macOS, Apple Color Emoji glyphs have asymmetric
+@@ -207,6 +219,31 @@ TabGroupHeader::TabGroupHeader(TabSlotController& tab_slot_controller,
+               .Then(base::BindRepeating(&TabGroupHeader::VisualsChanged,
+                                         base::Unretained(this))));
+ 
++  count_ = title_chip_->AddChildView(std::make_unique<views::Label>());
++  count_->SetAutoColorReadabilityEnabled(false);
++  count_->SetHorizontalAlignment(gfx::ALIGN_CENTER);
++  close_button_ = AddChildView(std::make_unique<FolderCloseButton>(
++      base::BindRepeating(
++          [](TabGroupHeader* header) {
++            BrowserWindowInterface* const browser =
++                header->tab_slot_controller_->GetBrowserWindowInterface();
++            // Later, because this deletes the button that is being clicked.
++            base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
++                FROM_HERE,
++                base::BindOnce(
++                    [](base::WeakPtr<BrowserWindowInterface> window,
++                       const tab_groups::TabGroupId& folder) {
++                      if (window) {
++                        chrome::CloseFolder(window.get(), folder);
++                      }
++                    },
++                    browser->GetWeakPtr(), header->group().value()));
++          },
++          base::Unretained(this))));
++  close_button_->SetVisible(false);
++  // The mouse is still over the chip while it is over the cross.
++  SetNotifyEnterExitOnChild(true);
++
+   TabGroup* const tab_group = tab_slot_controller_->GetTabGroup(group);
+   if (tab_group) {
+     tab_group_data_observer_ =
+@@ -316,6 +353,11 @@ bool TabGroupHeader::OnMousePressed(const ui::MouseEvent& event) {
+ 
+   tab_slot_controller_->UpdateHoverCard(nullptr, HoverCardUpdateType::kEvent);
+ 
++  // fnq: with one folder on the strip there is nowhere to drag it.
++  if (IsOnlyFolder() && event.IsOnlyLeftMouseButton()) {
++    return true;
++  }
++
+   // Allow a right click from touch to drag, which corresponds to a long click.
+   if (event.IsOnlyLeftMouseButton() ||
+       (event.IsOnlyRightMouseButton() && event.flags() & ui::EF_FROM_TOUCH)) {
+@@ -340,6 +382,13 @@ void TabGroupHeader::OnMouseReleased(const ui::MouseEvent& event) {
+         event.IsRightMouseButton() && !editor_bubble_tracker_.is_open();
+     bool toggle_collapse = event.IsLeftMouseButton() &&
+                            tab_slot_controller_->GetFocusedGroup() != group();
++    // fnq: the only folder on the strip has nothing to fold away for, so a
++    // click opens its name and color.
++    if (toggle_collapse && IsOnlyFolder() && !is_collapsed_) {
++      toggle_collapse = false;
++      open_editor_bubble =
++          HitTestPoint(event.location()) && !editor_bubble_tracker_.is_open();
++    }
+ 
+     if (open_editor_bubble) {
+       editor_bubble_tracker_.Opened(TabGroupEditorBubbleView::Show(
+@@ -362,10 +411,12 @@ void TabGroupHeader::OnMouseMoved(const ui::MouseEvent& event) {
+ }
+ 
+ void TabGroupHeader::OnMouseEntered(const ui::MouseEvent& event) {
++  UpdateChipEnd();
+   MaybeUpdateHoverStatus(event);
+ }
+ 
+ void TabGroupHeader::OnMouseExited(const ui::MouseEvent& event) {
++  UpdateChipEnd();
+   is_title_chip_hovered_ = false;
+   if (unfocus_chip_->GetVisible() &&
+       GetMirroredXInView(event.x()) < title_chip_->x()) {
+@@ -475,6 +526,7 @@ views::BubbleBorder::Arrow TabGroupHeader::GetAnchorPosition() const {
+ 
+ void TabGroupHeader::OnGroupContentsChanged() {
+   UpdateAccessibleName();
++  UpdateChipEnd();
+   TabGroup* tab_group = tab_slot_controller_->GetTabGroup(group().value());
+   if (tab_group && tab_group->is_ephemeral()) {
+     VisualsChanged();
+@@ -612,6 +664,7 @@ void TabGroupHeader::VisualsChanged() {
+   } else {
+     CreateHeaderWithTitle();
+   }
++  PlaceChipEnd();
+ 
+   // Expand the clip by 1 DIP to prevent clipping the title chip's anti-aliased
+   // rrect background at fractional display scales. This won't paint over
+@@ -924,6 +977,56 @@ void TabGroupHeader::CreateHeaderWithTitle() {
+   }
+ }
+ 
++bool TabGroupHeader::IsOnlyFolder() const {
++  BrowserWindowInterface* const browser =
++      tab_slot_controller_->GetBrowserWindowInterface();
++  return browser && browser->GetTabStripModel() &&
++         browser->GetTabStripModel()->ShowsOneFolder();
++}
++
++void TabGroupHeader::PlaceChipEnd() {
++  if (is_ephemeral_) {
++    count_->SetVisible(false);
++    close_button_->SetVisible(false);
++    return;
++  }
++  gfx::Rect chip = title_chip_->bounds();
++  const int content_width = chip.width();
++  chip.set_width(content_width + kChipEndWidth);
++  title_chip_->SetBoundsRect(chip);
++  count_->SetBounds(content_width - 2, 0, kChipEndWidth, chip.height());
++  close_button_->SetBounds(
++      chip.right() - kChipEndWidth + (kChipEndWidth - kChipCrossSize) / 2 - 2,
++      chip.y() + (chip.height() - kChipCrossSize) / 2, kChipCrossSize,
++      kChipCrossSize);
++  // A chip without a title is only an outline, so there the text has the color
++  // of the folder.
++  const SkColor ink =
++      group_title_.empty() ? color_ : color_utils::GetColorWithMaxContrast(color_);
++  count_->SetEnabledColor(ink);
++  close_button_->SetInk(ink);
++  UpdateChipEnd();
++}
++
++void TabGroupHeader::UpdateChipEnd() {
++  const TabGroup* const tab_group =
++      group().has_value() ? tab_slot_controller_->GetTabGroup(group().value())
++                          : nullptr;
++  if (!tab_group || is_ephemeral_) {
++    return;
++  }
++  const bool hovered = IsMouseHovered();
++  const int tabs = tab_group->tab_count();
++  count_->SetText(tabs > 99 ? std::u16string(u"99+")
++                            : base::NumberToString16(tabs));
++  count_->SetVisible(!hovered);
++  close_button_->SetVisible(hovered);
++  const std::u16string name = base::StrCat(
++      {chrome::FnqText(u"Закрыть папку ", u"Close folder "), group_title_});
++  close_button_->GetViewAccessibility().SetName(name);
++  close_button_->SetTooltipText(name);
++}
++
+ void TabGroupHeader::UpdateAccessibleName() {
+   const tabs::TabGroupData& data = tab_group_data_observer_->tab_group_data();
+   const bool is_focused =
+--- a/chrome/browser/ui/views/tabs/tab_group_header.h
++++ b/chrome/browser/ui/views/tabs/tab_group_header.h
+@@ -42,6 +42,8 @@ class Label;
+ class View;
+ }  // namespace views
+ 
++class FolderCloseButton;
++
+ // View for tab group headers in the tab strip, which are markers of group
+ // boundaries. There is one header for each group, which is included in the tab
+ // strip flow and positioned left of the leftmost tab in the group.
+@@ -159,6 +161,13 @@ class TabGroupHeader : public TabSlotView,
+   int GetUnfocusChipWidthWithGap() const;
+   void MaybeUpdateHoverStatus(const ui::MouseEvent& event);
+ 
++  // fnq: true when this is the only folder on the strip.
++  bool IsOnlyFolder() const;
++  // fnq: the end of the chip has the number of tabs, or the cross that closes
++  // the folder while the mouse is over the chip.
++  void PlaceChipEnd();
++  void UpdateChipEnd();
++
+   const raw_ref<TabSlotController> tab_slot_controller_;
+ 
+   // The button rendered before the title chip when a tab group is focused to
+@@ -182,6 +191,10 @@ class TabGroupHeader : public TabSlotView,
+   // needs_attention_ set to true.
+   const raw_ptr<views::ImageView> attention_indicator_;
+ 
++  // fnq: see PlaceChipEnd().
++  raw_ptr<views::Label> count_ = nullptr;
++  raw_ptr<FolderCloseButton> close_button_ = nullptr;
++
+   const raw_ref<const TabGroupStyleViews> group_style_;
+   const raw_ptr<const TabStyle> tab_style_;
+ 
+--- a/chrome/browser/ui/views/tabs/tab_strip.cc
++++ b/chrome/browser/ui/views/tabs/tab_strip.cc
+@@ -602,6 +602,30 @@ class TabStrip::TabDragContextImpl : public TabDragContext,
+       }
+     }
+ 
++    // fnq: a tab stays in the folder on the strip while it is dragged along it.
++    if (GetTabStripModel()->ShowsOneFolder() &&
++        !GetTabStripModel()->IsTabPinned(
++            first_dragged_tab_model_index.value())) {
++      if (!can_insert_into_groups) {
++        return first_dragged_tab_model_index.value();
++      }
++      const std::optional<tab_groups::TabGroupId> folder =
++          GetTabStripModel()->GetShownFolder();
++      const gfx::Range range = folder.has_value()
++                                   ? tab_strip_->controller_->ListTabsInGroup(
++                                         *folder)
++                                   : gfx::Range();
++      if (!range.is_empty()) {
++        const int min_index = static_cast<int>(range.start());
++        const int max_index = static_cast<int>(range.end()) - num_dragged_tabs;
++        return std::clamp(
++            CalculateInsertionIndex(dragged_bounds,
++                                    first_dragged_tab_model_index.value(),
++                                    num_dragged_tabs, can_insert_into_groups),
++            min_index, std::max(min_index, max_index));
++      }
++    }
++
+     const int index = CalculateInsertionIndex(
+         dragged_bounds, first_dragged_tab_model_index.value(), num_dragged_tabs,
+         can_insert_into_groups);
+@@ -1080,7 +1104,8 @@ class TabStrip::TabDragContextImpl : public TabDragContext,
+         return false;
+       }
+       // Can't drag a tab into a collapsed group.
+-      if (tab_strip_->IsGroupCollapsed(left_group.value())) {
++      if (tab_strip_->IsGroupCollapsed(left_group.value()) ||
++          tab_strip_->IsOutsideShownFolder(left_group)) {
+         return false;
+       }
+     }
+@@ -1143,7 +1168,8 @@ class TabStrip::TabDragContextImpl : public TabDragContext,
+     std::optional<tab_groups::TabGroupId> right_group =
+         GetTabAt(candidate_index)->group();
+     if (!right_group.has_value() || left_group == right_group ||
+-        tab_strip_->IsGroupCollapsed(right_group.value())) {
++        tab_strip_->IsGroupCollapsed(right_group.value()) ||
++        tab_strip_->IsOutsideShownFolder(right_group)) {
+       return 0;
+     }
+ 
+@@ -1736,6 +1762,40 @@ bool TabStrip::IsGroupCollapsed(const tab_groups::TabGroupId& group) const {
+   return controller_->IsGroupCollapsed(group);
+ }
+ 
++bool TabStrip::IsOutsideShownFolder(
++    const std::optional<tab_groups::TabGroupId>& group) const {
++  // There is no browser in some tests.
++  BrowserWindowInterface* const browser =
++      controller_->GetBrowserWindowInterface();
++  const TabStripModel* const model =
++      browser ? browser->GetTabStripModel() : nullptr;
++  return model && model->ShowsOneFolder() && model->GetShownFolder() != group;
++}
++
++void TabStrip::UpdateShownFolder() {
++  BrowserWindowInterface* const browser =
++      controller_->GetBrowserWindowInterface();
++  const TabStripModel* const model =
++      browser ? browser->GetTabStripModel() : nullptr;
++  if (!model || model->empty() || !tab_container_) {
++    return;
++  }
++  std::optional<std::optional<tab_groups::TabGroupId>> folder;
++  if (model->ShowsOneFolder()) {
++    folder.emplace(model->GetShownFolder());
++  }
++  if (folder == laid_out_folder_) {
++    return;
++  }
++  laid_out_folder_ = folder;
++  tab_container_->ExitTabClosingMode();
++  if (GetWidget() && GetWidget()->IsVisible()) {
++    tab_container_->AnimateToIdealBounds();
++  } else {
++    tab_container_->CompleteAnimationAndLayout();
++  }
++}
++
+ std::optional<tab_groups::TabGroupId> TabStrip::GetFocusedGroup() const {
+   return controller_->GetFocusedGroup();
+ }
+--- a/chrome/browser/ui/views/tabs/tab_strip.h
++++ b/chrome/browser/ui/views/tabs/tab_strip.h
+@@ -179,6 +179,9 @@ class TabStrip : public views::View,
+   // Destroys the views associated with a recently deleted tab group.
+   void OnGroupClosed(const tab_groups::TabGroupId& group);
+ 
++  // fnq: moves the tabs in and out after another folder came to the strip.
++  void UpdateShownFolder();
++
+   void OnTabGroupFocusChanged(
+       std::optional<tab_groups::TabGroupId> new_focused_group,
+       std::optional<tab_groups::TabGroupId> old_focused_group);
+@@ -251,6 +254,8 @@ class TabStrip : public views::View,
+ 
+   // TabContainerController AND TabSlotController:
+   bool IsGroupCollapsed(const tab_groups::TabGroupId& group) const override;
++  bool IsOutsideShownFolder(
++      const std::optional<tab_groups::TabGroupId>& group) const override;
+ 
+   // TabSlotController:
+   ui::ListSelectionModel GetSelectionModel() const override;
+@@ -418,6 +423,10 @@ class TabStrip : public views::View,
+ 
+   std::unique_ptr<TabHoverCardController> hover_card_controller_;
+ 
++  // fnq: the folder that the last layout was made for. The outer value is empty
++  // when the strip shows all folders.
++  std::optional<std::optional<tab_groups::TabGroupId>> laid_out_folder_;
++
+   raw_ref<TabDragContextImpl, AcrossTasksDanglingUntriaged> drag_context_;
+ 
+   // The View parent for the tabs and the various group views.
+--- a/chrome/browser/ui/views/tabs/tab_strip_layout_helper.cc
++++ b/chrome/browser/ui/views/tabs/tab_strip_layout_helper.cc
+@@ -431,6 +431,12 @@ bool TabStripLayoutHelper::SlotIsCollapsedTab(int i) const {
+     return !id.has_value() || id.value() != focused_group.value();
+   }
+ 
++  // fnq: the same goes for the folders that are not on the strip.
++  if (slots_[i].state.pinned() != TabPinned::kPinned &&
++      controller_->IsOutsideShownFolder(slots_[i].view->group())) {
++    return true;
++  }
++
+   // Otherwise, a tab is only collapsed if it is in an explicitly collapsed
+   // group.
+   const std::optional<tab_groups::TabGroupId> id = slots_[i].view->group();
