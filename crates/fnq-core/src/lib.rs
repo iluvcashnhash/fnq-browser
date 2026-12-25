@@ -3,6 +3,7 @@
 pub mod api;
 pub mod backup;
 pub mod books;
+mod browsers;
 pub mod media;
 pub mod model;
 pub mod events;
@@ -61,6 +62,12 @@ pub enum Error {
     WrongSite,
     #[error("a newer fnq has made this file")]
     Newer,
+    #[error("the Keychain was not allowed to give out the key of the other browser")]
+    BrowserKeyDenied,
+    #[error("the other browser has no key in the Keychain")]
+    BrowserKeyMissing,
+    #[error("the files of the other browser cannot be read")]
+    BrowserFiles,
 }
 
 impl Error {
@@ -82,6 +89,9 @@ impl Error {
             Error::BadSetup => "bad_setup",
             Error::WrongSite => "wrong_site",
             Error::Newer => "newer",
+            Error::BrowserKeyDenied => "browser_key_denied",
+            Error::BrowserKeyMissing => "browser_key_missing",
+            Error::BrowserFiles => "browser_files",
             Error::Sqlite(_) | Error::Json(_) | Error::Random => "storage",
         }
     }

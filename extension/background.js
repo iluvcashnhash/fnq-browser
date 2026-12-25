@@ -38,7 +38,7 @@ const t = chrome.i18n.getMessage;
 const READ_ONLY = new Set(["ping", "folder_list", "board_list", "card_list", "search", "item_open", "export", "archive_list", "shelf_list", "shelf_find", "shelf_open", "obsidian_list"]);
 const FLASH_CHANGES = new Set(["flash_add", "flash_grade", "flash_put", "flash_edit", "flash_remove", "flash_move", "flash_set_add", "flash_set_name", "flash_set_remove", "flash_set_restore", "flash_set_exam", "flash_star", "flash_unlearn"]);
 
-const VAULT_CHANGES = new Set(["vault_confirm", "vault_unlock", "vault_unlock_code", "vault_lock", "vault_save", "vault_trash", "vault_restore", "vault_erase", "vault_import"]);
+const VAULT_CHANGES = new Set(["vault_confirm", "vault_unlock", "vault_unlock_code", "vault_lock", "vault_save", "vault_trash", "vault_restore", "vault_erase", "vault_import", "vault_browser_import"]);
 
 const BOOK_CHANGES = new Set(["book_pick", "book_add", "book_edit", "book_mark", "book_unmark", "book_remove"]);
 

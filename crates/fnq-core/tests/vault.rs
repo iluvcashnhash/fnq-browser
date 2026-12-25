@@ -8,6 +8,7 @@ use fnq_core::vault_api::{IDLE_MS, Session, VaultDesktop, VaultRequest, handle};
 use fnq_core::{Error, Result};
 use serde_json::{Value, json};
 use tempfile::TempDir;
+use zeroize::Zeroizing;
 
 struct Fake {
     now: Cell<i64>,
@@ -15,6 +16,11 @@ struct Fake {
     cancel: Cell<bool>,
     no_enclave: Cell<bool>,
     copied: RefCell<String>,
+    /// Where the made-up browsers lie.
+    home: PathBuf,
+    /// The services that the Keychain was asked for.
+    asked: RefCell<Vec<String>>,
+    browser_password: Cell<Option<&'static str>>,
     /// Runs while the person is looking at a Touch ID window.
     meanwhile: RefCell<Option<Box<dyn FnOnce()>>>,
 }
@@ -44,6 +50,14 @@ impl VaultDesktop for Fake {
         *self.copied.borrow_mut() = text.into();
         Ok(())
     }
+    fn home(&self) -> Result<PathBuf> {
+        Ok(self.home.clone())
+    }
+    fn browser_password(&self, service: &str, account: &str) -> Result<Zeroizing<Vec<u8>>> {
+        self.asked.borrow_mut().push(format!("{service}/{account}"));
+        self.wait();
+        self.browser_password.get().map(|p| Zeroizing::new(p.into())).ok_or(Error::BrowserKeyDenied)
+    }
 }
 
 impl Fake {
@@ -70,6 +84,9 @@ impl Env {
             cancel: Cell::new(false),
             no_enclave: Cell::new(false),
             copied: RefCell::default(),
+            home: dir.path().join("home"),
+            asked: RefCell::default(),
+            browser_password: Cell::new(Some(PASSWORD)),
             meanwhile: RefCell::default(),
         };
         Env { session: Mutex::new(Session::new(dir.path().join("vault.fnq"))), dir, fake }
@@ -295,6 +312,41 @@ fn import_reads_a_browser_export_once_and_can_delete_it() {
 }
 
 #[test]
+fn import_reads_the_files_of_safari_and_firefox() {
+    let (env, _) = Env::ready();
+    let run = |text: &str| {
+        std::fs::write(&env.fake.csv, text).unwrap();
+        env.call(json!({"op": "vault_import"}))
+    };
+    let safari = "Title,URL,Username,Password,Notes,OTPAuth\n\
+        Shop,https://shop.test/,ann,pw,hi,otpauth://totp/Shop:ann?secret=GEZDGNBVGY3TQOJQ&issuer=Shop\n\
+        Mail,https://mail.test/,ann,pw2,,\n";
+    assert_eq!(run(safari).unwrap(), json!({"added": 2, "same": 0, "skipped": 0}));
+    let list = json!(env.list().unwrap());
+    assert_eq!([&list[0]["title"], &list[1]["title"]], ["Mail", "Shop"]);
+    let shop = env.call(json!({"op": "vault_get", "id": list[1]["id"]})).unwrap();
+    assert_eq!(shop["note"], "hi");
+    assert!(shop["data"]["otp"].as_str().unwrap().contains("GEZDGNBVGY3TQOJQ"), "the code would be lost: {shop}");
+
+    let firefox = "\"url\",\"username\",\"password\",\"httpRealm\",\"formActionOrigin\",\"guid\"\n\
+        \"https://fox.test\",\"ann\",\"pw3\",,\"https://fox.test\",\"{1}\"\n";
+    assert_eq!(run(firefox).unwrap()["added"], 1);
+
+    let cards = r#"{"metadata": {"data_type": "payment_cards", "schema_version": 1}, "payment_cards": [
+        {"card_number": "4111111111111111", "card_name": "Trips", "cardholder_name": "ANN LEE",
+         "card_expiration_month": 3, "card_expiration_year": 2031, "card_last_used_time_usec": 1722730594744987},
+        {"card_number": "5555555555554444"}, {"card_number": "not a card"}]}"#;
+    assert_eq!(run(cards).unwrap(), json!({"added": 2, "same": 0, "skipped": 1}));
+    assert_eq!(run(cards).unwrap(), json!({"added": 0, "same": 2, "skipped": 1}));
+    let list = json!(env.list().unwrap());
+    let trips = list.as_array().unwrap().iter().find(|i| i["title"] == "Trips").unwrap();
+    let card = env.call(json!({"op": "vault_get", "id": trips["id"]})).unwrap();
+    assert_eq!(card["data"]["number"], "4111111111111111");
+    assert_eq!([&card["data"]["holder"], &card["data"]["month"], &card["data"]["year"]], ["ANN LEE", "03", "2031"]);
+    assert!(matches!(run(r#"{"bookmarks": []}"#), Err(Error::Invalid(_))));
+}
+
+#[test]
 fn copying_goes_through_the_system_not_the_page() {
     let (env, _) = Env::ready();
     let id = env.login("example.com", "pw");
@@ -505,4 +557,344 @@ fn weak_and_repeated_passwords_are_pointed_out() {
     env.call(json!({"op": "vault_trash", "id": twice})).unwrap();
     let risks: Vec<Value> = env.list().unwrap().into_iter().filter(|i| i["trashed"] == false).map(|i| i["risk"].clone()).collect();
     assert_eq!(json!(risks), json!(["weak", null, null, "reused", "reused", null]));
+}
+
+/* ---------- other browsers ---------- */
+
+/// Of the made-up browsers. No real one has it.
+const PASSWORD: &str = "made-up password";
+
+fn sealed_with(password: &str, plain: &[u8]) -> Vec<u8> {
+    use cbc::cipher::{BlockEncryptMut, KeyIvInit, block_padding::Pkcs7};
+    let mut key = [0u8; 16];
+    pbkdf2::pbkdf2_hmac::<sha1::Sha1>(password.as_bytes(), b"saltysalt", 1003, &mut key);
+    let mut body = [plain, &[0; 16]].concat(); // with room for the padding
+    let cipher = cbc::Encryptor::<aes::Aes128>::new(&key.into(), &[b' '; 16].into());
+    [b"v10", cipher.encrypt_padded_mut::<Pkcs7>(&mut body, plain.len()).unwrap()].concat()
+}
+
+fn sealed(plain: &str) -> Vec<u8> {
+    sealed_with(PASSWORD, plain.as_bytes())
+}
+
+/// Tables as Chromium makes them.
+const LOGINS: &str = "
+    CREATE TABLE meta(key LONGVARCHAR NOT NULL UNIQUE PRIMARY KEY, value LONGVARCHAR);
+    CREATE TABLE logins (origin_url VARCHAR NOT NULL, action_url VARCHAR, username_element VARCHAR,
+        username_value VARCHAR, password_element VARCHAR, password_value BLOB, submit_element VARCHAR,
+        signon_realm VARCHAR NOT NULL, date_created INTEGER NOT NULL, blacklisted_by_user INTEGER NOT NULL,
+        scheme INTEGER NOT NULL, password_type INTEGER, times_used INTEGER, form_data BLOB, display_name VARCHAR,
+        icon_url VARCHAR, federation_url VARCHAR, id INTEGER PRIMARY KEY AUTOINCREMENT, date_last_used INTEGER NOT NULL DEFAULT 0,
+        UNIQUE (origin_url, username_element, username_value, password_element, signon_realm));";
+const NOTES: &str = "
+    CREATE TABLE password_notes (id INTEGER PRIMARY KEY AUTOINCREMENT,
+        parent_id INTEGER NOT NULL REFERENCES logins ON UPDATE CASCADE ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
+        key VARCHAR NOT NULL, value BLOB, date_created INTEGER NOT NULL, confidential INTEGER, UNIQUE (parent_id, key));";
+const CARDS: &str = "
+    CREATE TABLE credit_cards (guid VARCHAR PRIMARY KEY, name_on_card VARCHAR, expiration_month INTEGER,
+        expiration_year INTEGER, card_number_encrypted BLOB, date_modified INTEGER NOT NULL DEFAULT 0,
+        origin VARCHAR DEFAULT '', use_count INTEGER NOT NULL DEFAULT 0, use_date INTEGER NOT NULL DEFAULT 0,
+        billing_address_id VARCHAR, nickname VARCHAR);
+    CREATE TABLE local_stored_cvc (guid VARCHAR PRIMARY KEY NOT NULL, value_encrypted VARCHAR NOT NULL, last_updated_timestamp INTEGER NOT NULL);
+    CREATE TABLE masked_credit_cards (id VARCHAR, name_on_card VARCHAR, network VARCHAR, last_four VARCHAR,
+        exp_month INTEGER DEFAULT 0, exp_year INTEGER DEFAULT 0, bank_name VARCHAR, nickname VARCHAR);";
+
+impl Env {
+    /// A profile of a made-up browser, with a name in `Local State`.
+    fn profile(&self, folder: &str, dir: &str, name: &str) -> PathBuf {
+        let root = self.fake.home.join("Library/Application Support").join(folder);
+        std::fs::create_dir_all(root.join(dir)).unwrap();
+        let mut state: Value =
+            std::fs::read(root.join("Local State")).map_or(json!({}), |b| serde_json::from_slice(&b).unwrap());
+        state["profile"]["info_cache"][dir] = json!({"name": name, "user_name": "ann@example.com"});
+        std::fs::write(root.join("Local State"), state.to_string()).unwrap();
+        root.join(dir)
+    }
+    fn chrome(&self) -> PathBuf {
+        self.profile("Google/Chrome", "Default", "Ann")
+    }
+    fn sources(&self) -> Vec<Value> {
+        self.call(json!({"op": "vault_browsers"})).unwrap()["sources"].as_array().unwrap().clone()
+    }
+    fn take(&self, source: &str, passwords: bool, cards: bool) -> Result<Value> {
+        let done = self.call(json!({"op": "vault_browser_import", "source": source, "passwords": passwords, "cards": cards}));
+        let left: Vec<_> = std::fs::read_dir(self.dir.path()).unwrap().map(|e| e.unwrap().file_name()).collect();
+        assert!(left.iter().all(|n| !n.to_string_lossy().starts_with("browser-copy")), "{left:?}");
+        done
+    }
+    /// Everything of one kind in the vault, by title.
+    fn items(&self) -> Vec<Value> {
+        let get = |i: &Value| self.call(json!({"op": "vault_get", "id": i["id"]})).unwrap();
+        self.list().unwrap().iter().map(get).collect()
+    }
+}
+
+fn database(path: PathBuf, tables: &str) -> rusqlite::Connection {
+    let db = rusqlite::Connection::open(path).unwrap();
+    db.execute_batch(tables).unwrap();
+    db
+}
+
+fn add_login(db: &rusqlite::Connection, site: &str, user: &str, password: &[u8], never: bool) -> i64 {
+    db.execute(
+        "INSERT INTO logins (origin_url, username_element, username_value, password_element, password_value, signon_realm, date_created, blacklisted_by_user, scheme)
+         VALUES (?1, 'u', ?2, 'p', ?3, ?1, 13300000000000000, ?4, 0)",
+        rusqlite::params![site, user, password, never],
+    )
+    .unwrap();
+    db.last_insert_rowid()
+}
+
+fn add_note(db: &rusqlite::Connection, login: i64, key: &str, note: &[u8]) {
+    db.execute("INSERT INTO password_notes (parent_id, key, value, date_created) VALUES (?1, ?2, ?3, 1)", rusqlite::params![login, key, note]).unwrap();
+}
+
+fn add_card(db: &rusqlite::Connection, guid: &str, date: (i64, i64), number: &[u8], nickname: &str) {
+    db.execute(
+        "INSERT INTO credit_cards (guid, name_on_card, expiration_month, expiration_year, card_number_encrypted, nickname) VALUES (?1, 'Ann Example', ?2, ?3, ?4, ?5)",
+        rusqlite::params![guid, date.0, date.1, number, nickname],
+    )
+    .unwrap();
+}
+
+/// Every file below a folder with its bytes.
+fn files(dir: &Path) -> std::collections::BTreeMap<PathBuf, Vec<u8>> {
+    let mut out = std::collections::BTreeMap::new();
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            out.extend(files(&path));
+        } else {
+            out.insert(path.clone(), std::fs::read(path).unwrap());
+        }
+    }
+    out
+}
+
+#[test]
+fn browsers_are_listed_without_asking_for_a_key() {
+    let env = Env::empty();
+    assert_eq!(env.sources(), Vec::<Value>::new());
+    let chrome = env.chrome();
+    let work = env.profile("Google/Chrome", "Profile 1", "Работа");
+    env.profile("net.imput.helium", "Default", "");
+    let db = database(chrome.join("Login Data"), LOGINS);
+    add_login(&db, "https://a.test/", "ann", &sealed("x"), false);
+    add_login(&db, "https://never.test/", "", b"", true);
+    add_login(&db, "https://with-google.test/", "ann", b"", false);
+    add_login(&database(chrome.join("Login Data For Account"), LOGINS), "https://b.test/", "ann", &sealed("x"), false);
+    let db = database(chrome.join("Web Data"), CARDS);
+    add_card(&db, "1", (1, 2030), &sealed("4111111111111111"), "");
+    db.execute("INSERT INTO masked_credit_cards (id, last_four) VALUES ('s', '1234')", []).unwrap();
+    std::fs::write(work.join("Login Data"), "not a database, and long enough to be looked at").unwrap();
+    // A locked vault, or none at all, is no obstacle: there are no secrets in the answer.
+    let list = env.sources();
+    assert_eq!(list, [
+        json!({"id": "chrome/Default", "browser": "Google Chrome", "profile": "Ann", "logins": 2, "cards": 1, "masked": 1}),
+        json!({"id": "chrome/Profile 1", "browser": "Google Chrome", "profile": "Работа", "logins": null, "cards": null, "masked": null}),
+        json!({"id": "helium/Default", "browser": "Helium", "profile": "Default", "logins": 0, "cards": 0, "masked": 0}),
+    ]);
+    assert!(env.fake.asked.borrow().is_empty());
+    assert!(matches!(env.take("chrome/Default", true, true), Err(Error::NotFound | Error::Locked)));
+    assert!(env.fake.asked.borrow().is_empty(), "macOS must not ask in vain");
+}
+
+#[test]
+fn passwords_and_cards_come_straight_from_a_browser() {
+    let (env, _) = Env::ready();
+    let chrome = env.chrome();
+    let db = database(chrome.join("Login Data"), &format!("{LOGINS}{NOTES}"));
+    let shop = add_login(&db, "https://shop.test/login?next=1", "ann", &sealed("пароль, \"1\""), false);
+    add_note(&db, shop, "", &sealed("two\nlines"));
+    add_note(&db, shop, "PasswordBackup", &sealed("the old one"));
+    add_login(&db, "https://never.test/", "", b"", true);
+    add_login(&db, "https://with-google.test/", "ann", b"", false);
+    add_login(&db, "https://with-other.test/", "ann", &sealed(""), false);
+    add_login(&db, "android://hash@com.app/", "ann", &sealed("x"), false);
+    add_login(&database(chrome.join("Login Data For Account"), LOGINS), "https://mail.test/", "bob", &sealed("pw"), false);
+    let db = database(chrome.join("Web Data"), CARDS);
+    add_card(&db, "1", (3, 2031), &sealed("4111111111111111"), "Food");
+    add_card(&db, "2", (0, 0), &sealed("5500 0000 0000 0004"), "");
+    add_card(&db, "3", (1, 2030), &sealed("4111x11111111111"), "");
+    add_card(&db, "4", (1, 2030), &sealed("1234"), "");
+    db.execute_batch("INSERT INTO masked_credit_cards (id, last_four) VALUES ('a', '1234'), ('b', '5678');
+        INSERT INTO local_stored_cvc VALUES ('1', 'x', 1)").unwrap();
+    let done = env.take("chrome/Default", true, true).unwrap();
+    assert_eq!(done, json!({
+        "passwords": {"added": 2, "same": 0, "skipped": 1},
+        "cards": {"added": 2, "same": 0, "skipped": 2, "masked": 2},
+    }));
+    assert_eq!(*env.fake.asked.borrow(), ["Chrome Safe Storage/Chrome"], "one question for both kinds");
+    let items = env.items();
+    let titles: Vec<_> = items.iter().map(|i| i["title"].as_str().unwrap()).collect();
+    assert_eq!(titles, ["Ann Example", "Food", "mail.test", "shop.test"]);
+    assert_eq!(items[0]["data"], json!({"kind": "card", "holder": "Ann Example", "number": "5500000000000004", "month": "", "year": ""}));
+    assert_eq!(items[1]["data"], json!({"kind": "card", "holder": "Ann Example", "number": "4111111111111111", "month": "03", "year": "2031"}));
+    assert_eq!(items[3]["data"]["sites"], json!(["https://shop.test"]));
+    assert_eq!((&items[3]["data"]["username"], &items[3]["data"]["password"]), (&json!("ann"), &json!("пароль, \"1\"")));
+    assert_eq!(items[3]["note"], "two\nlines");
+
+    // Again: nothing new. A twin in the trash does not count, and neither does one typed by hand in another way.
+    assert_eq!(env.take("chrome/Default", true, true).unwrap(), json!({
+        "passwords": {"added": 0, "same": 2, "skipped": 1},
+        "cards": {"added": 0, "same": 2, "skipped": 2, "masked": 2},
+    }));
+    env.call(json!({"op": "vault_trash", "id": items[1]["id"]})).unwrap();
+    env.call(json!({"op": "vault_save", "title": "By hand", "note": "mine",
+        "data": {"kind": "card", "holder": "", "number": "4111 1111 1111 1111", "month": "3", "year": "31"}})).unwrap();
+    env.call(json!({"op": "vault_trash", "id": items[2]["id"]})).unwrap();
+    let done = env.take("chrome/Default", true, true).unwrap();
+    assert_eq!((&done["passwords"]["added"], &done["cards"]["added"]), (&json!(1), &json!(0)));
+}
+
+#[test]
+fn only_what_was_chosen_is_taken() {
+    let (env, _) = Env::ready();
+    let chrome = env.chrome();
+    add_login(&database(chrome.join("Login Data"), LOGINS), "https://a.test/", "ann", &sealed("pw"), false);
+    let db = database(chrome.join("Web Data"), CARDS);
+    db.execute("INSERT INTO masked_credit_cards (id, last_four) VALUES ('s', '1234')", []).unwrap();
+    assert!(matches!(env.take("chrome/Default", false, false), Err(Error::Invalid(_))));
+    assert_eq!(env.take("chrome/Default", false, true).unwrap(),
+        json!({"passwords": null, "cards": {"added": 0, "same": 0, "skipped": 0, "masked": 1}}));
+    assert!(env.fake.asked.borrow().is_empty(), "nothing there needs the key");
+    assert_eq!(env.take("chrome/Default", true, false).unwrap(),
+        json!({"passwords": {"added": 1, "same": 0, "skipped": 0}, "cards": null}));
+}
+
+#[test]
+fn a_twin_from_a_csv_file_is_recognized() {
+    let (env, _) = Env::ready();
+    std::fs::write(&env.fake.csv, "name,url,username,password,note\nShop,https://shop.test/login,ann,pw,hi\n").unwrap();
+    env.call(json!({"op": "vault_import"})).unwrap();
+    let db = database(env.chrome().join("Login Data"), &format!("{LOGINS}{NOTES}"));
+    let shop = add_login(&db, "https://shop.test/login", "ann", &sealed("pw"), false);
+    add_note(&db, shop, "", &sealed("hi"));
+    assert_eq!(env.take("chrome/Default", true, false).unwrap()["passwords"], json!({"added": 0, "same": 1, "skipped": 0}));
+}
+
+#[test]
+fn a_refusal_or_a_wrong_key_brings_nothing() {
+    let (env, _) = Env::ready();
+    let chrome = env.chrome();
+    let db = database(chrome.join("Login Data"), &format!("{LOGINS}{NOTES}"));
+    for n in 0..300 {
+        add_login(&db, "https://a.test/", &format!("ann{n}"), &sealed(&format!("password {n}")), false);
+    }
+    add_card(&database(chrome.join("Web Data"), CARDS), "1", (1, 2030), &sealed("4111111111111111"), "");
+    env.fake.browser_password.set(None);
+    let refused = env.take("chrome/Default", true, true).unwrap_err();
+    assert_eq!(refused.code(), "browser_key_denied");
+    env.fake.browser_password.set(Some("another password"));
+    assert_eq!(env.take("chrome/Default", true, true).unwrap(), json!({
+        "passwords": {"added": 0, "same": 0, "skipped": 300},
+        "cards": {"added": 0, "same": 0, "skipped": 1, "masked": 0},
+    }));
+    assert_eq!(env.list().unwrap().len(), 0);
+}
+
+#[test]
+fn what_cannot_be_read_is_counted_and_left_out() {
+    let (env, _) = Env::ready();
+    let db = database(env.chrome().join("Login Data"), &format!("{LOGINS}{NOTES}"));
+    let good = sealed("pw");
+    let mut other_version = good.clone();
+    other_version[2] = b'1';
+    let odd: [&[u8]; 6] = [&other_version, b"v10", b"plain text", &good[..18], &good[..10], &sealed_with(PASSWORD, &[0xff, 0xfe])];
+    for (n, bad) in odd.iter().enumerate() {
+        add_login(&db, &format!("https://{n}.test/"), "ann", bad, false);
+    }
+    let noted = add_login(&db, "https://noted.test/", "ann", &good, false);
+    add_note(&db, noted, "", b"v11 something");
+    add_login(&db, "https://long.test/", "ann", &sealed(&"x".repeat(10_001)), false);
+    add_login(&db, "https://good.test/", "ann", &good, false);
+    assert_eq!(env.take("chrome/Default", true, false).unwrap()["passwords"], json!({"added": 1, "same": 0, "skipped": 8}));
+    assert_eq!(env.list().unwrap()[0]["title"], "good.test");
+}
+
+#[test]
+fn a_running_browser_is_not_disturbed() {
+    let (env, _) = Env::ready();
+    let chrome = env.chrome();
+    // Held open and locked, with the newest entries only in the log, as in a browser that is running.
+    let db = database(chrome.join("Login Data"), &format!("PRAGMA journal_mode = WAL; PRAGMA wal_autocheckpoint = 0; {LOGINS}"));
+    add_login(&db, "https://log.test/", "ann", &sealed("pw"), false);
+    let cards = database(chrome.join("Web Data"), &format!("PRAGMA locking_mode = EXCLUSIVE; {CARDS}"));
+    add_card(&cards, "1", (1, 2030), &sealed("4111111111111111"), "");
+    assert!(std::fs::metadata(chrome.join("Login Data-wal")).unwrap().len() > 0);
+    let before = files(&env.fake.home);
+    assert_eq!((&env.sources()[0]["logins"], &env.sources()[0]["cards"]), (&json!(1), &json!(1)));
+    let done = env.take("chrome/Default", true, true).unwrap();
+    assert_eq!((&done["passwords"]["added"], &done["cards"]["added"]), (&json!(1), &json!(1)));
+    assert!(files(&env.fake.home) == before, "the browser's files stay as they were, and no new ones appear");
+}
+
+#[test]
+fn a_change_that_was_cut_off_is_not_taken() {
+    let (env, _) = Env::ready();
+    let chrome = env.chrome();
+    let db = database(chrome.join("Login Data"), LOGINS);
+    add_login(&db, "https://kept.test/", "ann", &sealed("pw"), false);
+    let before = std::fs::read(chrome.join("Login Data")).unwrap();
+    // The unfinished change is on the disk already, and only the journal knows the way back.
+    db.execute_batch("BEGIN; UPDATE logins SET password_value = x'00'").unwrap();
+    db.cache_flush().unwrap();
+    assert!(std::fs::read(chrome.join("Login Data")).unwrap() != before);
+    assert_eq!(env.take("chrome/Default", true, false).unwrap()["passwords"], json!({"added": 1, "same": 0, "skipped": 0}));
+    db.execute_batch("ROLLBACK").unwrap();
+}
+
+#[test]
+fn older_versions_with_fewer_tables_work_too() {
+    let (env, _) = Env::ready();
+    let chrome = env.chrome();
+    add_login(&database(chrome.join("Login Data"), LOGINS), "https://a.test/", "ann", &sealed("pw"), false);
+    database(chrome.join("Login Data For Account"), "CREATE TABLE meta(key LONGVARCHAR, value LONGVARCHAR)");
+    let db = database(chrome.join("Web Data"), "CREATE TABLE credit_cards (guid VARCHAR PRIMARY KEY, name_on_card VARCHAR,
+        expiration_month INTEGER, expiration_year INTEGER, card_number_encrypted BLOB, date_modified INTEGER NOT NULL DEFAULT 0)");
+    db.execute("INSERT INTO credit_cards VALUES ('1', 'Ann', 12, 2029, ?1, 0)", [sealed("4111111111111111")]).unwrap();
+    assert_eq!(env.take("chrome/Default", true, true).unwrap(), json!({
+        "passwords": {"added": 1, "same": 0, "skipped": 0},
+        "cards": {"added": 1, "same": 0, "skipped": 0, "masked": 0},
+    }));
+    let opera = env.profile("com.operasoftware.Opera", "", "");
+    add_login(&database(opera.join("Login Data"), LOGINS), "https://o.test/", "ann", &sealed("pw"), false);
+    assert_eq!(env.sources()[1]["id"], "opera", "it used to keep its only profile right in its folder");
+    assert_eq!(env.take("opera", true, false).unwrap()["passwords"]["added"], 1);
+}
+
+#[test]
+fn only_a_listed_id_counts() {
+    let (env, _) = Env::ready();
+    let chrome = env.chrome();
+    add_login(&database(chrome.join("Login Data"), LOGINS), "https://a.test/", "ann", &sealed("pw"), false);
+    // Even a browser's own list must not lead out of its folder.
+    let outside = env.profile("Google/Chrome", "../Elsewhere", "Outside");
+    add_login(&database(outside.join("Login Data"), LOGINS), "https://b.test/", "ann", &sealed("pw"), false);
+    env.profile("Google/Chrome", "Default/.", "Twice");
+    assert_eq!(env.sources().len(), 1);
+    for id in ["", "chrome", "chrome/", "chrome/Profile 9", "chrome/../Elsewhere", "chrome/Default/../Default", "chrome/Default/",
+        "chrome/Default/.", "../Chrome/Default", "firefox/Default", chrome.to_str().unwrap()] {
+        assert!(matches!(env.take(id, true, true), Err(Error::NotFound)), "{id}");
+    }
+    assert!(env.fake.asked.borrow().is_empty());
+}
+
+#[test]
+fn a_damaged_file_is_an_error_of_its_own() {
+    let (env, _) = Env::ready();
+    std::fs::write(env.chrome().join("Login Data"), "not a database, and long enough to be looked at").unwrap();
+    assert_eq!(env.take("chrome/Default", true, false).unwrap_err().code(), "browser_files");
+    assert!(env.fake.asked.borrow().is_empty());
+}
+
+#[test]
+fn a_lock_while_macos_asks_wins() {
+    let (env, _) = Env::ready();
+    add_login(&database(env.chrome().join("Login Data"), LOGINS), "https://a.test/", "ann", &sealed("pw"), false);
+    let env: &'static Env = Box::leak(Box::new(env));
+    *env.fake.meanwhile.borrow_mut() = Some(Box::new(|| env.session.lock().unwrap().lock()));
+    assert!(matches!(env.take("chrome/Default", true, false), Err(Error::Locked)));
+    env.call(json!({"op": "vault_unlock"})).unwrap();
+    assert_eq!(env.list().unwrap().len(), 0);
 }

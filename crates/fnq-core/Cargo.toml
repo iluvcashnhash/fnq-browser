@@ -19,6 +19,10 @@ p256 = { version = "0.13", default-features = false, features = ["ecdh", "std"] 
 hkdf = "0.12"
 hmac = "0.12"
 sha1 = "0.10"
+# These three open the passwords of other browsers, which are encrypted in this old way.
+aes = { version = "0.8", features = ["zeroize"] }
+cbc = { version = "0.1", features = ["zeroize"] }
+pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
 sha2 = "0.10"
 csv = "1"
 base64 = "0.22"

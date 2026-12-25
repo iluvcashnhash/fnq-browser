@@ -4,12 +4,13 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard};
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use url::Url;
 use zeroize::Zeroizing;
 
 use crate::api::{Desktop, MAX_NAME, Pick, clip, page, web_url};
+use crate::browsers::{Found, sources};
 use crate::store::Record;
 use crate::vault::{Key, Method, Slot, SlotKind, Vault, new_password, new_recovery, slots};
 use crate::vault_item::{Secret, VaultData, VaultItem};
@@ -29,6 +30,11 @@ pub trait VaultDesktop: Desktop {
     fn enclave_agree(&self, blob: &[u8], ephemeral: &[u8]) -> Result<Option<Key>>;
     /// Copies without leaving traces in clipboard managers, and clears it later.
     fn copy_secret(&self, text: &str) -> Result<()>;
+    /// The home folder, where other browsers keep their profiles.
+    fn home(&self) -> Result<PathBuf>;
+    /// Another browser's password in the Keychain. macOS asks the person, and a refusal
+    /// is [`Error::BrowserKeyDenied`].
+    fn browser_password(&self, service: &str, account: &str) -> Result<Zeroizing<Vec<u8>>>;
 }
 
 #[derive(Debug, Deserialize)]
@@ -59,6 +65,10 @@ pub enum VaultRequest {
     VaultGenerate {},
     VaultImport {},
     VaultImportCleanup {},
+    /// Other browsers on this Mac that passwords and cards can be taken from. Reads no secrets.
+    VaultBrowsers {},
+    /// `source` is an id from [`VaultRequest::VaultBrowsers`].
+    VaultBrowserImport { source: String, passwords: bool, cards: bool },
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -108,6 +118,11 @@ impl Session {
     /// True once after the vault has closed, for whatever reason.
     pub fn take_closed(&mut self) -> bool {
         std::mem::take(&mut self.closed)
+    }
+
+    /// The folder of the vault, which only this person can read.
+    fn room(&self) -> Result<PathBuf> {
+        self.path.parent().map(PathBuf::from).ok_or(Error::NotFound)
     }
 
     fn vault(&mut self, now: i64) -> Result<&mut Vault> {
@@ -302,13 +317,55 @@ pub fn handle(session: &Mutex<Session>, request: VaultRequest, desktop: &dyn Vau
             let mut s = enter(session)?;
             let done = import(s.vault(now())?, &bytes, now())?;
             s.imported = Some(path);
-            Ok(done)
+            Ok(json!(done))
         }
         VaultRequest::VaultImportCleanup {} => {
             // Only the file that was just imported can be deleted, never a path from the page.
             let path = enter(session)?.imported.take().ok_or(Error::NotFound)?;
             std::fs::remove_file(path).map_err(|e| Error::Desktop(e.to_string()))?;
             Ok(Value::Null)
+        }
+        VaultRequest::VaultBrowsers {} => {
+            let room = enter(session)?.room()?;
+            let list: Vec<Value> = sources(&desktop.home()?)
+                .iter()
+                .map(|s| {
+                    // One profile that cannot be read must not hide the others.
+                    let counts = s.count(&room).ok();
+                    json!({
+                        "id": s.id, "browser": s.browser.name, "profile": s.profile,
+                        "logins": counts.as_ref().map(|c| c.logins),
+                        "cards": counts.as_ref().map(|c| c.cards),
+                        "masked": counts.as_ref().map(|c| c.masked),
+                    })
+                })
+                .collect();
+            Ok(json!({ "sources": list }))
+        }
+        VaultRequest::VaultBrowserImport { source, passwords, cards } => {
+            if !passwords && !cards {
+                return Err(Error::Invalid("nothing is chosen"));
+            }
+            let room = {
+                let mut s = enter(session)?;
+                s.vault(now())?;
+                s.room()?
+            };
+            let source = sources(&desktop.home()?).into_iter().find(|s| s.id == source).ok_or(Error::NotFound)?;
+            let sealed = source.read(&room, passwords, cards)?;
+            let found = sealed.open(|| desktop.browser_password(source.browser.service, source.browser.account))?;
+            let mut s = enter(session)?;
+            let now = now();
+            let vault = s.vault(now)?;
+            vault.write(|_| {
+                let put_in = |rows: Option<Vec<_>>| rows.map(|r| keep(vault, r.into_iter().map(Ok), now)).transpose();
+                let passwords = json!(put_in(found.logins)?);
+                let mut cards = json!(put_in(found.cards)?);
+                if !cards.is_null() {
+                    cards["masked"] = json!(found.masked);
+                }
+                Ok(json!({ "passwords": passwords, "cards": cards }))
+            })
         }
     }
 }
@@ -505,64 +562,138 @@ fn same_site(a: &str, b: &str) -> bool {
     bare(a) == bare(b)
 }
 
-/// Reads the CSV that Chromium browsers export: name, url, username, password, note.
-fn import(vault: &Vault, bytes: &[u8], now: i64) -> Result<Value> {
-    let broken = |_| Error::Invalid("not a password export");
+/// How many entries of one kind went into the vault, were there already, or could not be taken.
+#[derive(Default, Serialize)]
+struct Tally {
+    added: usize,
+    same: usize,
+    skipped: usize,
+}
+
+/// Reads what other browsers export: passwords as CSV, and the cards of Safari as JSON.
+fn import(vault: &Vault, bytes: &[u8], now: i64) -> Result<Tally> {
     let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes);
+    if bytes.trim_ascii_start().starts_with(b"{") { import_cards(vault, bytes, now) } else { import_logins(vault, bytes, now) }
+}
+
+/// Safari's file of cards. Apple describes it under "Importing data exported from Safari".
+#[derive(Deserialize)]
+struct SafariCards {
+    payment_cards: Vec<SafariCard>,
+}
+
+#[derive(Deserialize)]
+struct SafariCard {
+    card_number: Secret,
+    #[serde(default)]
+    card_name: Option<String>,
+    #[serde(default)]
+    cardholder_name: Option<String>,
+    #[serde(default)]
+    card_expiration_month: Option<u8>,
+    #[serde(default)]
+    card_expiration_year: Option<u16>,
+}
+
+fn import_cards(vault: &Vault, bytes: &[u8], now: i64) -> Result<Tally> {
+    let file: SafariCards = serde_json::from_slice(bytes).map_err(|_| Error::Invalid("not a card export"))?;
+    let rows = file.payment_cards.into_iter().map(|c| {
+        let data = VaultData::Card {
+            holder: c.cardholder_name.unwrap_or_default(),
+            number: c.card_number,
+            month: c.card_expiration_month.map(|m| format!("{m:02}")).unwrap_or_default(),
+            year: c.card_expiration_year.map(|y| y.to_string()).unwrap_or_default(),
+        };
+        Ok(Some(Found { title: c.card_name.unwrap_or_default(), note: Secret::default(), data }))
+    });
+    vault.write(|_| keep(vault, rows, now))
+}
+
+/// Columns of Chromium: name, url, username, password, note. Safari has its own names for some and codes besides,
+/// and Firefox has no names and no notes.
+fn import_logins(vault: &Vault, bytes: &[u8], now: i64) -> Result<Tally> {
+    let broken = |_| Error::Invalid("not a password export");
     let mut csv = csv::ReaderBuilder::new().flexible(true).from_reader(bytes);
     let headers = csv.headers().map_err(broken)?.clone();
     let column = |name: &str| headers.iter().position(|h| h.trim().eq_ignore_ascii_case(name));
     let (Some(url), Some(user), Some(pass)) = (column("url"), column("username"), column("password")) else {
         return Err(Error::Invalid("not a password export"));
     };
-    let (name, note) = (column("name"), column("note"));
-    vault.write(|store| {
-        // Something in the trash does not count as already here.
-        let mut known: Vec<(VaultData, Secret)> =
-            store.vault_items()?.into_iter().filter(|i| !i.trashed).map(|i| (i.data, i.note)).collect();
-        let (mut added, mut same, mut skipped) = (0, 0, 0);
-        for row in csv.records() {
-            let row = row.map_err(broken)?;
-            let cell = |i: Option<usize>| i.and_then(|i| row.get(i)).unwrap_or_default();
-            let data = VaultData::Login {
-                sites: vec![cell(Some(url)).to_owned()],
-                username: cell(Some(user)).to_owned(),
-                password: Secret::new(cell(Some(pass))),
-                old: Vec::new(),
-                otp: Secret::default(),
-            };
-            let note = Secret::new(cell(note));
-            // Entries of Android apps have no web address, so they cannot be filled.
-            // Nothing is ever shortened: the person may delete the file afterwards.
-            let (Ok(data), Ok(())) = (checked(data, None), check_len(note.expose())) else {
-                skipped += 1;
-                continue;
-            };
-            let twin = |(k, n): &(VaultData, Secret)| *n == note && match (k, &data) {
-                (
-                    VaultData::Login { sites: s1, username: u1, password: p1, .. },
-                    VaultData::Login { sites: s2, username: u2, password: p2, .. },
-                ) => u1 == u2 && p1 == p2 && s2.iter().all(|s| s1.contains(s)),
-                _ => false,
-            };
-            if known.iter().any(twin) {
-                same += 1;
-                continue;
-            }
-            let title = clip(cell(name).trim(), MAX_NAME);
-            let item = VaultItem {
-                id: new_id()?,
-                title: if title.is_empty() { default_title(&data) } else { title },
-                note: note.clone(),
-                trashed: false,
-                created: now,
-                updated: now,
-                data: data.clone(),
-            };
-            put(vault, &item)?;
-            known.push((data, note));
-            added += 1;
+    let name = column("name").or_else(|| column("title"));
+    let note = column("note").or_else(|| column("notes"));
+    let code = column("otpauth");
+    let rows = csv.records().map(|row| {
+        let row = row.map_err(broken)?;
+        let cell = |i: Option<usize>| i.and_then(|i| row.get(i)).unwrap_or_default();
+        let data = VaultData::Login {
+            sites: vec![cell(Some(url)).to_owned()],
+            username: cell(Some(user)).to_owned(),
+            password: Secret::new(cell(Some(pass))),
+            old: Vec::new(),
+            otp: Secret::new(cell(code)),
+        };
+        Ok(Some(Found { title: cell(name).to_owned(), note: Secret::new(cell(note)), data }))
+    });
+    vault.write(|_| keep(vault, rows, now))
+}
+
+/// Puts in what is not there yet. `None` stands for an entry that could not be read.
+/// Call it inside [`Vault::write`], so that a failure leaves nothing behind.
+fn keep(vault: &Vault, rows: impl IntoIterator<Item = Result<Option<Found>>>, now: i64) -> Result<Tally> {
+    // Something in the trash does not count as already here.
+    let mut known: Vec<(VaultData, Secret)> =
+        vault.store.vault_items()?.into_iter().filter(|i| !i.trashed).map(|i| (i.data, i.note)).collect();
+    let mut tally = Tally::default();
+    for row in rows {
+        // Entries of Android apps have no web address, so they cannot be filled.
+        // Nothing is ever shortened: the person may delete the source afterwards.
+        let fit = row?.and_then(|f| {
+            check_len(f.note.expose()).ok()?;
+            Some((f.title, checked(f.data, None).ok()?, f.note))
+        });
+        let Some((title, data, note)) = fit else {
+            tally.skipped += 1;
+            continue;
+        };
+        if known.iter().any(|(k, n)| twins(k, n, &data, &note)) {
+            tally.same += 1;
+            continue;
         }
-        Ok(json!({ "added": added, "same": same, "skipped": skipped }))
-    })
+        let title = clip(title.trim(), MAX_NAME);
+        let item = VaultItem {
+            id: new_id()?,
+            title: if title.is_empty() { default_title(&data) } else { title },
+            note: note.clone(),
+            trashed: false,
+            created: now,
+            updated: now,
+            data: data.clone(),
+        };
+        put(vault, &item)?;
+        known.push((data, note));
+        tally.added += 1;
+    }
+    Ok(tally)
+}
+
+/// Whether the new entry would add nothing to the one that is here.
+fn twins(here: &VaultData, here_note: &Secret, new: &VaultData, new_note: &Secret) -> bool {
+    match (here, new) {
+        (
+            VaultData::Login { sites: s1, username: u1, password: p1, .. },
+            VaultData::Login { sites: s2, username: u2, password: p2, .. },
+        ) => here_note == new_note && u1 == u2 && p1 == p2 && s2.iter().all(|s| s1.contains(s)),
+        // A renewed card may keep its number, so the date counts too, however it was typed.
+        (
+            VaultData::Card { number: n1, month: m1, year: y1, .. },
+            VaultData::Card { number: n2, month: m2, year: y2, .. },
+        ) => {
+            let date = |m: &str, y: &str| {
+                let number = |t: &str| t.trim().parse::<u32>().ok();
+                (number(m), number(y).map(|y| y % 100))
+            };
+            n1 == n2 && date(m1, y1) == date(m2, y2)
+        }
+        _ => false,
+    }
 }
