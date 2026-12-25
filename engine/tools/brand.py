@@ -19,6 +19,15 @@ NAME = "FnQ"
 OURS = r"(?<!development of )\bHelium(?!\w| [Ss]ervices| servers?\b| push\b| Authors| [Pp]artner)"
 
 
+# Texts that our patches change, by what Helium says there: the new English text and its translations. Other languages show English.
+OWN = {
+    "Allow automatic browser updates": None,  # Helium has "Allow automatic component updates" for Linux, in all languages.
+    "Helium will automatically check for updates and install them. This includes browser and component updates. We recommend keeping this setting enabled to ensure you get the latest features and security updates.": (
+        "Parts of the browser, such as lists of unsafe certificates, are updated automatically. A new version of the browser itself is a new download.",
+        {"ru": "Части браузера, например списки опасных сертификатов, обновляются автоматически. Новую версию самого браузера нужно скачать."}),
+}
+
+
 def change(path, *pairs):
     text = path.read_text(encoding="utf-8")
     for old, new in pairs:
@@ -36,12 +45,23 @@ def translations(folder):
     """The names in Helium's own texts and in their translations."""
     source = folder / "source.gen.json"
     entries = json.loads(source.read_text(encoding="utf-8"))
+    if missing := OWN.keys() - {e["message"] for e in entries}:
+        sys.exit(f"{source}: {missing} is not there any more")
+    entries = [e for e in entries if OWN.get(e["message"], True)]
     for entry in entries:
+        if entry["message"] in OWN:
+            entry["message"] = OWN[entry["message"]][0]
         entry["message"] = ours(entry["message"])
     source.write_text(json.dumps(entries, ensure_ascii=False, indent=2), encoding="utf-8")
     for path in sorted((folder / "translations").glob("*.json")):
-        entries = json.loads(path.read_text(encoding="utf-8"))
-        for entry in filter(None, entries):
+        entries = []
+        for entry in filter(None, json.loads(path.read_text(encoding="utf-8"))):
+            if entry["source"] in OWN:
+                text, said = OWN[entry["source"]] or ("", {})
+                if path.stem not in said:
+                    continue
+                entry["source"], entry["message"] = text, said[path.stem]
+            entries.append(entry)
             entry["source"] = ours(entry["source"])
             entry["message"] = entry["message"].replace("helium://", "fnq://")
             # Another language may put the words in another order. If a service of Helium is in the text, the name stays.

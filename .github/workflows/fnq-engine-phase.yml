@@ -101,7 +101,7 @@ jobs:
         if: ${{ steps.build.outputs.status == 'finished' }}
         run: |
           set -o pipefail
-          tar -C build -c -f - src/out/Default/FnQ.app src/chrome/installer/mac/pkg-dmg | zstd -6 -T0 -o app.tar.zst
+          tar -C build -c -f - src/out/Default/FnQ.app | zstd -6 -T0 -o app.tar.zst
           shasum -a 256 app.tar.zst > app.sha256
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: ${{ steps.build.outputs.status == 'finished' }}

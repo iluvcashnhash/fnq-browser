@@ -22,6 +22,13 @@ name=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Contents/Inf
 [ "$name" = browser.fnq.FnQ ] || { echo "the app is called $name" >&2; exit 1; }
 [ ! -e "$app/Contents/Frameworks/FnQ Framework.framework/Versions/Current/Frameworks/Sparkle.framework" ] || { echo "Helium's updater is inside" >&2; exit 1; }
 
-"$src/chrome/installer/mac/pkg-dmg" --sourcefile --source "$app" --target "$out/FnQ-arm64.dmg" --volname FnQ --format ULMO \
-  --icon "$app/Contents/Resources/app.icns" --symlink /Applications:/Applications --verbosity 1
+# On an image with Apple's older file system every file gets a mark of the Finder, and then a strict check of the signature fails.
+stage=$(mktemp -d)
+ditto "$app" "$stage/FnQ.app"
+ln -s /Applications "$stage/Applications"
+hdiutil create -fs APFS -format ULMO -volname FnQ -srcfolder "$stage" "$out/FnQ-arm64.dmg"
+mkdir "$stage/image"
+hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$stage/image" "$out/FnQ-arm64.dmg"
+codesign --verify --deep --strict "$stage/image/FnQ.app"
+hdiutil detach "$stage/image"
 (cd "$out" && shasum -a 256 FnQ-arm64.dmg | tee sha256.txt)

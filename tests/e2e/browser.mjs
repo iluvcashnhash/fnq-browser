@@ -22,6 +22,13 @@ export async function until(check, what) {
   assert.fail(`timed out: ${what}`);
 }
 
+/**
+ * FNQ_INSIDE=1 tests FnQ with the fnq that is built into it, and not a copy of the extension. Nothing in it can be
+ * changed for a test then, so tests that need that do not suit. The app needs programs built for tests.
+ */
+export const loading = (folders) => process.env.FNQ_INSIDE ? [] : [`--disable-extensions-except=${folders}`, `--load-extension=${folders}`];
+export const UNWANTED = ["--disable-extensions", ...process.env.FNQ_INSIDE ? ["--disable-component-extensions-with-background-pages"] : []];
+
 /** Opens the settings of fnq on the new tab, does something with one of their parts, and closes them. */
 export async function options(page, part, act) {
   await page.locator("#options-open").click();
@@ -56,8 +63,8 @@ export async function start({ answer, prepare = () => {}, manifest: change = () 
   const base = `http://127.0.0.1:${site.address().port}`;
   const context = await chromium.launchPersistentContext(join(tmp, "profile"), {
     executablePath: process.env.FNQ_CHROMIUM, headless: true, env, viewport: { width: 1280, height: 800 },
-    ignoreDefaultArgs: ["--disable-extensions", ...ignore],
-    args: [`--disable-extensions-except=${all}`, `--load-extension=${all}`, APART, ...args],
+    ignoreDefaultArgs: [...UNWANTED, ...ignore],
+    args: [...loading(all), APART, ...args],
   });
   context.setDefaultTimeout(Number(process.env.FNQ_WAIT ?? 30_000));
   const stop = async () => { await context.close(); site.close(); rmSync(tmp, { recursive: true, force: true }); };
