@@ -3,8 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { chromium } from "playwright-core";
-import { start, until, url } from "./browser.mjs";
+import { browser, start, until, url } from "./browser.mjs";
 
 let b, context, code;
 const file = (path) => join(b.tmp, "ext", path);
@@ -91,7 +90,7 @@ test("files that changed while the browser was closed are used after the next st
   await b.open(url("archive.html"));
   await context.close();
   put(4);
-  context = await chromium.launchPersistentContext(join(b.tmp, "profile"), {
+  context = await browser(join(b.tmp, "profile"), {
     executablePath: process.env.FNQ_CHROMIUM, headless: true, env: b.env, ignoreDefaultArgs: ["--disable-extensions"],
     args: [`--disable-extensions-except=${file("")}`, `--load-extension=${file("")}`, "--restore-last-session"],
   });

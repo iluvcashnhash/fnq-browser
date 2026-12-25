@@ -95,7 +95,7 @@ test("a dropped file goes to the shelf, an unknown one is refused in words", asy
   await until(async () => (await books()).length === 5, "the dropped book is there");
   await drop("broken.epub", "PK not an archive");
   await home.locator(".toast.show").getByText("broken.epub").waitFor();
-  await drop("song.mp3", "la la");
+  await drop("song.xyz", "la la");
   await home.locator(".toast.show").getByText(await text("error_book_unknown")).waitFor();
   assert.equal((await books()).length, 5);
 });
@@ -336,9 +336,9 @@ test("the daily goal appears only when wanted, and fills with reading", async ()
   await shot(page, "goal-dialog");
   await page.locator("#save").click();
   await page.locator("#goal").waitFor();
-  const [shelf, flash, goal] = await Promise.all(["#books", "#flash", "#goal"].map((s) => page.locator(s).boundingBox()));
+  const [shelf, media, flash, goal] = await Promise.all(["#books", "#media", "#flash", "#goal"].map((s) => page.locator(s).boundingBox()));
   const beside = (left, right) => right.x > left.x + left.width && right.x < left.x + left.width + 20 && right.y === left.y;
-  assert.ok(beside(shelf, flash) && beside(flash, goal), "in one row with the shelf's button");
+  assert.ok(beside(shelf, media) && beside(media, flash) && beside(flash, goal), "in one row with the shelf's button");
   assert.equal(await page.locator("#goal").evaluate((g) => g.classList.contains("done")), false);
   const add = (seconds) => page.evaluate(async (s) => { const { addTime } = await import("./lib/goal.js"); const now = Date.now(); await addTime(now - s * 1000, now); await addTime(now - s * 1000, now); }, seconds);
   await page.evaluate(() => chrome.storage.local.remove("readTime"));

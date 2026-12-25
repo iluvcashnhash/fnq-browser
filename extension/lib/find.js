@@ -7,7 +7,7 @@ import { webUrl } from "./web.js";
 import { above } from "./tree.js";
 
 const HISTORY_ASKED = 40;
-const LIMITS = { do: 2, tab: 3, folder: 2, board: 2, item: 3, mark: 4, card: 3, old: 2, page: 4, book: 3 };
+const LIMITS = { do: 2, tab: 3, folder: 2, board: 2, item: 3, mark: 4, card: 3, old: 2, page: 4, book: 3, media: 3 };
 
 const plain = (s) => (s ?? "").normalize("NFKC").toLocaleLowerCase();
 const shownUrl = (url) => url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
@@ -35,8 +35,8 @@ export async function find(text, ownTab, actions = []) {
   const words = plain(text).split(/\s+/).filter(Boolean);
   if (!words.length) return [];
   // One silent source must not hide the others.
-  const [tabs, folders, boards, cards, archive, books, kept, pages] = await Promise.all([
-    chrome.tabs.query({}), host("folder_list"), host("board_list").then((a) => a.boards), host("search", { query: text }), host("archive_list", { offset: 0 }).then((a) => a.tabs), host("book_list", { offset: 0 }).then((a) => a.books), host("shelf_find", { query: text }).then((a) => a.things),
+  const [tabs, folders, boards, cards, archive, books, media, kept, pages] = await Promise.all([
+    chrome.tabs.query({}), host("folder_list"), host("board_list").then((a) => a.boards), host("search", { query: text }), host("archive_list", { offset: 0 }).then((a) => a.tabs), host("book_list", { offset: 0 }).then((a) => a.books), host("media_list", { offset: 0 }).then((a) => a.media), host("shelf_find", { query: text }).then((a) => a.things),
     chrome.history.search({ text, startTime: 0, maxResults: HISTORY_ASKED }),
   ].map((p) => p.catch(() => [])));
 
@@ -58,13 +58,16 @@ export async function find(text, ownTab, actions = []) {
   }))).filter((r) => once(r.url));
   const shelf = best("book", books.map((b) => ({ title: b.title, note: b.author, book: b.id, score: score(words, b.title, `${b.author} ${b.name}`) })));
   const found = new Set(shelf.map((b) => b.book));
+  const played = best("media", media.map((m) => ({ title: m.title, note: m.artist || m.folder, media: m.id, score: score(words, m.title, `${m.artist} ${m.album} ${m.name} ${m.folder}`) })));
+  for (const m of played) found.add(m.media);
   return [
     ...open,
     ...best("folder", folders.map((f) => ({ title: f.name, note: above(folders, f.id), folder: f.id, color: f.color, score: score(words, f.name) }))),
     ...best("board", boards.map((b) => ({ title: b.name, note: folders.find((f) => f.id === b.folder)?.name, board: b.id, color: b.color, score: score(words, b.name) }))),
     ...shelf,
+    ...played,
     ...marks,
-    ...items.filter((i) => !found.has(i.target.book)),
+    ...items.filter((i) => !found.has(i.target.book ?? i.target.media)),
     ...cards.slice(0, LIMITS.card).map((c) => ({ kind: "card", title: c.title, note: c.snippet || c.source || "", folder: c.folder, card: c.id })),
     ...old,
     ...seen,

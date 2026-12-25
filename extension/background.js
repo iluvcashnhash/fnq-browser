@@ -9,6 +9,8 @@ import { fillLogin } from "./lib/fill.js";
 import * as agents from "./lib/agents.js";
 import * as blocked from "./lib/blocked.js";
 import * as helper from "./lib/helper.js";
+import * as eyes from "./lib/eyes.js";
+import { closeText, forgetText, showText } from "./lib/clear.js";
 import * as upload from "./lib/upload.js";
 import * as video from "./lib/video.js";
 import * as reading from "./lib/reading.js";
@@ -19,12 +21,18 @@ import { addSticker, putTask, taskLine } from "./lib/tasks.js";
 import * as updates from "./lib/update.js";
 import { isPage, openBeside, tabsOf } from "./lib/beside.js";
 import { openChat } from "./lib/chat.js";
-import { bookAt, bookUrl } from "./lib/web.js";
+import { bookAt, bookUrl, mediaAt, mediaUrl } from "./lib/web.js";
+import * as mediaNow from "./lib/media/now.js";
 import * as marks from "./lib/bookmark-menu.js";
 import * as remind from "./lib/calendar/remind.js";
 import * as backup from "./lib/backup.js";
 import * as stats from "./lib/stats/keep.js";
+import * as watch from "./lib/watch.js";
+import * as memory from "./lib/memory.js";
+import * as table from "./lib/table.js";
 import { boardsToPick, remember } from "./lib/pick-board.js";
+import * as replay from "./lib/replay/keep.js";
+import * as reshape from "./lib/reshape/keep.js";
 
 const t = chrome.i18n.getMessage;
 const READ_ONLY = new Set(["ping", "folder_list", "board_list", "card_list", "search", "item_open", "export", "archive_list", "shelf_list", "shelf_find", "shelf_open", "obsidian_list"]);
@@ -33,6 +41,8 @@ const FLASH_CHANGES = new Set(["flash_add", "flash_grade", "flash_put", "flash_e
 const VAULT_CHANGES = new Set(["vault_confirm", "vault_unlock", "vault_unlock_code", "vault_lock", "vault_save", "vault_trash", "vault_restore", "vault_erase", "vault_import"]);
 
 const BOOK_CHANGES = new Set(["book_pick", "book_add", "book_edit", "book_mark", "book_unmark", "book_remove"]);
+
+const MEDIA_CHANGES = new Set(["media_pick", "media_find", "media_rename", "media_forget", "media_playlist_save", "media_playlist_remove"]);
 
 /** `from` is the tab that asked, so that it can tell its own changes from others. */
 async function request(message, from) {
@@ -56,10 +66,16 @@ async function request(message, from) {
       await reading.forget(message.id);
     }
   }
+  else if (MEDIA_CHANGES.has(message.op)) {
+    announce("media", { by: message.op, ids: message.ids });
+    if (message.op === "media_forget") announce("data"); // it was in folders too
+  }
   else if (FLASH_CHANGES.has(message.op)) announce("flash");
   else if (message.op === "event_change") { announce("calendar"); remind.look(); }
   else if (message.op === "mac_save" || message.op === "mac_remove") announce("calendar");
-  else if (!READ_ONLY.has(message.op) && !/^(vault|av|file|book|flash|event|mac|stat|backup)_/.test(message.op)) announce("data", { from, by: message.op });
+  else if (/^memory_watch_(add|edit|remove|restore)$/.test(message.op)) await watch.arm();
+  else if (/^memory_(forget|rule|wipe)$/.test(message.op)) await memory.erased();
+  else if (!READ_ONLY.has(message.op) && !/^(vault|av|file|book|flash|event|mac|stat|backup|media|memory|table)_/.test(message.op)) announce("data", { from, by: message.op });
   return result;
 }
 
@@ -124,6 +140,22 @@ async function openBook({ id, at }, sender) {
   if (!await chrome.runtime.sendMessage({ book: id, at }).catch(() => false)) await chrome.tabs.update(open.id, { url });
 }
 
+/** The same for a film, a song or a photo. */
+async function openMedia({ id, at = null, name = null }, sender) {
+  const tabs = (await chrome.tabs.query({})).map((tab) => ({ ...tab, url: tab.pendingUrl || tab.url }));
+  const open = tabs.find((tab) => mediaAt(tab.url)?.id === id);
+  const url = mediaUrl(id, { at, name });
+  if (!open) {
+    if (sender.url === chrome.runtime.getURL("newtab.html")) await chrome.tabs.update(sender.tab.id, { url });
+    else await chrome.tabs.create({ url, ...(sender.tab ? { windowId: sender.tab.windowId, index: sender.tab.index + 1 } : {}) });
+    return;
+  }
+  await chrome.tabs.update(open.id, { active: true });
+  await chrome.windows.update(open.windowId, { focused: true });
+  if (at == null && !name) return;
+  if (!await chrome.runtime.sendMessage({ media: id, at, name }).catch(() => false)) await chrome.tabs.update(open.id, { url });
+}
+
 /** Puts a quote from a book on the current board. */
 const quoteBook = (windowId, { id, at, title, place, quote, color }) =>
   addCard(windowId, { title: "", body: "", color: color ?? null, source: { url: bookUrl(id, at), title: `${title}, ${place}`.slice(0, 300), quote } });
@@ -181,7 +213,7 @@ function warn({ verdict, name, rule, reason, moved }) {
   chrome.notifications.create({ type: "basic", iconUrl: "icons/fnq-128.png", title: name, message: text, priority: verdict === "unchecked" ? 0 : 2, silent: verdict === "unchecked" });
 }
 chrome.notifications.onClicked.addListener((id) => {
-  if (id.startsWith("calendar ")) return; // a reminder, which opens its day
+  if (/^(calendar|watch) /.test(id) || id === "replay" || id === "backup") return; // these open their own pages: a day, a watched page, repeated steps, the backups
   chrome.notifications.clear(id);
   chrome.tabs.create({ url: chrome.runtime.getURL("antivirus.html") });
 });
@@ -263,6 +295,7 @@ async function fill(tabId, id) {
     // Naming the document means a page that navigated away meanwhile gets nothing.
     await chrome.scripting.executeScript({ target: { tabId, documentIds: [seen.documentId] }, func: fillLogin, args: [login] });
   } catch { throw coded("page_unreadable"); }
+  replay.filled(tabId).catch((e) => console.warn("fnq:", e.message));
 }
 
 let offscreen;
@@ -278,7 +311,8 @@ async function hiddenPage() {
 reading.setUp({ openPage: hiddenPage, announce(event) { announce(event); mini.changed(); }, begins: () => oneSound.begin().catch((e) => console.warn("fnq:", e.message)) });
 oneSound.start({ aloud: reading.aloud, pause: () => reading.control({ order: "pause" }) });
 let sign = ""; // on the button of fnq, while a book sounds
-mini.start({ control: reading.control, open: openBook, cover: (id) => call({ op: "book_cover", id }), sign: (on) => { sign = on ? "♪" : ""; showSign(); } });
+mediaNow.start({ changed() { announce("reading"); mini.changed(); } });
+mini.start({ control: mediaNow.over(reading.control), room: mediaNow.room(reading.control), open: async ({ id }, sender) => (await mediaNow.tabOf(id) ? openMedia({ id }, sender) : openBook({ id }, sender)), cover: async (id) => call({ op: await mediaNow.tabOf(id) ? "media_cover" : "book_cover", id }), sign: (on) => { sign = on ? "♪" : ""; showSign(); } });
 
 async function writeClipboard(text) {
   await hiddenPage();
@@ -343,6 +377,9 @@ const actions = {
   chat: (m) => openChat(m.windowId, m.chat),
   book: openBook,
   book_quote: (m) => quoteBook(m.windowId, m),
+  media: openMedia,
+  media_card: (m) => addCard(m.windowId, m.card),
+  media_now: (m, sender) => mediaNow.tell(m.state, sender.tab?.id),
   listen: reading.listen,
   mini: () => mini.state(),
   mini_turn: (m) => mini.turn(m.on),
@@ -376,11 +413,30 @@ const actions = {
   helper: () => helper.state(),
   helper_turn: (m) => helper.turn(m.on),
   helper_show: (m) => helper.show(m.site),
+  eyes: () => eyes.state(),
+  eyes_turn: (m) => eyes.turn(m.on),
+  eyes_show: (m) => eyes.show(m.site),
+  eyes_save: (m) => eyes.save(m.use, m.look),
+  eyes_use: (m) => eyes.use(m.use),
+  clear_close: (m, sender) => closeText(sender.tab),
+  read_text: (m) => reading.read(m.text),
   upload: () => upload.state(),
   upload_turn: (m) => upload.turn(m.on),
   upload_show: (m) => upload.show(m.site),
+  table: () => table.state(),
+  table_turn: (m) => table.turn(m.on),
+  table_open: async (m) => tables.open(await chrome.tabs.get(m.tabId)),
+  table_forget: (m) => tables.forgetSite(m.site),
   video: () => video.state(),
   video_turn: (m) => video.turn(m.on),
+  watch_pick: async (m) => watch.pick(await chrome.tabs.get(m.tabId)),
+  watch_now: (m) => watch.lookNow(m.id),
+  watch_open: (m) => watch.openPage(m.url),
+  memory: () => memory.state(),
+  memory_turn: (m) => memory.turn(m.on),
+  memory_page: (m) => memory.pageState(m.tabId),
+  memory_show: (m) => memory.show(m.tabId, m.go),
+  memory_hide: (m) => memory.hide(m.tabId),
   agents: () => agents.state(),
   agents_turn: (m) => agents.turn(m.on),
   agent_answer: (m) => agents.answer(m.id, m.answer),
@@ -391,6 +447,8 @@ const actions = {
   backup_restart: () => updates.reload(),
   update_ready: () => updates.ready(),
   update: () => updates.update(),
+  ...replay.actions,
+  ...reshape.actions,
 };
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
@@ -413,6 +471,10 @@ chrome.commands.onCommand.addListener(async (command, tab) => {
   if (command === "windows") badgeOnError(openSwitcher(windowId));
   if (command === "copy-page" && tab) badge(copyPage(tab.id));
   if (command === "read-aloud" && tab) readAloud(tab);
+  if (command === "clear" && tab) badgeOnError(clearPage(tab));
+  if (command === "eyes-site" && tab) badgeOnError(eyes.turnSite(tab.url));
+  if (command === "table" && tab) badgeOnError(tables.open(tab));
+  if (command === "reshape" && tab) badgeOnError(reshape.point(tab));
 });
 const badgeOnError = (work) => work.catch((e) => badge(Promise.reject(e)));
 
@@ -429,8 +491,14 @@ chrome.runtime.onInstalled.addListener(async () => {
   chrome.contextMenus.create({ id: "copy-page", title: t("copyPage"), contexts: ["page"] });
   chrome.contextMenus.create({ id: "peek", title: t("peek"), contexts: ["link"], targetUrlPatterns: ["http://*/*", "https://*/*"] });
   chrome.contextMenus.create({ id: "save-quote", title: t("saveQuote"), contexts: ["selection"], documentUrlPatterns: ["http://*/*", "https://*/*"] });
+  watch.addMenu();
+  chrome.contextMenus.create({ id: "table", title: t("tableMenu"), contexts: ["page", "link", "image", "selection"], documentUrlPatterns: ["http://*/*", "https://*/*"] });
   chrome.contextMenus.create({ id: "columns", title: t("columnsMenu"), contexts: ["page", "link", "image", "video", "selection"] });
+  chrome.contextMenus.create({ id: "clear", title: t("clearMenu"), contexts: ["page"], documentUrlPatterns: ["http://*/*", "https://*/*"] });
+  chrome.contextMenus.create({ id: "eyes-site", title: t("eyesMenu"), contexts: ["page"], documentUrlPatterns: ["http://*/*", "https://*/*"], visible: (await eyes.state()).on });
+  chrome.contextMenus.create({ id: "reshape", title: t("reshapeMenu"), contexts: ["page", "link", "image", "video", "selection"], documentUrlPatterns: ["http://*/*", "https://*/*"] });
   chrome.contextMenus.create({ id: "gather", title: t("columnsGather"), contexts: ["all"], visible: false });
+  chrome.contextMenus.create(replay.MENU);
   // The voices need the graphics part of an Apple silicon Mac.
   if ((await chrome.runtime.getPlatformInfo()).arch.startsWith("arm")) chrome.contextMenus.create({ id: "read-aloud", title: t("readAloud"), contexts: ["selection"] });
   await marks.renew(call);
@@ -440,7 +508,11 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === "peek") badgeOnError(peek(info.linkUrl, tab.windowId));
   if (info.menuItemId === "columns") badgeOnError(openSmall(`columns.html?window=${tab.windowId}`, tab.windowId, { width: 500, height: 640 }));
   if (info.menuItemId === "gather") badgeOnError(columns.gather(tab.windowId));
+  if (info.menuItemId === "clear") badgeOnError(clearPage(tab));
+  if (info.menuItemId === "eyes-site") badgeOnError(eyes.turnSite(tab.url));
+  if (info.menuItemId === "table") badgeOnError(tables.open(tab));
   if (info.menuItemId === "copy-page") badge(copyPage(tab.id));
+  if (info.menuItemId === "reshape") badgeOnError(reshape.point(tab));
   if (info.menuItemId === "save-quote") badge(saveQuote(info, tab));
   if (info.menuItemId === "read-aloud") readAloud(tab, info);
 });
@@ -479,6 +551,28 @@ helper.start({
   find: async (text, { tab }) => { await chrome.storage.session.set({ find: text }); await chrome.tabs.create({ windowId: tab.windowId, index: tab.index + 1, url: chrome.runtime.getURL("newtab.html") }); },
 });
 
+/* ---------- clear sight ---------- */
+
+/** The same key opens the text of a page and closes it again. */
+const clearPage = (tab) => (tab.url?.startsWith(chrome.runtime.getURL("clear.html")) ? closeText(tab) : showText(tab, extractPage));
+eyes.start({ clear: clearPage });
+eyes.onChange(async () => chrome.contextMenus.update("eyes-site", { visible: (await eyes.state()).on }).catch(() => {}));
+chrome.tabs.onRemoved.addListener(forgetText);
+
+/* ---------- live tables ---------- */
+
+const tables = table.start({
+  ask: call, announce, clip: writeClipboard,
+  boards: async (tab) => boardsToPick(call, t, (await currentBoard(tab.windowId))?.id ?? null),
+  card: async (to, card) => {
+    const board = (await boardsToPick(call, t, null)).find((b) => b.id === to);
+    if (!board) throw Object.assign(new Error("no such board"), { code: "not_found" });
+    await putCard(board.id, card);
+    await remember(board.id);
+    return { board: board.id === null ? null : board.name };
+  },
+});
+
 upload.start();
 blocked.start();
 video.start();
@@ -486,3 +580,7 @@ updates.start();
 remind.start(call);
 backup.start(call, updates.reload);
 stats.start();
+watch.start({ ask: call, announce, failed: badgeOnError });
+memory.start({ ask: call, announce });
+replay.start(call);
+reshape.start(announce);

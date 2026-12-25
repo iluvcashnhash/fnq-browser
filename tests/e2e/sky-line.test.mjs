@@ -223,6 +223,9 @@ test("nothing covers anything in narrow windows and with large text", async () =
       return { covered: ["#books", "#flash", "#goal", "#side", "#side-open", ".rail", ".mark", "h1"].filter((s) => hit(box(s))), out: it.left < 0 || it.right > innerWidth + 1, lines: it.height, wide: document.documentElement.scrollWidth > innerWidth + 1 };
     });
     assert.deepEqual([found.covered, found.out, found.wide], [[], false, false], `${width} × ${height}`);
+    const top = await page.evaluate(() => { const all = ["#books", "#media", "#flash", "#goal", "#side-open"].map((s) => [s, document.querySelector(s).getBoundingClientRect()]).filter(([, r]) => r.width); return all.flatMap(([a, p], i) => all.slice(i + 1).filter(([, q]) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom).map(([c]) => `${a} meets ${c}`)); });
+    assert.deepEqual(top, [], `the buttons on top at ${width} px`);
+    if (process.env.FNQ_SHOTS && width === 340) await page.screenshot({ path: `${process.env.FNQ_SHOTS}/newtab-340.png` });
     assert.ok(found.lines < 40, `one line at ${width} px: ${found.lines}`);
     await line().click();
     const inside = await card().evaluate((c) => { const r = c.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 && c.scrollWidth <= c.clientWidth; });

@@ -1,21 +1,25 @@
 /**
- * What of fnq works on other sites: the sign next to selected text, floating videos, the player of a book and clean
+ * What of fnq works on other sites: the look for one's own eyes, the sign next to selected text, floating videos, the player of a book and clean
  * uploads, the counting of what is blocked, the line with weather and moon, and the sky behind the new tab. All of it is turned on and off in one dialog. The new tab offers them
  * one at a time, and an offer that got its answer never comes back.
  */
-import { attempt, el, icon, send, t, toast } from "./ui.js";
+import { attempt, el, host, icon, send, t, toast } from "./ui.js";
 import * as backup from "./backup-view.js";
 import * as blocked from "./blocked.js";
+import * as eyes from "./eyes.js";
 import * as helper from "./helper.js";
+import { memoryPart } from "./memory-view.js";
 import * as mini from "./mini.js";
 import * as opening from "./opening.js";
 import * as sky from "./sky/weather.js";
+import * as table from "./table.js";
 import * as upload from "./upload.js";
 import * as video from "./video.js";
 
 const $ = (s) => document.querySelector(s);
 const dialog = $("#options");
 const area = chrome.storage.local;
+const EYES = "eyes.html";
 
 const hiddenSites = (key) => ({ hidden }) => {
   if (!hidden.length) return [];
@@ -23,17 +27,43 @@ const hiddenSites = (key) => ({ hidden }) => {
     el("button", { type: "button", class: "button", title: t(`${key}ShowAgain`, site), "aria-label": t(`${key}ShowAgain`, site), onclick: attempt(() => send({ action: `${key}_show`, site })) }, icon("undo"), site)))];
 };
 
-/** In the order in which they are offered. `state` tells what is `on`, and `more` what else to show then. */
+/** The sites whose tables fnq remembers. They are asked for only once the dialog is drawn, so that nothing waits for them. */
+function tableSites() {
+  const row = el("div", { class: "row sites" }), words = el("p", { hidden: true }, t("tableSites"));
+  host("table_sites").then(({ sites }) => {
+    words.hidden = !sites.length;
+    row.replaceChildren(...sites.map(({ site }) => el("button", { type: "button", class: "button", title: t("tableForgetSite", site), "aria-label": t("tableForgetSite", site), onclick: attempt(() => send({ action: "table_forget", site })) }, icon("trash"), site)));
+  }).catch((e) => console.warn("fnq:", e.code, e.message));
+  return [words, row];
+}
+
+/** In the order in which they are offered. `state` tells what is `on`, and `more` what else to show then, or `always`. */
 const PARTS = [
   { key: "helper", access: helper.PAGES, state: () => send({ action: "helper" }), more: hiddenSites("helper") },
   { key: "video", access: helper.PAGES, state: () => send({ action: "video" }), more: videoStep },
   { key: "mini", access: helper.PAGES, state: () => send({ action: "mini" }), more: () => [] },
   { key: "upload", access: helper.PAGES, state: () => send({ action: "upload" }), more: hiddenSites("upload") },
+  { key: "eyes", access: helper.PAGES, state: () => send({ action: "eyes" }), turn: turnEyes, more: eyesLooks },
   { key: "blocked", access: blocked.ACCESS, state: async () => blocked.sums(1), more: () => [] },
+  memoryPart,
+  { key: "table", access: helper.PAGES, state: () => send({ action: "table" }), more: tableSites, always: true },
   // These are on from the start and need no access, so they are never offered.
   { key: "sky", state: async () => ({ on: await sky.isOn() }), turn: sky.turn, more: () => [] },
   { key: "stars", state: async () => ({ on: await opening.isOn() }), turn: opening.turn, more: () => [] },
 ];
+/** Whoever turns it on for the first time finds the look first. */
+async function turnEyes(on) {
+  await send({ action: "eyes_turn", on });
+  if (on && !Object.keys((await send({ action: "eyes" })).looks).length) await chrome.tabs.create({ url: chrome.runtime.getURL(EYES) });
+}
+function eyesLooks(state) {
+  const { looks, use } = state;
+  const both = looks.with && looks.without;
+  return [el("div", { class: "row" },
+    ...(both ? ["with", "without"].map((name) => el("button", { type: "button", class: "button", "aria-pressed": String(use === name), onclick: attempt(() => send({ action: "eyes_use", use: name })) }, t(`eyes_${name}`))) : []),
+    el("button", { type: "button", class: "button", onclick: attempt(() => chrome.tabs.create({ url: chrome.runtime.getURL(EYES) })) }, icon("eye"), t(looks[use] ? "eyesAgain" : "eyesFind"))),
+  ...hiddenSites("eyes")(state)];
+}
 const turn = (part, on) => part.turn?.(on) ?? send({ action: `${part.key}_turn`, on });
 
 /** `asked` belongs to the player, which asks the same question over a book. */
@@ -77,11 +107,11 @@ async function draw() {
     dialog.querySelector(`[data-part=${part.key}]`).replaceChildren(
       el("header", {}, el("h3", {}, t(`${part.key}Title`)),
         el("button", { type: "button", role: "switch", class: "switch", "aria-checked": String(Boolean(on)), "aria-label": t(`${part.key}Title`), onclick: on ? attempt(() => turn(part, false)) : turnOn(part) })),
-      el("p", { class: "muted" }, about(part, on)), ...(on ? part.more(states[i]) : []));
+      el("p", { class: "muted" }, about(part, on)), ...(on || part.always ? part.more(states[i]) : part.off?.(states[i]) ?? []));
     // Whatever is on has been answered. Turned off later, it is not offered again.
     if (on && !answered[part.key]) { answered[part.key] = true; area.set({ answered }); }
   }
-  const next = PARTS.find((part, i) => !states[i].on && !states[i].asked && !answered[part.key]);
+  const next = PARTS.find((part, i) => !part.quiet && !states[i].on && !states[i].asked && !answered[part.key]);
   $("#ask").hidden = !next;
   if (next) $("#ask").replaceChildren(el("h2", {}, t(`${next.key}Title`)), el("p", { class: "muted" }, about(next, false)),
     el("div", { class: "row" }, el("button", { class: "button yes", onclick: turnOn(next) }, t(`${next.key}On`)),
@@ -91,7 +121,7 @@ async function draw() {
 dialog.append(el("header", {}, el("h2", {}, t("options")), el("button", { class: "square", "aria-label": t("close"), title: t("close"), onclick: () => dialog.close() }, icon("close"))),
   ...PARTS.map(({ key }) => el("section", { data: { part: key } })), backup.section(dialog));
 $("#options-open").addEventListener("click", () => dialog.showModal());
-for (const { onChange } of [helper, video, mini, upload, blocked, sky, opening]) onChange(draw);
+for (const { onChange } of [memoryPart, helper, eyes, video, mini, upload, blocked, table, sky, opening]) onChange(draw);
 area.onChanged.addListener((change) => { if (change.answered) draw(); });
 // Not awaited: the new tab runs only after this file, and must not stay empty while the worker is busy.
 draw().catch((e) => console.warn("fnq:", e.code, e.message));

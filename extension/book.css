@@ -1,4 +1,5 @@
 body { height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; --page: var(--bg); --letters: #d9dcf0; }
+body[data-theme="black"] { --page: #000; --letters: #eef0fa; }
 body[data-theme="sepia"] { --page: #f4ecd8; --letters: #43362a; }
 body[data-theme="light"] { --page: #fcfcfd; --letters: #20233a; }
 header { display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 12px; border-bottom: 1px solid var(--line); }
@@ -36,7 +37,7 @@ header .square:is([aria-expanded="true"], [aria-pressed="true"], .on) { backgrou
 
 #view { position: relative; flex: 1; min-width: 0; outline: none; background: var(--page); color: var(--letters); overflow: hidden auto; overflow-anchor: none; scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--letters) 30%, transparent) transparent; }
 #view.notice-only { display: grid; place-items: center; }
-.flow { font: var(--size)/var(--lead) var(--face); hyphens: auto; overflow-wrap: break-word; }
+.flow { font: var(--weight) var(--size)/var(--lead) var(--face); hyphens: auto; overflow-wrap: break-word; }
 #view.text:not(.paged) .flow { max-width: calc(var(--measure) + 64px); margin: 0 auto; padding: 34px 32px 40vh; }
 #view.paged { overflow: hidden; display: grid; padding: 34px 32px 26px; }
 #view.paged .flow { width: 100%; max-width: var(--measure); height: 100%; min-height: 0; margin: 0 auto; column-width: 10000px; column-gap: 64px; column-fill: auto; overflow: hidden; }
@@ -45,13 +46,13 @@ header .square:is([aria-expanded="true"], [aria-pressed="true"], .on) { backgrou
 #view.text:not(.paged) .flow section + section { margin-top: 2.2em; }
 .flow p { margin: 0 0 .22em; text-indent: 1.4em; orphans: 2; widows: 2; }
 #view.even .flow p { text-align: justify; }
-.flow :is(h1, h2, h3, h4, h5, h6) { margin: 1.3em 0 .7em; font: 500 1.26em/1.25 var(--face); hyphens: manual; text-wrap: balance; break-after: avoid; break-inside: avoid; }
+.flow :is(h1, h2, h3, h4, h5, h6) { margin: 1.3em 0 .7em; font: max(500, var(--weight)) 1.26em/1.25 var(--face); hyphens: manual; text-wrap: balance; break-after: avoid; break-inside: avoid; }
 .flow section > :first-child { margin-top: 0; }
 .flow h1 { font-size: 1.45em; }
-.flow :is(h4, h5, h6) { font-size: 1.05em; font-weight: 600; }
+.flow :is(h4, h5, h6) { font-size: 1.05em; font-weight: max(600, var(--weight)); }
 .flow :is(h1, h2, h3, h4, h5, h6) + p, .flow :is(.center, .right, .subtitle, .picture, li > p, td > p, th > p, dd > p, aside > p:first-child, blockquote > p) { text-indent: 0; }
 .flow .center, .flow .subtitle, .flow .picture, .flow figcaption { text-align: center !important; }
-.flow .subtitle { margin: 1em 0 .5em; font-weight: 600; }
+.flow .subtitle { margin: 1em 0 .5em; font-weight: max(600, var(--weight)); }
 .flow .right { text-align: right !important; }
 .flow .poem { margin-left: 2em; text-indent: 0; text-align: left !important; }
 .flow .epigraph { margin-left: 35%; font-style: italic; text-indent: 0; text-align: left !important; }

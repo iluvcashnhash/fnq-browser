@@ -15,6 +15,8 @@ mod flash;
 mod install;
 mod key;
 mod mcp;
+mod media;
+mod memory;
 mod models;
 mod obsidian;
 mod places;
@@ -115,13 +117,15 @@ fn serve() -> io::Result<()> {
     let flash = flash::Service::new(Arc::clone(&out));
     let calendar = calendar::Service::new(Arc::clone(&out));
     let backup = backup::Service::new(Arc::clone(&out));
+    let media = media::Service::new(Arc::clone(&out));
+    let memory = memory::Service::new(Arc::clone(&out));
     while let Some(message) = wire::read(&mut input)? {
         // One bad message must not end the program: the vault would lock and running checks would stop.
         let (id, failure) = match message {
             wire::Message::TooLarge { id } => (id, Failure { code: "too_large", message: "the message is too large".into() }),
             wire::Message::Whole(bytes) => match serde_json::from_slice(&bytes) {
                 Ok(Envelope { id, request }) => {
-                    dispatch(&out, &vault, &antivirus, &clean, &agents, &voice, &books, &flash, &calendar, &backup, &mut store, id, request)?;
+                    dispatch(&out, &vault, &antivirus, &clean, &agents, &voice, &books, &flash, &calendar, &backup, &media, &memory, &mut store, id, request)?;
                     continue;
                 }
                 Err(e) => (wire::id_of(&bytes[..]), Failure { code: "invalid", message: e.to_string() }),
@@ -146,6 +150,8 @@ fn dispatch(
     flash: &flash::Service,
     calendar: &calendar::Service,
     backup: &backup::Service,
+    media: &media::Service,
+    memory: &memory::Service,
     store: &mut Option<Store>,
     id: u64,
     request: Value,
@@ -188,6 +194,14 @@ fn dispatch(
     }
     if request["op"].as_str().is_some_and(|op| op.starts_with("backup_")) {
         backup.handle(id, request);
+        return Ok(());
+    }
+    if request["op"].as_str().is_some_and(media::handles) {
+        media.handle(id, request);
+        return Ok(());
+    }
+    if request["op"].as_str().is_some_and(|op| op.starts_with("memory_")) {
+        memory.handle(id, request);
         return Ok(());
     }
     let request: Request = match serde_json::from_value(request) {

@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"><title>fnq</title>
+  <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="vault.css"><link rel="stylesheet" href="watch.css">
+  <script type="module" src="watch.js"></script>
+</head>
+<body>
+  <header>
+    <button id="back" class="square" data-t-label="back"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#left"/></svg></button>
+    <h1 data-t="watch"></h1>
+    <button id="new" class="square" data-t-label="watchPiece"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#plus"/></svg></button>
+  </header>
+  <main>
+    <section id="draft" class="block" hidden></section>
+    <section id="page" class="block" aria-labelledby="page-title"></section>
+    <section id="watched" class="block">
+      <h2 data-t="watchList"></h2>
+      <ul id="watches"></ul>
+      <div id="none" hidden><p class="muted" data-t="watchNone"></p><button id="first" class="button"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#eye"/></svg><span data-t="watchPiece"></span></button></div>
+      <p id="problem" class="notice" role="status" hidden></p>
+    </section>
+  </main>
+</body>
+</html>

@@ -128,6 +128,15 @@ fn swap(dir: &Path, keys: &impl KeyStore) -> Result<(), Failure> {
         }
         fs::rename(room.join(fresh), dir.join(fresh)).map_err(trouble)?;
     }
+    // What was read is in no backup. With another key it would not open any more, so it goes where its key goes.
+    if ready.new_key {
+        for name in ["memory.fnq-wal", "memory.fnq-shm", "memory.fnq"] {
+            let (from, to) = (dir.join(name), aside.join(name));
+            if from.exists() && !to.exists() {
+                fs::rename(from, to).map_err(trouble)?;
+            }
+        }
+    }
     if ready.new_key
         && let Some(next) = keys.get(NEXT).map_err(keychain)?
     {
@@ -183,6 +192,7 @@ mod tests {
         fs::create_dir_all(dir.join("data.files")).unwrap();
         fs::write(dir.join("data.files/0a"), "old file").unwrap();
         fs::write(dir.join("vault.fnq"), "the vault").unwrap();
+        fs::write(dir.join("memory.fnq"), "what was read").unwrap();
         keys.set(NOW, &OLD).unwrap();
     }
 
@@ -197,6 +207,8 @@ mod tests {
         assert!(has(&aside.join("data.fnq"), old, "old"));
         assert_eq!(fs::read_to_string(aside.join("data.files/0a")).unwrap(), "old file");
         assert_eq!(fs::read_to_string(dir.join("vault.fnq")).unwrap(), "the vault", "a backup without passwords leaves those that are here");
+        assert_eq!(fs::read_to_string(aside.join("memory.fnq")).unwrap(), "what was read", "it opens only with the old key");
+        assert!(!dir.join("memory.fnq").exists());
     }
 
     #[test]

@@ -12,7 +12,7 @@ use crate::quarantine::free_names;
 use crate::store::{Record, Removed, Store};
 use crate::flash::{Day, Flash, Home, NewFlash, Seen};
 use crate::shelf::{self, Vault};
-use crate::{books, events, files, flash, picture, stats};
+use crate::{books, events, files, flash, media, picture, replay, reshape, stats, tables};
 use base64::prelude::{BASE64_STANDARD, Engine};
 use crate::{Error, Result, new_id, search::{search, snippet}};
 
@@ -90,6 +90,7 @@ pub enum Request {
     ItemPickApp { folder: String },
     ItemPickFile { folder: String },
     ItemAddBook { folder: String, book: String },
+    ItemAddMedia { folder: String, media: String },
     ItemRename { folder: String, item: String, title: String },
     ItemReorder { folder: String, ids: Vec<String> },
     ItemRemove { folder: String, item: String },
@@ -171,6 +172,20 @@ pub enum Request {
     BookUnmark { id: String, mark: String },
     BookFind { id: String, query: String },
     BookRemove { id: String },
+    /// What the player remembers, the one that was opened last first.
+    MediaList { offset: usize },
+    MediaGet { id: String },
+    MediaCover { id: String },
+    /// Where it stopped and how the owner has set it. What is left out stays.
+    MediaSave { id: String, save: media::Save },
+    MediaRename { id: String, title: String },
+    MediaMark { id: String, mark: Option<String>, at: f64, text: String },
+    MediaUnmark { id: String, mark: String },
+    /// Places and marks go. The files on the disk stay.
+    MediaForget { ids: Vec<String> },
+    MediaPlaylists { offset: usize },
+    MediaPlaylistSave { id: Option<String>, name: String, items: Vec<String> },
+    MediaPlaylistRemove { id: String },
     /// All flashcards. Continue with the returned `next` until it is null.
     FlashList { offset: usize },
     /// Cards of boards that flashcards were made from, each with the revision of its text.
@@ -263,6 +278,36 @@ pub enum Request {
     StatLearn { day: String, right: bool },
     /// Without `from` or `until` there is no limit on that side.
     StatClear { from: Option<String>, until: Option<String>, what: stats::What },
+    /// What fnq repeats on web pages, each with its last runs. Continue with the returned `next` until it is null.
+    ReplayList { offset: usize },
+    ReplaySave { recording: replay::Save },
+    ReplayRemove { id: String },
+    /// Turns of the schedule up to `last` are dealt with.
+    ReplayTurned { id: String, last: i64 },
+    /// A run that begins, or the same one when it has ended.
+    ReplayRun { run: replay::Run },
+    ReplayShot { run: String },
+    /// Runs without an end are broken off, except for `but`.
+    ReplayBroken { but: Option<String> },
+    /// Setups of live tables, of one site or of all. Continue with the returned `next` until it is null.
+    TableList {
+        site: Option<String>,
+        #[serde(default)]
+        offset: usize,
+    },
+    TableSites {},
+    TableSave { setup: tables::Save },
+    /// Without an `id` everything that is kept for the site.
+    TableRemove { site: String, id: Option<String> },
+    /// How sites were changed, for all sites. Continue with the returned `next` until it is null.
+    ReshapeList { offset: usize },
+    /// Adds rules, all of them or none. They may come from a file of somebody else.
+    ReshapeAdd { rules: Vec<reshape::NewRule> },
+    ReshapeChange { id: String, rule: reshape::NewRule },
+    ReshapeTurn { id: String, on: bool },
+    /// Whether a rule still finds something, and on which day it last did.
+    ReshapeSeen { id: String, day: Option<String>, lost: bool },
+    ReshapeRemove { ids: Vec<String> },
     Export {},
 }
 
@@ -421,6 +466,10 @@ pub fn handle(store: &Store, request: Request, desktop: &dyn Desktop) -> Result<
             let title = books::get(store, &book)?.title;
             add_item(store, &folder, title, Target::Book { book })
         }
+        Request::ItemAddMedia { folder, media } => {
+            let title = media::get(store, &media)?.title;
+            add_item(store, &folder, title, Target::Media { media })
+        }
         Request::ItemRemove { folder, item } => remove_items(store, &folder, &[item]),
         Request::ItemsRemove { folder, items } => remove_items(store, &folder, &items),
         Request::ItemsRestore { folder, items } => {
@@ -461,7 +510,7 @@ pub fn handle(store: &Store, request: Request, desktop: &dyn Desktop) -> Result<
             let item = folder.items.iter().find(|i| i.id == item).ok_or(Error::NotFound)?;
             match &item.target {
                 Target::App { path } | Target::File { path } => desktop.open(Path::new(path))?,
-                Target::Site { .. } | Target::Search { .. } | Target::Window { .. } | Target::Book { .. } => {
+                Target::Site { .. } | Target::Search { .. } | Target::Window { .. } | Target::Book { .. } | Target::Media { .. } => {
                     return Err(Error::Invalid("the browser opens web items"));
                 }
             }
@@ -694,6 +743,17 @@ pub fn handle(store: &Store, request: Request, desktop: &dyn Desktop) -> Result<
         }),
         Request::BookFind { id, query } => books::find(store, &id, &query),
         Request::BookRemove { id } => drop_files_after(store, || books::remove(store, &id)),
+        Request::MediaList { offset } => page("media", &media::all(store)?.iter().map(media::summary).collect::<Vec<_>>(), offset),
+        Request::MediaGet { id } => Ok(media::whole(&media::get(store, &id)?)),
+        Request::MediaCover { id } => media::cover(store, &id),
+        Request::MediaSave { id, save } => media::save(store, &id, save, desktop.now_ms()),
+        Request::MediaRename { id, title } => media::rename(store, &id, &title),
+        Request::MediaMark { id, mark, at, text } => media::mark(store, &id, mark, at, &text),
+        Request::MediaUnmark { id, mark } => media::unmark(store, &id, &mark),
+        Request::MediaForget { ids } => media::forget(store, &ids),
+        Request::MediaPlaylists { offset } => page("lists", &media::playlists(store)?, offset),
+        Request::MediaPlaylistSave { id, name, items } => media::save_list(store, id, &name, items, desktop.now_ms()),
+        Request::MediaPlaylistRemove { id } => media::remove_list(store, &id),
         Request::FlashList { offset } => flash::list(store, offset),
         Request::FlashSeen {} => flash::seen(store),
         Request::FlashDue { from, until, more, sets, mix } => flash::due(store, &Day { from, until, more, sets, mix }, desktop.now_ms()),
@@ -737,6 +797,23 @@ pub fn handle(store: &Store, request: Request, desktop: &dyn Desktop) -> Result<
         Request::StatKeep { days } => stats::keep(store, days),
         Request::StatLearn { day, right } => stats::learned(store, &day, right),
         Request::StatClear { from, until, what } => stats::clear(store, from.as_deref(), until.as_deref(), what),
+        Request::ReplayList { offset } => replay::list(store, offset),
+        Request::ReplaySave { recording } => replay::save(store, recording, desktop.now_ms()),
+        Request::ReplayRemove { id } => replay::remove(store, &id),
+        Request::ReplayTurned { id, last } => replay::turned(store, &id, last),
+        Request::ReplayRun { run } => replay::run(store, run),
+        Request::ReplayShot { run } => replay::shot(store, &run),
+        Request::ReplayBroken { but } => replay::broken(store, but.as_deref(), desktop.now_ms()),
+        Request::TableList { site, offset } => tables::list(store, site.as_deref(), offset),
+        Request::TableSites {} => tables::sites(store),
+        Request::TableSave { setup } => tables::save(store, setup, desktop.now_ms()),
+        Request::TableRemove { site, id } => tables::remove(store, &site, id.as_deref()),
+        Request::ReshapeList { offset } => reshape::list(store, offset),
+        Request::ReshapeAdd { rules } => reshape::add(store, rules, desktop.now_ms()),
+        Request::ReshapeChange { id, rule } => reshape::change(store, &id, rule),
+        Request::ReshapeTurn { id, on } => reshape::turn(store, &id, on),
+        Request::ReshapeSeen { id, day, lost } => reshape::seen(store, &id, day, lost),
+        Request::ReshapeRemove { ids } => reshape::remove(store, &ids),
         Request::Export {} => match desktop.pick(Pick::ExportDir)? {
             None => Ok(json!({ "cancelled": true })),
             Some(dir) => export(store, &dir),
@@ -1199,7 +1276,7 @@ pub(crate) fn web_url(text: &str) -> Result<Url> {
 
 fn checked_source(s: Source) -> Result<Source> {
     Ok(Source {
-        url: if books::is_link(&s.url) { s.url } else { web_url(&s.url)?.into() },
+        url: if books::is_link(&s.url) || media::is_link(&s.url) { s.url } else { web_url(&s.url)?.into() },
         title: clip(s.title.trim(), MAX_NAME),
         quote: long(s.quote)?,
     })

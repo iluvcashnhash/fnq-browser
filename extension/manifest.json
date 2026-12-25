@@ -29,7 +29,7 @@
   "optional_permissions": ["webRequest"],
   "optional_host_permissions": ["http://*/*", "https://*/*"],
   "content_security_policy": {
-    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self' blob:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
   },
   "commands": {
     "next-folder": { "suggested_key": { "default": "Ctrl+Period", "mac": "MacCtrl+Period" }, "description": "__MSG_nextFolder__" },
@@ -39,6 +39,10 @@
     "chat": { "description": "__MSG_openChat__" },
     "recent-tab": { "description": "__MSG_recentTab__" },
     "read-aloud": { "description": "__MSG_readAloud__" },
-    "windows": { "description": "__MSG_openWindows__" }
+    "clear": { "description": "__MSG_clearMenu__" },
+    "eyes-site": { "description": "__MSG_eyesMenu__" },
+    "windows": { "description": "__MSG_openWindows__" },
+    "table": { "description": "__MSG_tableMenu__" },
+    "reshape": { "description": "__MSG_reshapeMenu__" }
   }
 }

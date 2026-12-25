@@ -4,6 +4,8 @@ import { addFiles, allBooks, around, bar, coverOf, duration, folderMenuFor, list
 import { removeBook, renameBook } from "./book/dialogs.js";
 import { askGoal } from "./goal-button.js";
 import { openMenu } from "./menu.js";
+import { dropped, isMedia } from "./media/files.js";
+import { openDropped } from "./media/shelf.js";
 
 const $ = (s) => document.querySelector(s);
 const box = $("#shelf");
@@ -170,9 +172,9 @@ document.addEventListener("drop", attempt(async (e) => {
   if (!carries(e)) return;
   e.preventDefault();
   document.body.classList.remove("dropping");
-  const files = [...e.dataTransfer.files];
+  const files = await dropped(e.dataTransfer);
   const good = files.filter((f) => NAMES.test(f.name));
-  if (!good.length) return toast(t("error_book_unknown"));
+  if (!good.length) return files.some((f) => isMedia(f.name)) ? openDropped(files) : toast(t("error_book_unknown"));
   await shelf.show();
   const result = await addFiles(good, (file) => { if (!work.includes(file.name)) { work = [file.name]; draw(); } });
   work = [];

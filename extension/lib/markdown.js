@@ -6,6 +6,7 @@ import { el } from "./ui.js";
 import { mediaView } from "./canvas/art.js";
 import { blockAt, formulas } from "./math/find.js";
 import { mathView, withMath } from "./math/view.js";
+import { tableAt, tableView } from "./note-table.js";
 
 const INLINE = /`([^`]+)`|\*\*(.+?)\*\*(?!\*)|~~(.+?)~~|==(?=\S)(.+?)(?<=\S)==|(?<![\p{L}\p{N}*])\*([^\s*](?:[^*]*[^\s*])?)\*|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>]*[^\s<>.,;:!?)\]'"»])/u;
 
@@ -73,6 +74,8 @@ export function markdown(text, onTick) {
     const line = lines[i];
     const block = blockAt(lines, i);
     if (block) { list = null; out.push(el("p", {}, ...withMath(block.text.trim()))); i = block.last; continue; }
+    const table = tableAt(lines, i);
+    if (table) { list = null; out.push(tableView(table, inline)); i = table.last; continue; }
     const item = /^(\s*)(?:[-*]|(\d+)[.)]) (.*)$/.exec(line);
     if (item) {
       const tag = item[2] ? "OL" : "UL";

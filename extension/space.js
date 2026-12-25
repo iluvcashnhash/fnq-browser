@@ -119,6 +119,7 @@ const ofItem = (item, at) => {
     const book = books.get(item.target.book);
     return { key: `item:${item.id}`, group: "books", kind, title: item.title, sub: book ? readSoFar(book) : t("addBook"), also: book?.author, url, when: at, item };
   }
+  if (kind === "media") return { key: `item:${item.id}`, group: "files", kind: "film", title: item.title, sub: t("media"), url, when: at, item };
   return { key: `item:${item.id}`, group: kind === "site" ? "saved" : "files", kind, title: item.title, sub: kind === "site" ? site(url) : t({ search: "addSearch", app: "addApp", file: "addFile" }[kind]), url, when: at, item };
 };
 const ofCard = (card) => {
@@ -379,7 +380,7 @@ function nodeOf(thing) {
   return made.node;
 }
 
-const SIGN = { search: "search", app: "app", file: "file", book: "book", window: "window", repo: "code", vault: "diamond" };
+const SIGN = { search: "search", app: "app", file: "file", book: "book", film: "media", window: "window", repo: "code", vault: "diamond" };
 function build(thing) {
   const { key } = thing;
   const now = () => things.get(key);

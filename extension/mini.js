@@ -13,6 +13,7 @@ const own = location.protocol === "chrome-extension:";
 const t = (name, ...values) => chrome.i18n.getMessage(name, values.map(String)) || name;
 // The pictures of icons/ui.svg. A page would have to be let into fnq's files to show them from there.
 const SHAPES = {
+  media: '<rect x="3.500" y="5" width="17" height="14" rx="3.500"/><path d="M10.200 9.300v5.400l4.600-2.700z" fill="currentColor"/>',
   pause: '<path d="M9 7v10M15 7v10" stroke-width="2.4"/>',
   resume: '<path d="M9 6.500v11l9-5.500z" fill="currentColor"/>',
   back: '<path d="M18 7v10l-7-5zM7 7v10" />',
@@ -173,7 +174,8 @@ function spread(on) {
 
 function show(state) {
   now = state;
-  if (!state || document.fullscreenElement) return hide();
+  // The page that plays it has all the buttons itself.
+  if (!state || document.fullscreenElement || own && state.media && location.pathname === "/media.html" && new URL(location.href).searchParams.get("id") === state.id) return hide();
   if (!host) appear(state);
   const paused = state.status === "paused" || state.status === "idle";
   ui.title.textContent = ui.title.title = state.title;
@@ -188,6 +190,9 @@ function show(state) {
     ui.toggle.replaceChildren(icon(what));
   }
   ui.part.disabled = !state.next;
+  for (const [button, book, media] of [[ui.back, "readBack", "mediaBackTen"], [ui.next, "readNext", "mediaOnTen"], [ui.part, "nextChapter", "mediaNext"], [ui.open, "miniOpen", "mediaShow"]]) button.title = button.ariaLabel = t(state.media ? media : book);
+  const shape = state.media ? "media" : "open";
+  if (ui.open.dataset.shape !== shape) { ui.open.dataset.shape = shape; ui.open.replaceChildren(icon(shape)); }
   if (root.activeElement !== ui.speed) ui.speed.value = String(state.speed);
   if (root.activeElement !== ui.sleep) {
     ui.sleep.options[0].text = state.sleep ? t("sleepNot") : t("sleepOff");
@@ -389,7 +394,8 @@ if (own) {
   const inGround = (node) => (node.nodeType === 1 ? node : node.parentElement)?.closest(GROUND);
   new MutationObserver((changes) => { if (host && changes.some((c) => c.target !== document.documentElement && !inGround(c.target))) changed(); })
     .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "class", "style", "open"] });
-  document.addEventListener("play", (e) => { if (!e.target.muted && ["playing", "preparing"].includes(now?.status)) ask("pause"); }, true);
+  // Something begins here, so what sounds elsewhere makes room. The worker knows whether that is this very page.
+  document.addEventListener("play", (e) => { if (!e.target.muted && ["playing", "preparing"].includes(now?.status)) ask("room", now.tab); }, true);
 }
 
 /** fnq was loaded anew and has put a new player into this page. */

@@ -128,10 +128,12 @@ const NOT_HERE = () => [["next", t("uploadNext")], ["hide", t("uploadNotHere")]]
  * Turns the files that the owner gave into those that the site gets, in the same order, or into null for none.
  * Asks whenever something cannot be cleaned or would be left.
  */
-async function decide(files, { job, at, folder }) {
+async function decide(files, { job, at, folder, alt = null }) {
   if (!alive()) { card({ id: job.id, at, rows: [{ text: LOST, bad: true }], acts: [["ok", CLOSE]] }); return null; }
   await loaded;
   if (!wanted()) return files;
+  // Given before fnq knew its settings, so nobody has looked yet whether they may go out as they are.
+  if (alt !== null && !folder && (alt || takeNext())) { report(files.map((file) => ({ file, [needs(file) ? "asIs" : "passed"]: true })), job.id, at); return files; }
   const answers = (spec) => new Promise((resolve) => { waiting.set(job.id, resolve); card({ ...spec, id: job.id, at, asks: true }); });
   if (folder) {
     const answer = await answers({ rows: [{ text: t("uploadFolder"), bad: true }], acts: [["next", t("uploadNext")], ["none", t("uploadOk")]] });
@@ -295,14 +297,14 @@ function onInput(e) {
   const root = input.getRootNode();
   root.addEventListener("change", hush, true);
   setTimeout(() => { emptied = null; root.removeEventListener("change", hush, true); }); // it follows at once
-  hold(input, files, { at, folder });
+  hold(input, files, { at, folder, alt: known ? null : alt });
 }
 
-async function hold(input, files, { at, folder }) {
+async function hold(input, files, how) {
   const job = newJob();
   const mine = { job, sent: null };
   holding.set(input, mine);
-  const out = await decide(files, { job, at, folder }).catch((e) => { console.warn("fnq:", e.message); return null; });
+  const out = await decide(files, { job, ...how }).catch((e) => { console.warn("fnq:", e.message); return null; });
   if (holding.get(input) !== mine) return; // another file was chosen meanwhile
   holding.delete(input);
   if (!out) return;
@@ -366,7 +368,7 @@ function onTransfer(e) {
   halt(e);
   const event = { bubbles: true, cancelable: true, composed: true, clientX, clientY, screenX, screenY, altKey, ctrlKey, metaKey, shiftKey };
   const send = (name, of, dt) => target.dispatchEvent(new of(name, { ...event, [key]: dt }));
-  handOver(files, { at, folder }, (out) => {
+  handOver(files, { at, folder, alt: known ? null : drop && e.altKey }, (out) => {
     const dt = new DataTransfer();
     // The page still shows that something hovers over it.
     if (!out) { if (drop) send("dragleave", DragEvent, dt); return; }
@@ -378,8 +380,8 @@ function onTransfer(e) {
     else if (target.isContentEditable) for (const file of out.filter((f) => f.type.startsWith("image/"))) insert(target, file);
   });
 }
-async function handOver(files, { at, folder }, then) {
-  const out = await decide(files, { job: newJob(), at, folder }).catch((e) => { console.warn("fnq:", e.message); return null; });
+async function handOver(files, how, then) {
+  const out = await decide(files, { job: newJob(), ...how }).catch((e) => { console.warn("fnq:", e.message); return null; });
   then(out);
 }
 function insert(target, file) {

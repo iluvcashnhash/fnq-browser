@@ -10,8 +10,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { after, before } from "node:test";
-import { chromium } from "playwright-core";
-import { APART, loading, UNWANTED } from "./browser.mjs";
+import { APART, browser, loading, UNWANTED } from "./browser.mjs";
 
 export const root = resolve(import.meta.dirname, "../..");
 export const hostBin = join(root, "target/e2e/debug/fnq-host");
@@ -54,7 +53,7 @@ const FILES = {
 };
 
 export async function launch() {
-  context = await chromium.launchPersistentContext(join(tmp, "profile"), {
+  context = await browser(join(tmp, "profile"), {
     executablePath: process.env.FNQ_CHROMIUM, headless: true, env, viewport: { width: 1280, height: 800 },
     ignoreDefaultArgs: UNWANTED,
     args: [...loading(join(tmp, "ext")), APART],

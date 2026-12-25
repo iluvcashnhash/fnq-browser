@@ -179,7 +179,7 @@ async function ready(what) {
   return false;
 }
 
-async function read(text) {
+export async function read(text) {
   if (!text.trim()) return refuse("nothing_to_read");
   try {
     if (await ready({ text })) (await page()).postMessage({ order: "start", text, name: chrome.i18n.getMessage("readingAloud"), settings: await orders() });

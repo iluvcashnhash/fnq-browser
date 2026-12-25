@@ -23,6 +23,32 @@ pub fn pick_books() -> Result<Vec<PathBuf>> {
     Ok(text.lines().filter(|l| !l.is_empty()).map(PathBuf::from).collect())
 }
 
+/// Films, sounds and photos, a folder of them, or a file that belongs to a film.
+pub fn pick_media(what: crate::media::What) -> Result<Vec<PathBuf>> {
+    use crate::media::What;
+    // No one can click a system window in an automated test.
+    #[cfg(feature = "insecure-test-key")]
+    if let Ok(dir) = crate::data_dir() {
+        let dir = dir.join(match what {
+            What::Files => "pick-media",
+            What::Folder => return Ok(vec![dir.join("pick-folder")]),
+            What::Sheet => "pick-sheet",
+            What::Again => "pick-again",
+        });
+        let mut all: Vec<PathBuf> = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).collect();
+        all.sort();
+        return Ok(all);
+    }
+    let choose = match what {
+        What::Files => "choose file with multiple selections allowed",
+        What::Folder => "{choose folder}",
+        What::Sheet | What::Again => "{choose file}",
+    };
+    let script = format!("set out to \"\"\nrepeat with one in ({choose})\nset out to out & POSIX path of one & linefeed\nend repeat\nreturn out");
+    let Some(text) = ask(&["activate", &script])? else { return Ok(Vec::new()) };
+    Ok(text.lines().filter(|l| !l.is_empty()).map(PathBuf::from).collect())
+}
+
 /// Runs AppleScript. `None` means that the person cancelled.
 fn ask(lines: &[&str]) -> Result<Option<String>> {
     let out = Command::new("/usr/bin/osascript")

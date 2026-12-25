@@ -93,11 +93,13 @@ fn call(store: &Store, v: Value) -> Value {
 fn everything_that_goes_in_comes_out() {
     let env = Env::new();
     let file = env.fill();
+    let film = fnq_core::media::put(&env.store, Path::new("/films/a.mkv"), fnq_core::media::Kind::Video, 1).unwrap().id;
+    fnq_core::media::learn(&env.store, &film, None, Some(("image/jpeg", b"cover"))).unwrap();
     let db = rusqlite::Connection::open(env.path("t.fnq")).unwrap();
     db.execute_batch("CREATE TABLE later (id TEXT PRIMARY KEY, x) WITHOUT ROWID; INSERT INTO later VALUES ('new', 5)").unwrap();
     let made = env.make(None);
     assert_eq!(made.name, "fnq 1970-04-01 00-00-00 a1b2c3.fnqbackup");
-    assert_eq!(made.head.parts.len(), 3, "the picture, the original of the book and its contents");
+    assert_eq!(made.head.parts.len(), 3, "the picture, the original of the book and its contents. An older fnq knows no other parts");
     let bytes = fs::read(&made.file).unwrap();
     assert_eq!(backup::head(&bytes[..backup::head_size(&bytes).unwrap()]).unwrap().parts, made.head.parts);
     assert!(!bytes.windows(6).any(|w| w == b"SECRET"));
@@ -113,6 +115,7 @@ fn everything_that_goes_in_comes_out() {
     }
     backup::complete(&opened).unwrap();
     assert_eq!(*files::get(&opened.store, &file, 1).unwrap(), vec![9; 700_000 - files::PART]);
+    assert_eq!(call(&opened.store, json!({"op": "media_cover", "id": film})), json!({"mime": "image/jpeg", "data": "Y292ZXI="}));
     let book = call(&opened.store, json!({"op": "book_list", "offset": 0}))["books"][0]["id"].clone();
     let found = call(&opened.store, json!({"op": "book_find", "id": book, "query": "SECRETPAGE"}));
     assert_eq!(found, env.call(json!({"op": "book_find", "id": book, "query": "SECRETPAGE"})));

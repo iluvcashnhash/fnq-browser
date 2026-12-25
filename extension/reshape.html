@@ -1,0 +1,22 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"><title>fnq</title>
+  <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="reshape.css"><link rel="stylesheet" href="reshape-all.css">
+  <script type="module" src="reshape.js"></script><script src="mini.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <button id="home" class="square" data-t-label="flashHome"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#home"/></svg></button>
+    <h1 data-t="reshape"></h1>
+    <button id="import" class="button" data-t="reshapeImport"></button>
+    <button id="export" class="button" data-t="reshapeExport"></button>
+    <input id="file" type="file" accept=".json,application/json" hidden>
+  </header>
+  <main>
+    <p class="muted" data-t="reshapeAbout"></p>
+    <div id="sites"></div>
+    <section id="offers" class="site" hidden><h2 data-t="reshapeOffers"></h2><ul class="rules"></ul></section>
+  </main>
+</body>
+</html>
