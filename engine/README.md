@@ -2,7 +2,7 @@
 
 *Fast and Cute FnQ*, in the Dock just **FnQ**, is [Helium](https://github.com/imputnet/helium) with fnq built in. Nothing has to be installed on top.
 
-> Status: being built for the first time. There is no download yet.
+> Status: the first build starts and works in tests. There is no download yet.
 
 ## How it is made
 
@@ -16,6 +16,7 @@ Helium is a set of patches on Chromium, and it gets a new version about twice a 
 | `branding/` | the star in every form that the browser needs |
 | `prepare.sh` | lays all this on a fresh checkout of `helium-macos` |
 | `package.sh` | puts fnq's programs into the finished app, signs and packs it |
+| `tools/try-app.mjs` | starts the finished app with empty data and looks at what is ours in it |
 | `tools/tree.py` | a small source tree for writing a patch, without a hundred gigabytes of Chromium |
 
 ## What is different from Helium

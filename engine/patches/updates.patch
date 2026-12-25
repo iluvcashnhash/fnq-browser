@@ -1,0 +1,17 @@
+FnQ has no updates of its own yet, and the settings must not promise them.
+
+--- a/chrome/app/settings_strings.grdp
++++ b/chrome/app/settings_strings.grdp
+@@ -1813,10 +1813,10 @@
+     </message>
+     <if expr="not is_linux">
+       <message name="IDS_SETTINGS_HELIUM_SERVICES_UPDATE" desc="Toggle for automatic update downloads">
+-        Allow automatic browser updates
++        Allow automatic component updates
+       </message>
+       <message name="IDS_SETTINGS_HELIUM_SERVICES_UPDATE_DESCRIPTION" desc="Description of the toggle for automatic update downloads">
+-        Helium will automatically check for updates and install them. This includes browser and component updates. We recommend keeping this setting enabled to ensure you get the latest features and security updates.
++        Parts of the browser, such as lists of unsafe certificates, are updated automatically. A new version of the browser itself is a new download.
+       </message>
+     </if>
+     <if expr="is_linux">
