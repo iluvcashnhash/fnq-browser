@@ -2,8 +2,8 @@
 <html>
 <head>
   <meta charset="utf-8"><title>fnq</title>
-  <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="panel.css"><link rel="stylesheet" href="look.css"><link rel="stylesheet" href="player.css"><link rel="stylesheet" href="keep.css">
-  <script type="module" src="panel.js"></script><script type="module" src="player.js"></script>
+  <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="panel.css"><link rel="stylesheet" href="look.css"><link rel="stylesheet" href="player.css"><link rel="stylesheet" href="keep.css"><link rel="stylesheet" href="reshape.css">
+  <script type="module" src="panel.js"></script><script type="module" src="player.js"></script><script type="module" src="lib/reshape/panel.js"></script>
 </head>
 <body>
   <nav id="rail" class="rail">
@@ -12,10 +12,14 @@
     <span class="space"></span>
     <button id="archive" class="square" data-t-label="archive"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#archive"/></svg></button>
     <button id="calendar" class="square" data-t-label="calendar"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#calendar"/></svg></button>
+    <button id="watch" class="square" data-t-label="watch"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#eye"/></svg></button>
+    <button id="replay" class="square" data-t-label="replayTitle"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#repeat"/></svg></button>
     <button id="tidy" class="square" data-t-label="tidyTabs"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#tidy"/></svg></button>
     <button id="vault" class="square" data-t-label="passwords"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#lock"/></svg></button>
     <button id="shield" class="square" data-t-label="antivirus"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#shield"/></svg></button>
+    <button id="reshape" class="square" data-t-label="reshape"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#pointer"/></svg></button>
     <button id="copy" class="square" data-t-label="copyPage"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#copy"/></svg></button>
+    <button id="table" class="square" data-t-label="tableMenu"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#table"/></svg></button>
     <button id="chat" class="square" data-t-label="openChat"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#chat"/></svg></button>
     <button id="board" class="board-button" data-t-label="openBoard"><img src="icons/board.svg" alt=""></button>
   </nav>

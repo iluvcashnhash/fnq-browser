@@ -10,6 +10,7 @@ import { sortable } from "./lib/sort.js";
 import { followNewTab } from "./lib/panel-page.js";
 import { tidy, untidy } from "./lib/tidy.js";
 import { bookMenu, openBook } from "./lib/books.js";
+import { openMedia } from "./lib/media/open.js";
 import { askTabs } from "./lib/keep-tabs.js";
 import { openWindow, webUrl } from "./lib/web.js";
 import { refreshBar } from "./bar.js";
@@ -196,6 +197,7 @@ function row(folder, item) {
 
 async function open(folder, item) {
   if (item.target.kind === "book") return openBook(item.target.book);
+  if (item.target.kind === "media") return openMedia(item.target.media);
   if (item.target.kind === "window") return openWindow(item.target);
   const url = webUrl(item.target);
   if (!url) return host("item_open", { folder: folder.id, item: item.id });
@@ -220,13 +222,23 @@ async function markPage(folder) {
   tellAdded(made, shelves.groups, attempt(() => host("shelf_remove", { ids: made.ids })));
 }
 
-$("#copy").addEventListener("click", attempt(async () => {
+/** The page in front, if fnq may read it. Access is asked for one site at a time, the first time that something needs it. */
+async function readable() {
   const tab = await activeTab();
-  if (tab?.url?.startsWith(chrome.runtime.getURL("board.html"))) return send({ action: "copy", tabId: tab.id });
-  if (!/^https?:/.test(tab?.url ?? "")) return toast(t("openPageFirst"));
+  if (!/^https?:/.test(tab?.url ?? "")) return void toast(t("openPageFirst"));
   const { protocol, hostname } = new URL(tab.url);
-  // Access is asked for one site at a time, on the first copy from it.
-  if (!(await chrome.permissions.request({ origins: [`${protocol}//${hostname}/*`] }))) return toast(t("accessDenied"));
+  if (!(await chrome.permissions.request({ origins: [`${protocol}//${hostname}/*`] }))) return void toast(t("accessDenied"));
+  return tab;
+}
+$("#table").addEventListener("click", attempt(async () => {
+  const tab = await readable();
+  if (tab) await send({ action: "table_open", tabId: tab.id });
+}));
+$("#copy").addEventListener("click", attempt(async () => {
+  const board = await activeTab();
+  if (board?.url?.startsWith(chrome.runtime.getURL("board.html"))) return send({ action: "copy", tabId: board.id });
+  const tab = await readable();
+  if (!tab) return;
   const { characters } = await send({ action: "copy", tabId: tab.id });
   toast(t("copied", characters.toLocaleString()));
 }));
@@ -251,6 +263,19 @@ $("#chat").addEventListener("contextmenu", (e) => { e.preventDefault(); nameChat
 nameChat();
 $("#archive").addEventListener("click", () => location.assign("archive.html"));
 $("#calendar").addEventListener("click", () => location.assign("calendar.html"));
+$("#watch").addEventListener("click", () => location.assign("watch.html"));
+/** The number of new places on the page in front, which its tab has on fnq's button too. */
+async function showNews() {
+  const tab = await activeTab();
+  const { [`news:${tab?.id}`]: news } = await chrome.storage.session.get(`news:${tab?.id}`);
+  const some = news?.url === tab?.url && ["changes", "everything"].includes(news?.found);
+  $("#watch").classList.toggle("alert", some);
+  $("#watch").title = some ? t("memoryHint") : t("watch");
+  $("#watch").setAttribute("aria-label", $("#watch").title);
+}
+chrome.tabs.onActivated.addListener(showNews);
+chrome.storage.session.onChanged.addListener((c) => { if (Object.keys(c).some((k) => k.startsWith("news:"))) showNews(); });
+$("#replay").addEventListener("click", () => location.assign("replay.html"));
 $("#tidy").addEventListener("click", attempt(async () => {
   const closed = await tidy(windowId);
   if (!closed.length) return toast(t("tidyNothing"));
@@ -268,6 +293,7 @@ for (const b of document.querySelectorAll("[data-close]")) b.addEventListener("c
 followNewTab();
 
 translate();
+showNews();
 const showBar = () => refreshBar().catch((e) => console.warn("fnq:", e.code, e.message));
 onEvent(async (event, message) => {
   if (["window", "folder", "data"].includes(event)) showBar();

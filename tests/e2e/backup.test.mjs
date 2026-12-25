@@ -4,8 +4,7 @@ import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, afterEach, before, test } from "node:test";
-import { chromium } from "playwright-core";
-import { APART, start, until, url } from "./browser.mjs";
+import { APART, browser, start, until, url } from "./browser.mjs";
 import { CLIENT, google } from "./drive.mjs";
 
 let b, g, context, page, code;
@@ -240,7 +239,7 @@ test("on a Mac that has lost its key a copy brings back both", async () => {
   await context.close();
   rmSync(data("insecure-test.key"));
   pick(disk());
-  context = await chromium.launchPersistentContext(join(b.tmp, "profile"), {
+  context = await browser(join(b.tmp, "profile"), {
     executablePath: process.env.FNQ_CHROMIUM, headless: true, env: b.env, viewport: { width: 1280, height: 800 }, ignoreDefaultArgs: ["--disable-extensions"],
     args: [`--disable-extensions-except=${join(b.tmp, "ext")}`, `--load-extension=${join(b.tmp, "ext")}`, APART],
   });

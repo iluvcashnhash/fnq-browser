@@ -1,0 +1,26 @@
+#media-shelf { position: fixed; inset: 60px auto auto 66px; margin: 0; width: min(900px, calc(100vw - 78px)); max-height: calc(100vh - 72px); padding: 18px 20px 20px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+  border: 1px solid var(--line); border-radius: 20px; background: var(--bg); color: var(--ink); box-shadow: 0 24px 70px rgb(3 4 14 / .7); }
+#media-shelf header { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+#media-shelf h2 { font-size: 19px; margin-right: 8px; }
+#media-shelf h3 { margin: 20px 0 10px; font-size: 13px; color: var(--soft); }
+#media-shelf h3:first-child { margin-top: 0; }
+.kinds { display: flex; padding: 3px; border-radius: 12px; background: var(--surface); }
+.kinds button { min-height: 30px; padding: 3px 12px; border-radius: 9px; color: var(--soft); }
+.kinds [aria-pressed="true"] { background: var(--hover); color: var(--ink); }
+.plays { display: grid; grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)); gap: 18px; }
+.plays.songs { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.play { position: relative; min-width: 0; }
+.play .open { display: grid; width: 100%; padding: 0; text-align: left; border-radius: 12px; }
+.play .sight { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 12px; background: linear-gradient(145deg, oklch(.42 .1 var(--h)), oklch(.26 .07 calc(var(--h) + 50))); color: oklch(.88 .06 var(--h)); transition: translate .15s; }
+.play[data-kind="audio"] .sight { aspect-ratio: 1; }
+.play .open:hover .sight { translate: 0 -3px; }
+.play .sight .icon { width: 34px; height: 34px; stroke-width: 1.3; opacity: .8; }
+.play .sight img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.play .sight .bar { position: absolute; inset: auto 0 0; height: 4px; margin: 0; border-radius: 0; background: rgb(4 5 14 / .55); }
+.play .sight .bar i { border-radius: 0; }
+.play b { margin-top: 8px; font-weight: 500; }
+.play small { color: var(--soft); font-size: 12px; }
+.play > .square { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; background: var(--raised); opacity: 0; }
+.play:hover > .square, .play > .square:focus-visible { opacity: 1; }
+.lists { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 720px) { #media-shelf header { flex-wrap: wrap; } }

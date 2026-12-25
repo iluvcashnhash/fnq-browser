@@ -2690,6 +2690,441 @@
   "columnsMenu": {
     "message": "Поставить вкладки рядом (до 5)"
   },
+  "tableName_price": {
+    "message": "Цена"
+  },
+  "tableName_old": {
+    "message": "Старая цена"
+  },
+  "tableName_per": {
+    "message": "$1 за $2"
+  },
+  "tableName_area": {
+    "message": "Площадь"
+  },
+  "tableName_title": {
+    "message": "Название"
+  },
+  "tableName_date": {
+    "message": "Дата"
+  },
+  "tableName_clock": {
+    "message": "Время"
+  },
+  "tableName_time": {
+    "message": "Длительность"
+  },
+  "tableName_rating": {
+    "message": "Оценка"
+  },
+  "tableName_reviews": {
+    "message": "Отзывы"
+  },
+  "tableName_place": {
+    "message": "Место"
+  },
+  "tableName_author": {
+    "message": "Продавец"
+  },
+  "tableName_brand": {
+    "message": "Марка"
+  },
+  "tableName_floor": {
+    "message": "Этаж"
+  },
+  "tableName_rooms": {
+    "message": "Комнаты"
+  },
+  "tableName_about": {
+    "message": "Описание"
+  },
+  "tableName_status": {
+    "message": "Метка"
+  },
+  "tableName_group": {
+    "message": "Категория"
+  },
+  "tableName_percent": {
+    "message": "Процент"
+  },
+  "tableName_mass": {
+    "message": "Вес"
+  },
+  "tableName_length": {
+    "message": "Длина"
+  },
+  "tableName_volume": {
+    "message": "Объём"
+  },
+  "tableName_data": {
+    "message": "Размер"
+  },
+  "tableName_money": {
+    "message": "Цена"
+  },
+  "tableName_field": {
+    "message": "Поле $1"
+  },
+  "tableMenu": {
+    "message": "Оживить таблицу"
+  },
+  "tableTitle": {
+    "message": "Живая таблица"
+  },
+  "tableAbout": {
+    "message": "Любой список на странице можно сортировать, фильтровать и дополнять своими колонками: меню страницы, панель или сочетание клавиш. Для этого включать ничего не нужно. А если разрешить, fnq сам предложит твою прежнюю настройку, когда вернёшься на сайт. Для этого нужен доступ ко всем сайтам."
+  },
+  "tableIsOn": {
+    "message": "fnq предлагает твою прежнюю настройку, когда ты возвращаешься на сайт."
+  },
+  "tableOn": {
+    "message": "Включить"
+  },
+  "tableSites": {
+    "message": "Настройки сохранены для этих сайтов. Нажатие удаляет их."
+  },
+  "tableForgetSite": {
+    "message": "Забыть таблицы сайта $1"
+  },
+  "tableWider": {
+    "message": "Взять шире (↑)"
+  },
+  "tableNarrower": {
+    "message": "Взять у́же (↓)"
+  },
+  "tableSize": {
+    "message": "размер"
+  },
+  "tableTake": {
+    "message": "Взять этот список"
+  },
+  "tableAgain": {
+    "message": "Как раньше: $1"
+  },
+  "tableCancel": {
+    "message": "Отмена"
+  },
+  "tableFoundTable": {
+    "message": "Таблица, строк: $1"
+  },
+  "tableFoundList": {
+    "message": "Список, элементов: $1"
+  },
+  "tablePoint": {
+    "message": "Наведи на таблицу или список"
+  },
+  "tableFight": {
+    "message": "Сайт всё время возвращает свой порядок, поэтому список показан отдельной таблицей."
+  },
+  "tableOnly_parents": {
+    "message": "Строки этого списка лежат в разных местах страницы, поэтому он показан отдельной таблицей."
+  },
+  "tableOnly_absolute": {
+    "message": "Этот сайт рисует только видимые строки, поэтому список показан отдельной таблицей. Прокрути страницу, и добавятся остальные."
+  },
+  "tablePull": {
+    "message": "Потяни, чтобы изменить высоту"
+  },
+  "tableSortBy": {
+    "message": "Сортировать по «$1». С Shift — в дополнение к другим"
+  },
+  "tableColumnMenu": {
+    "message": "Колонка «$1»"
+  },
+  "tableIdea": {
+    "message": "Добавить эту колонку и сортировать по ней"
+  },
+  "tableHidden": {
+    "message": "Скрыто: $1"
+  },
+  "tableRows": {
+    "message": "Строк: $1"
+  },
+  "tableRowsOf": {
+    "message": "Строк: $1 из $2"
+  },
+  "tableNewColumn": {
+    "message": "Новая колонка"
+  },
+  "tableOnPage": {
+    "message": "На странице"
+  },
+  "tableAsTable": {
+    "message": "Таблицей"
+  },
+  "tableDock_bottom": {
+    "message": "Снизу"
+  },
+  "tableDock_side": {
+    "message": "Сбоку"
+  },
+  "tableDock_full": {
+    "message": "На всё окно"
+  },
+  "tableExport": {
+    "message": "Экспорт"
+  },
+  "tableStop": {
+    "message": "Остановить"
+  },
+  "tableMore": {
+    "message": "Ещё"
+  },
+  "tableClose": {
+    "message": "Закрыть и вернуть страницу как была (Esc)"
+  },
+  "tableNothing": {
+    "message": "Под фильтры не подходит ни одна строка."
+  },
+  "tableSum_sum": {
+    "message": "Сумма"
+  },
+  "tableSum_avg": {
+    "message": "Среднее"
+  },
+  "tableSum_min": {
+    "message": "Мин."
+  },
+  "tableSum_max": {
+    "message": "Макс."
+  },
+  "tableSum_count": {
+    "message": "Количество"
+  },
+  "tableBlank": {
+    "message": "(пусто)"
+  },
+  "tableGone": {
+    "message": "Сайт убрал эту строку со страницы."
+  },
+  "tableElsewhere": {
+    "message": "Эта строка с другой страницы сайта."
+  },
+  "tableMixed": {
+    "message": "У части значений другие единицы, не $1. Они не пересчитываются."
+  },
+  "tableUp": {
+    "message": "По возрастанию"
+  },
+  "tableDown": {
+    "message": "По убыванию"
+  },
+  "tableThen": {
+    "message": "Затем по этой"
+  },
+  "tableFrom": {
+    "message": "от"
+  },
+  "tableTo": {
+    "message": "до"
+  },
+  "tableContains": {
+    "message": "Содержит…"
+  },
+  "tableValues": {
+    "message": "Значения"
+  },
+  "tableUnfilter": {
+    "message": "Убрать фильтр"
+  },
+  "tableTotals": {
+    "message": "Итог"
+  },
+  "tableGroup": {
+    "message": "Сгруппировать"
+  },
+  "tableUngroup": {
+    "message": "Не группировать"
+  },
+  "tableEdit": {
+    "message": "Изменить формулу"
+  },
+  "tableRename": {
+    "message": "Переименовать"
+  },
+  "tableJoin": {
+    "message": "Соединить с другой"
+  },
+  "tableJoinWith": {
+    "message": "Соединить «$1» с"
+  },
+  "tableRemove": {
+    "message": "Удалить колонку"
+  },
+  "tableHide": {
+    "message": "Скрыть"
+  },
+  "tableHiddenColumns": {
+    "message": "Скрытые колонки"
+  },
+  "tableDone": {
+    "message": "Готово"
+  },
+  "tableFormula": {
+    "message": "Формула"
+  },
+  "tableFormulaHint": {
+    "message": "Цена ÷ Площадь"
+  },
+  "tableColumnName": {
+    "message": "Название колонки"
+  },
+  "tableSuggestions": {
+    "message": "Подсказки"
+  },
+  "tableNoResult": {
+    "message": "Ни в одной строке нет результата."
+  },
+  "tableAddSort": {
+    "message": "Добавить и сортировать"
+  },
+  "tableLink": {
+    "message": "Ссылка"
+  },
+  "tableSaved": {
+    "message": "Сохранено, строк: $1"
+  },
+  "tableCopied": {
+    "message": "Скопировано, строк: $1"
+  },
+  "tableExportRows": {
+    "message": "Экспорт, строк: $1"
+  },
+  "tableXlsx": {
+    "message": "Excel и Numbers (XLSX)"
+  },
+  "tableCsv": {
+    "message": "CSV, запятая и 1.5"
+  },
+  "tableCsvComma": {
+    "message": "CSV, точка с запятой и 1,5"
+  },
+  "tableCopyCells": {
+    "message": "Копировать для таблиц"
+  },
+  "tableCopyMarkdown": {
+    "message": "Копировать как Markdown"
+  },
+  "tableRest": {
+    "message": "Ещё строк, которых нет на карточке: $1"
+  },
+  "tableCollect_link": {
+    "message": "Собрать следующие страницы"
+  },
+  "tableCollect_button": {
+    "message": "Нажимать «$1» дальше"
+  },
+  "tableCollect_scroll": {
+    "message": "Прокручивать дальше и собирать"
+  },
+  "tableCollectAbout": {
+    "message": "Не больше $1 страниц, по одной и с паузами. Можно остановить в любой момент."
+  },
+  "tableForget": {
+    "message": "Забыть настройку"
+  },
+  "tableForgotten": {
+    "message": "Настройка удалена."
+  },
+  "tableRemember": {
+    "message": "Запомнить для этого сайта"
+  },
+  "tableRememberAgain": {
+    "message": "Запомнить как сейчас"
+  },
+  "tableRemembered": {
+    "message": "Запомнено на этом Mac, в зашифрованном виде."
+  },
+  "tableReset": {
+    "message": "Сбросить порядок и фильтры"
+  },
+  "tableOther": {
+    "message": "Выбрать другой список"
+  },
+  "tableCollecting": {
+    "message": "Страница $1, не больше $2. Строк: $3"
+  },
+  "tableEnd_pages": {
+    "message": "Новых строк: $1. Возможно, есть ещё."
+  },
+  "tableEnd_rows": {
+    "message": "Новых строк: $1. Таблица заполнена."
+  },
+  "tableEnd_end": {
+    "message": "Новых строк: $1. Список закончился."
+  },
+  "tableEnd_same": {
+    "message": "Новых строк: $1. На следующей странице не было ничего нового."
+  },
+  "tableEnd_empty": {
+    "message": "Новых строк: $1. На следующей странице нет такого списка, или его рисует скрипт."
+  },
+  "tableEnd_refused": {
+    "message": "Новых строк: $1. Сайт не отдал следующую страницу."
+  },
+  "tableEnd_stopped": {
+    "message": "Новых строк: $1. Остановлено."
+  },
+  "tableGoOn": {
+    "message": "Дальше"
+  },
+  "tableLost": {
+    "message": "На странице больше не нашлось: $1"
+  },
+  "tableOffer": {
+    "message": "Настроить этот список как раньше?"
+  },
+  "tableFailed": {
+    "message": "Не получилось."
+  },
+  "tableNear": {
+    "message": "Может быть, «$1»?"
+  },
+  "tableFault_empty": {
+    "message": "Формула пуста."
+  },
+  "tableFault_end": {
+    "message": "Формула не закончена."
+  },
+  "tableFault_bracket": {
+    "message": "Не сходятся скобки."
+  },
+  "tableFault_sign": {
+    "message": "Знак не на своём месте: $1"
+  },
+  "tableFault_arguments": {
+    "message": "В скобках у $1 должны быть другие значения."
+  },
+  "tableFault_deep": {
+    "message": "Слишком много скобок."
+  },
+  "tableFault_long": {
+    "message": "Формула слишком длинная."
+  },
+  "tableFault_quote": {
+    "message": "Кавычка не закрыта."
+  },
+  "tableFault_name": {
+    "message": "Нет колонки «$1»."
+  },
+  "tableFault_circle": {
+    "message": "Колонка зависела бы сама от себя."
+  },
+  "tableFault_taken": {
+    "message": "Колонка с таким названием уже есть."
+  },
+  "tableFault_used": {
+    "message": "Эта колонка нужна колонке «$1»."
+  },
+  "tableFault_empty_name": {
+    "message": "Колонке нужно название."
+  },
+  "tableFault_join": {
+    "message": "Нужны две колонки сайта."
+  },
+  "tableFault_table_long": {
+    "message": "Это слишком много за один раз."
+  },
   "columnsMore": {
     "message": "Здесь вкладки, которые открыты в этом окне. Чтобы поставить рядом больше, сначала открой ещё сайты."
   },
@@ -4726,5 +5161,1913 @@
   },
   "statsScreenThan_year": {
     "message": "$1 к предыдущему году"
+  },
+  "eyesTitle": {
+    "message": "Чёткий вид"
+  },
+  "eyesAbout": {
+    "message": "Все сайты в виде, который удобен твоим глазам: тёмный фон, буквы нужной толщины и размера. Картинки и видео остаются как есть. Для этого нужен доступ ко всем сайтам."
+  },
+  "eyesOn": {
+    "message": "Включить"
+  },
+  "eyesIsOn": {
+    "message": "⌃⇧E возвращает сайту его вид, ⌃⇧R оставляет от страницы только текст."
+  },
+  "eyesHidden": {
+    "message": "Свой вид у сайтов: $1"
+  },
+  "eyesShowAgain": {
+    "message": "Снова включить на $1"
+  },
+  "eyesFind": {
+    "message": "Подобрать вид"
+  },
+  "eyesAgain": {
+    "message": "Подобрать заново"
+  },
+  "eyes_with": {
+    "message": "В линзах или очках"
+  },
+  "eyes_without": {
+    "message": "Без них"
+  },
+  "eyesMenu": {
+    "message": "Чёткий вид на этом сайте: включить или выключить"
+  },
+  "eyesWhich": {
+    "message": "Где буквы чётче?"
+  },
+  "eyesHow": {
+    "message": "Смотри с обычного расстояния. Нажми на образец или на стрелку ← →. Если разницы нет, жми ↓."
+  },
+  "eyesSame": {
+    "message": "Разницы нет"
+  },
+  "eyesSkip": {
+    "message": "Дальше настрою сам"
+  },
+  "eyesDone": {
+    "message": "Вот твой вид"
+  },
+  "eyesDoneHow": {
+    "message": "Здесь можно всё поправить. Подбор можно пройти ещё раз, если зрение изменится."
+  },
+  "eyesFor": {
+    "message": "Для чего этот вид"
+  },
+  "eyesSave": {
+    "message": "Сохранить"
+  },
+  "eyesSaved": {
+    "message": "Вид сохранён"
+  },
+  "eyesSites": {
+    "message": "Сохранить и включить на всех сайтах"
+  },
+  "eyesSample": {
+    "message": "Утром над рекой стоял туман, и дальний берег едва угадывался. Лодка шла тихо: 3 или 8 взмахов, потом пауза. Щурясь, рыбак вглядывался в буквы на борту."
+  },
+  "eyesSampleSmall": {
+    "message": "Мелкий текст: Ш Щ Ж, и н п, с е о, 6 8 9 0"
+  },
+  "sight_paper": {
+    "message": "Фон"
+  },
+  "sight_weight": {
+    "message": "Толщина букв"
+  },
+  "sight_size": {
+    "message": "Размер"
+  },
+  "sight_ink": {
+    "message": "Яркость букв"
+  },
+  "sight_gap": {
+    "message": "Между буквами"
+  },
+  "sight_lead": {
+    "message": "Между строками"
+  },
+  "sight_face": {
+    "message": "Шрифт для чистого чтения"
+  },
+  "paper_navy": {
+    "message": "Синий"
+  },
+  "paper_black": {
+    "message": "Чёрный"
+  },
+  "paper_grey": {
+    "message": "Серый"
+  },
+  "ink_soft": {
+    "message": "Мягкие"
+  },
+  "ink_bright": {
+    "message": "Яркие"
+  },
+  "clearMenu": {
+    "message": "Чистое чтение"
+  },
+  "clearBack": {
+    "message": "Назад к странице"
+  },
+  "clearPage": {
+    "message": "Открыть страницу"
+  },
+  "clearLost": {
+    "message": "Этого текста больше нет в памяти. Открой страницу ещё раз."
+  },
+  "error_eyes_off": {
+    "message": "Чёткий вид выключен или не работает на этой странице."
+  },
+  "look_weight": {
+    "message": "Толщина"
+  },
+  "theme_black": {
+    "message": "Чёрный"
+  },
+  "media": {
+    "message": "Плеер"
+  },
+  "mediaWordsToFind": {
+    "message": "видео фильм кино музыка песня аудио фото картинки галерея плеер"
+  },
+  "mediaOpen": {
+    "message": "Открыть"
+  },
+  "mediaOpenFiles": {
+    "message": "Открыть файлы"
+  },
+  "mediaOpenFolder": {
+    "message": "Открыть папку"
+  },
+  "mediaOpenPlayer": {
+    "message": "Открыть плеер"
+  },
+  "mediaFind": {
+    "message": "Найти фильм, песню или папку"
+  },
+  "mediaKind_all": {
+    "message": "Всё"
+  },
+  "mediaKind_video": {
+    "message": "Видео"
+  },
+  "mediaKind_audio": {
+    "message": "Музыка"
+  },
+  "mediaKind_photos": {
+    "message": "Фото"
+  },
+  "mediaGoOn": {
+    "message": "Досмотреть"
+  },
+  "mediaShelfEmpty": {
+    "message": "Здесь останутся фильмы, музыка и фото, которые вы открывали"
+  },
+  "mediaShelfNote": {
+    "message": "Перетащите файлы сюда или нажмите «Открыть». Сами файлы останутся на своих местах."
+  },
+  "mediaDropThere": {
+    "message": "Файл не нашёлся в обычных папках. Перетащите его прямо в плеер."
+  },
+  "mediaPhotoLoose": {
+    "message": "Не удалось найти эти фото на диске. Откройте их кнопкой «Открыть файлы»."
+  },
+  "mediaEmpty": {
+    "message": "Перетащите сюда фильм, песню или фото"
+  },
+  "mediaEmptyNote": {
+    "message": "Вместе с файлом откроется его папка: следующая серия, весь альбом, остальные фото."
+  },
+  "mediaToShelf": {
+    "message": "К полке"
+  },
+  "mediaSide": {
+    "message": "Боковая панель"
+  },
+  "mediaQueue": {
+    "message": "Очередь"
+  },
+  "mediaPlaces": {
+    "message": "Места"
+  },
+  "mediaText": {
+    "message": "Текст"
+  },
+  "mediaTexts": {
+    "message": "Какой текст"
+  },
+  "mediaFindText": {
+    "message": "Найти в тексте"
+  },
+  "mediaFollow": {
+    "message": "Следовать за звуком"
+  },
+  "mediaNoText": {
+    "message": "Здесь нет текста со временем. Включите субтитры или слова песни."
+  },
+  "mediaSeen": {
+    "message": "Просмотрено"
+  },
+  "mediaHeard": {
+    "message": "Прослушано"
+  },
+  "mediaLeft": {
+    "message": "Осталось $1"
+  },
+  "mediaPlay": {
+    "message": "Играть"
+  },
+  "mediaPause": {
+    "message": "Пауза"
+  },
+  "mediaPrevious": {
+    "message": "Предыдущее"
+  },
+  "mediaNext": {
+    "message": "Следующее"
+  },
+  "mediaMute": {
+    "message": "Включить или выключить звук"
+  },
+  "mediaVolume": {
+    "message": "Громкость"
+  },
+  "mediaClock": {
+    "message": "Сколько длится или сколько осталось"
+  },
+  "mediaPlace": {
+    "message": "Место в записи"
+  },
+  "mediaSpeed": {
+    "message": "Скорость"
+  },
+  "mediaExact": {
+    "message": "Точно"
+  },
+  "mediaOff": {
+    "message": "Выкл."
+  },
+  "mediaOn": {
+    "message": "Вкл."
+  },
+  "mediaSleepFilm": {
+    "message": "До конца фильма"
+  },
+  "mediaSleepEnd": {
+    "message": "До конца записи"
+  },
+  "mediaSlept": {
+    "message": "Остановлено по таймеру сна"
+  },
+  "mediaTracks": {
+    "message": "Субтитры и звуковые дорожки"
+  },
+  "mediaAudio": {
+    "message": "Звуковая дорожка"
+  },
+  "mediaSubtitles": {
+    "message": "Субтитры"
+  },
+  "mediaLyrics": {
+    "message": "Слова песни"
+  },
+  "mediaLyricsInside": {
+    "message": "Из самого файла"
+  },
+  "mediaTextFile": {
+    "message": "Из файла"
+  },
+  "mediaTextAdded": {
+    "message": "Добавлено: $1"
+  },
+  "mediaTextsOff": {
+    "message": "Без субтитров"
+  },
+  "mediaPictureText": {
+    "message": "Картинки вместо текста, показать нельзя"
+  },
+  "mediaTrackNumber": {
+    "message": "Дорожка $1"
+  },
+  "mediaDelay": {
+    "message": "Задержка"
+  },
+  "mediaTextSize": {
+    "message": "Размер"
+  },
+  "mediaTextRaise": {
+    "message": "Высота"
+  },
+  "mediaTextBack": {
+    "message": "Тёмный фон"
+  },
+  "mediaSecond": {
+    "message": "с"
+  },
+  "mediaSeconds": {
+    "message": "$1 с"
+  },
+  "mediaSound": {
+    "message": "Эквалайзер и громкость"
+  },
+  "mediaEqualizer": {
+    "message": "Эквалайзер"
+  },
+  "mediaEq_flat": {
+    "message": "Ровно"
+  },
+  "mediaEq_bass": {
+    "message": "Басы"
+  },
+  "mediaEq_voice": {
+    "message": "Голос"
+  },
+  "mediaEq_bright": {
+    "message": "Ярко"
+  },
+  "mediaEq_small": {
+    "message": "Мелкие динамики"
+  },
+  "mediaEq_warm": {
+    "message": "Тепло"
+  },
+  "mediaEven": {
+    "message": "Ровная громкость"
+  },
+  "mediaEvenNote": {
+    "message": "Тихие и громкие песни звучат одинаково."
+  },
+  "mediaNight": {
+    "message": "Ночной режим"
+  },
+  "mediaNightNote": {
+    "message": "Шёпот становится громче, взрывы тише."
+  },
+  "mediaImage": {
+    "message": "Изображение"
+  },
+  "mediaLight": {
+    "message": "Яркость"
+  },
+  "mediaContrast": {
+    "message": "Контраст"
+  },
+  "mediaColor": {
+    "message": "Цвет"
+  },
+  "mediaZoom": {
+    "message": "Увеличение"
+  },
+  "mediaShape": {
+    "message": "Форма кадра"
+  },
+  "mediaShape_own": {
+    "message": "Своя"
+  },
+  "mediaShape_fill": {
+    "message": "Заполнить"
+  },
+  "mediaTurn": {
+    "message": "Повернуть"
+  },
+  "mediaTurnRight": {
+    "message": "Повернуть вправо"
+  },
+  "mediaTurnLeft": {
+    "message": "Повернуть влево"
+  },
+  "mediaFlip": {
+    "message": "Отразить"
+  },
+  "mediaPlain": {
+    "message": "Как было"
+  },
+  "mediaPip": {
+    "message": "Картинка в картинке"
+  },
+  "mediaFull": {
+    "message": "Во весь экран"
+  },
+  "mediaShot_save": {
+    "message": "Сохранить кадр"
+  },
+  "mediaShotSaved": {
+    "message": "Кадр сохранён"
+  },
+  "mediaToBoard": {
+    "message": "На доску"
+  },
+  "mediaToFolder": {
+    "message": "В папку"
+  },
+  "mediaLoop": {
+    "message": "Повторять отрывок: отсюда и досюда"
+  },
+  "mediaLoopFrom": {
+    "message": "С $1"
+  },
+  "mediaLoopOn": {
+    "message": "Отрывок повторяется"
+  },
+  "mediaLoopOff": {
+    "message": "Повтор выключен"
+  },
+  "mediaChapters": {
+    "message": "Главы"
+  },
+  "mediaChapter": {
+    "message": "Глава $1"
+  },
+  "mediaMarks": {
+    "message": "Закладки"
+  },
+  "mediaMark": {
+    "message": "Закладка"
+  },
+  "mediaMarkHere": {
+    "message": "Закладка на этой секунде"
+  },
+  "mediaMarkText": {
+    "message": "Подпись закладки"
+  },
+  "mediaMarked": {
+    "message": "Закладка: $1"
+  },
+  "mediaNoMarks": {
+    "message": "Нажмите B, чтобы отметить секунду."
+  },
+  "mediaResumed": {
+    "message": "Продолжаем с $1"
+  },
+  "mediaFromStart": {
+    "message": "С начала"
+  },
+  "mediaAgain": {
+    "message": "Начать заново"
+  },
+  "mediaNextIn": {
+    "message": "Дальше через $1 с"
+  },
+  "mediaNextNow": {
+    "message": "Сейчас"
+  },
+  "mediaFirst": {
+    "message": "Это первый"
+  },
+  "mediaLast": {
+    "message": "Это последний"
+  },
+  "mediaShuffle": {
+    "message": "Вперемешку"
+  },
+  "mediaRepeat_off": {
+    "message": "Повтор выключен"
+  },
+  "mediaRepeat_all": {
+    "message": "Повторять всё"
+  },
+  "mediaRepeat_one": {
+    "message": "Повторять одно"
+  },
+  "mediaDrop": {
+    "message": "Убрать из очереди"
+  },
+  "mediaLists": {
+    "message": "Плейлисты"
+  },
+  "mediaListSave": {
+    "message": "Сохранить очередь как плейлист"
+  },
+  "mediaListSaved": {
+    "message": "Плейлист «$1» сохранён"
+  },
+  "mediaListAdd": {
+    "message": "Добавить в «$1»"
+  },
+  "mediaListAdded": {
+    "message": "Добавлено в «$1»"
+  },
+  "mediaListRename": {
+    "message": "Переименовать плейлист"
+  },
+  "mediaListRemove": {
+    "message": "Удалить плейлист"
+  },
+  "mediaListRemoveText": {
+    "message": "«$1» исчезнет. Файлы останутся."
+  },
+  "mediaRemove": {
+    "message": "Удалить"
+  },
+  "mediaName": {
+    "message": "Название"
+  },
+  "mediaRename": {
+    "message": "Переименовать"
+  },
+  "mediaForget": {
+    "message": "Забыть"
+  },
+  "mediaForgetText": {
+    "message": "Из fnq исчезнут место, закладки и настройки. Сам файл останется."
+  },
+  "mediaLoose": {
+    "message": "Не нашёлся на диске, место не запомнится"
+  },
+  "mediaLooseNote": {
+    "message": "Файл не нашёлся на диске. Откройте его кнопкой «Открыть файлы», тогда можно ставить закладки и отправлять на доску."
+  },
+  "mediaCannot": {
+    "message": "$1 здесь не воспроизвести"
+  },
+  "mediaThis": {
+    "message": "Этот формат"
+  },
+  "mediaCannotNote": {
+    "message": "Ни браузер, ни macOS не умеют его раскодировать. С самим файлом всё в порядке."
+  },
+  "mediaOnlySound": {
+    "message": "Только звук"
+  },
+  "mediaLookFor": {
+    "message": "Показать, где он теперь"
+  },
+  "mediaSilent": {
+    "message": "Звук здесь не воспроизвести: $1"
+  },
+  "mediaBackTen": {
+    "message": "На 10 секунд назад"
+  },
+  "mediaOnTen": {
+    "message": "На 10 секунд вперёд"
+  },
+  "mediaShow": {
+    "message": "Показать плеер"
+  },
+  "mediaPhotos": {
+    "message": "Фото"
+  },
+  "mediaSlides": {
+    "message": "Слайд-шоу"
+  },
+  "mediaSlideEvery": {
+    "message": "Слайды: каждые $1 с"
+  },
+  "mediaPair": {
+    "message": "Два рядом"
+  },
+  "mediaOf": {
+    "message": "$1 из $2"
+  },
+  "mediaDate": {
+    "message": "Снято"
+  },
+  "mediaCamera": {
+    "message": "Камера"
+  },
+  "mediaLens": {
+    "message": "Объектив"
+  },
+  "mediaShot": {
+    "message": "Съёмка"
+  },
+  "mediaBias": {
+    "message": "Поправка"
+  },
+  "mediaSize": {
+    "message": "Размер"
+  },
+  "mediaMegapixels": {
+    "message": "$1 Мп"
+  },
+  "mediaMillimeters": {
+    "message": "$1 мм"
+  },
+  "mediaFile": {
+    "message": "Файл"
+  },
+  "mediaBits": {
+    "message": "$1 бит"
+  },
+  "mediaColors": {
+    "message": "Цвета"
+  },
+  "mediaPictures": {
+    "message": "Кадров внутри"
+  },
+  "mediaAuthor": {
+    "message": "Автор"
+  },
+  "mediaWords": {
+    "message": "Описание"
+  },
+  "mediaProgram": {
+    "message": "Программа"
+  },
+  "mediaWhere": {
+    "message": "Место"
+  },
+  "mediaEdit": {
+    "message": "Править"
+  },
+  "mediaEditAngle": {
+    "message": "Наклон"
+  },
+  "mediaEdit_exposure": {
+    "message": "Экспозиция"
+  },
+  "mediaEdit_contrast": {
+    "message": "Контраст"
+  },
+  "mediaEdit_highlights": {
+    "message": "Света"
+  },
+  "mediaEdit_shadows": {
+    "message": "Тени"
+  },
+  "mediaEdit_warmth": {
+    "message": "Теплота"
+  },
+  "mediaEdit_tint": {
+    "message": "Оттенок"
+  },
+  "mediaEdit_saturation": {
+    "message": "Насыщенность"
+  },
+  "mediaEdit_sharpness": {
+    "message": "Резкость"
+  },
+  "mediaEdit_vignette": {
+    "message": "Края"
+  },
+  "mediaCrop": {
+    "message": "Обрезать"
+  },
+  "mediaRatio_free": {
+    "message": "Свободно"
+  },
+  "mediaRatio_same": {
+    "message": "Как у фото"
+  },
+  "mediaBefore": {
+    "message": "Держите, чтобы увидеть, как было"
+  },
+  "mediaRedo": {
+    "message": "Вернуть"
+  },
+  "mediaSaveCopy": {
+    "message": "Сохранить копию"
+  },
+  "mediaCopyNote": {
+    "message": "Само фото не изменится. Копия появится рядом с ним."
+  },
+  "mediaEdited": {
+    "message": "правка"
+  },
+  "mediaKept": {
+    "message": "Сохранено: $1"
+  },
+  "mediaKeys": {
+    "message": "Клавиши"
+  },
+  "mediaKeysPlay": {
+    "message": "Воспроизведение"
+  },
+  "mediaKeysVideo": {
+    "message": "Видео"
+  },
+  "mediaKeysAlways": {
+    "message": "Везде"
+  },
+  "mediaSpace": {
+    "message": "Пробел"
+  },
+  "mediaKey_play": {
+    "message": "Играть или пауза"
+  },
+  "mediaKey_five": {
+    "message": "5 секунд назад или вперёд"
+  },
+  "mediaKey_ten": {
+    "message": "10 секунд назад или вперёд"
+  },
+  "mediaKey_second": {
+    "message": "Секунда назад или вперёд"
+  },
+  "mediaKey_frame": {
+    "message": "Кадр назад или вперёд"
+  },
+  "mediaKey_part": {
+    "message": "К десятой части"
+  },
+  "mediaKey_ends": {
+    "message": "Начало или конец"
+  },
+  "mediaKey_chapter": {
+    "message": "Предыдущая или следующая глава"
+  },
+  "mediaKey_file": {
+    "message": "Предыдущий или следующий файл"
+  },
+  "mediaKey_speed": {
+    "message": "Медленнее или быстрее"
+  },
+  "mediaKey_volume": {
+    "message": "Громче или тише"
+  },
+  "mediaKey_mute": {
+    "message": "Включить или выключить звук"
+  },
+  "mediaKey_loop": {
+    "message": "Повторять отрывок"
+  },
+  "mediaKey_mark": {
+    "message": "Закладка на этой секунде"
+  },
+  "mediaKey_text": {
+    "message": "Следующие субтитры"
+  },
+  "mediaKey_delay": {
+    "message": "Субтитры раньше или позже"
+  },
+  "mediaKey_audio": {
+    "message": "Следующая звуковая дорожка"
+  },
+  "mediaKey_full": {
+    "message": "Во весь экран"
+  },
+  "mediaKey_pip": {
+    "message": "Картинка в картинке"
+  },
+  "mediaKey_shot": {
+    "message": "Сохранить кадр"
+  },
+  "mediaKey_turn": {
+    "message": "Повернуть"
+  },
+  "mediaKey_zoom": {
+    "message": "Крупнее, мельче, как было"
+  },
+  "mediaKey_photo": {
+    "message": "Предыдущее или следующее фото"
+  },
+  "mediaKey_size": {
+    "message": "Крупнее, мельче, целиком"
+  },
+  "mediaKey_real": {
+    "message": "Настоящий размер"
+  },
+  "mediaKey_slides": {
+    "message": "Слайд-шоу"
+  },
+  "mediaKey_turnPhoto": {
+    "message": "Повернуть на экране"
+  },
+  "mediaKey_pair": {
+    "message": "Два рядом"
+  },
+  "mediaKey_notes": {
+    "message": "Сведения о снимке"
+  },
+  "mediaKey_edit": {
+    "message": "Править"
+  },
+  "mediaKey_side": {
+    "message": "Боковая панель"
+  },
+  "mediaKey_board": {
+    "message": "На доску"
+  },
+  "mediaKey_open": {
+    "message": "Открыть файлы"
+  },
+  "mediaKey_help": {
+    "message": "Этот список"
+  },
+  "error_media_broken": {
+    "message": "Файл повреждён или не дописан"
+  },
+  "error_media_unknown": {
+    "message": "Плеер не знает такие файлы"
+  },
+  "error_media_locked": {
+    "message": "Файл защищён продавцом, здесь его не воспроизвести"
+  },
+  "error_media_missing": {
+    "message": "Файла больше нет на прежнем месте"
+  },
+  "error_media_picture": {
+    "message": "macOS не смогла прочитать этот снимок"
+  },
+  "error_media_gone": {
+    "message": "Чтение прервалось. Попробуйте ещё раз."
+  },
+  "error_media_exists": {
+    "message": "Файлов с таким именем уже слишком много"
+  },
+  "error_media_denied": {
+    "message": "macOS не пускает браузер в эту папку. Разрешите доступ в Системных настройках: «Конфиденциальность и безопасность», «Файлы и папки»."
+  },
+  "error_media_empty": {
+    "message": "В этой папке нечего играть или показывать"
+  },
+  "error_media_worker": {
+    "message": "Плеер не запустился. Закройте вкладку и откройте снова."
+  },
+  "error_media_loose": {
+    "message": "Файл, который не нашёлся на диске, нельзя добавить в плейлист"
+  },
+  "watch": {
+    "message": "Слежение"
+  },
+  "watchPiece": {
+    "message": "Следить за куском страницы"
+  },
+  "watchPoint": {
+    "message": "Теперь покажи на странице цену, слово или список."
+  },
+  "pickHint": {
+    "message": "Нажми на то, за чем следить: цену, размер, список. Esc отменяет."
+  },
+  "pickSure": {
+    "message": "Это нужный кусок? ↑ расширит, ↓ сузит."
+  },
+  "pickIsList": {
+    "message": "Это список. fnq скажет, когда в нём появится новое."
+  },
+  "pickWider": {
+    "message": "Шире"
+  },
+  "pickNarrower": {
+    "message": "Уже"
+  },
+  "pickList": {
+    "message": "Весь список"
+  },
+  "pickTake": {
+    "message": "Следить за этим"
+  },
+  "pickUnclear": {
+    "message": "fnq не отличит этот кусок от похожих. Возьми пошире."
+  },
+  "pickEmpty": {
+    "message": "Здесь нет текста."
+  },
+  "pickFailed": {
+    "message": "Не получилось. Обнови страницу и попробуй ещё раз."
+  },
+  "watchNew": {
+    "message": "Новое слежение"
+  },
+  "watchName": {
+    "message": "Название"
+  },
+  "watchKind": {
+    "message": "Что это"
+  },
+  "watchKind_number": {
+    "message": "Число"
+  },
+  "watchKind_text": {
+    "message": "Слова"
+  },
+  "watchKind_list": {
+    "message": "Список"
+  },
+  "watchWhen": {
+    "message": "Сказать, когда"
+  },
+  "watchChange_number": {
+    "message": "число изменится"
+  },
+  "watchChange_text": {
+    "message": "слова изменятся"
+  },
+  "watchChange_list": {
+    "message": "fnq скажет, когда появятся новые записи."
+  },
+  "watchGoal_below": {
+    "message": "станет столько или меньше"
+  },
+  "watchGoal_above": {
+    "message": "станет столько или больше"
+  },
+  "watchGoal_has": {
+    "message": "появятся слова"
+  },
+  "watchGoal_free": {
+    "message": "это снова можно выбрать"
+  },
+  "watchThan": {
+    "message": "Граница"
+  },
+  "watchWords": {
+    "message": "Каких слов ждать"
+  },
+  "watchOften": {
+    "message": "Как часто смотреть"
+  },
+  "watchEvery_30": {
+    "message": "Каждые 30 минут"
+  },
+  "watchEvery_60": {
+    "message": "Каждый час"
+  },
+  "watchEvery_180": {
+    "message": "Каждые 3 часа"
+  },
+  "watchEvery_720": {
+    "message": "Дважды в день"
+  },
+  "watchEvery_1440": {
+    "message": "Раз в день"
+  },
+  "watchEvery_10080": {
+    "message": "Раз в неделю"
+  },
+  "watchOwn": {
+    "message": "Только когда я сам открою страницу"
+  },
+  "watchEveryAbout": {
+    "message": "Пока браузер открыт, fnq на несколько секунд загружает страницу в беззвучной вкладке позади остальных. Сайт видит тебя, со входом в твой аккаунт."
+  },
+  "watchOwnAbout": {
+    "message": "fnq смотрит только то, что ты открываешь сам."
+  },
+  "watchLeft": {
+    "message": "Похоже на личную страницу: банк, почту или личный кабинет. Значение и история будут храниться на этом Mac в зашифрованном виде, и fnq будет сам открывать страницу."
+  },
+  "watchStart": {
+    "message": "Следить"
+  },
+  "watchAdded": {
+    "message": "fnq следит."
+  },
+  "watchList": {
+    "message": "За чем слежу"
+  },
+  "watchNone": {
+    "message": "Пока ничего. Выбери на любой странице цену, размер или список, и fnq скажет, когда они изменятся."
+  },
+  "watchPaused": {
+    "message": "На паузе"
+  },
+  "watchChecked": {
+    "message": "Смотрел $1"
+  },
+  "watchCheckedOwn": {
+    "message": "Видел $1, только когда ты открываешь"
+  },
+  "watchJustNow": {
+    "message": "только что"
+  },
+  "watchEntries": {
+    "message": "Записей: $1"
+  },
+  "watchOffValue": {
+    "message": "$1 (нельзя выбрать)"
+  },
+  "watchWasNow": {
+    "message": "Было $1, стало $2"
+  },
+  "watchNewEntries": {
+    "message": "Новых: $1"
+  },
+  "watchLowest": {
+    "message": "Меньше всего: $1"
+  },
+  "watchHighest": {
+    "message": "Больше всего: $1"
+  },
+  "watchRange": {
+    "message": "От $1 до $2"
+  },
+  "watchActions": {
+    "message": "Действия: $1"
+  },
+  "watchOpen": {
+    "message": "Открыть страницу"
+  },
+  "watchNow": {
+    "message": "Посмотреть сейчас"
+  },
+  "watchLooking": {
+    "message": "Смотрю…"
+  },
+  "watchLooked": {
+    "message": "Готово, значение свежее."
+  },
+  "watchEdit": {
+    "message": "Изменить"
+  },
+  "watchPause": {
+    "message": "Поставить на паузу"
+  },
+  "watchResume": {
+    "message": "Продолжить"
+  },
+  "watchRemove": {
+    "message": "Больше не следить"
+  },
+  "watchTrouble_gone": {
+    "message": "Кусок на странице не нашёлся."
+  },
+  "watchTrouble_unsure": {
+    "message": "Теперь похожих кусков несколько, и fnq не гадает."
+  },
+  "watchTrouble_unit": {
+    "message": "У числа теперь другая валюта или единица."
+  },
+  "watchTrouble_empty": {
+    "message": "Список пуст."
+  },
+  "watchTrouble_offline": {
+    "message": "Страница не открылась."
+  },
+  "watchTrouble_slow": {
+    "message": "Страница не успела загрузиться."
+  },
+  "watchTrouble_captcha": {
+    "message": "Сайт просит доказать, что ты не робот. fnq остановился. Открой страницу сам, и он продолжит."
+  },
+  "watchTrouble_signin": {
+    "message": "Сайт просит войти. fnq остановился. Войди и открой страницу, и он продолжит."
+  },
+  "watchTrouble_refused": {
+    "message": "Сайт не пускает. fnq остановился. Открой страницу сам, и он продолжит."
+  },
+  "watchTrouble_access": {
+    "message": "У fnq больше нет доступа к этому сайту. Нажми «Посмотреть сейчас», чтобы разрешить."
+  },
+  "error_watch_number": {
+    "message": "Впиши число."
+  },
+  "error_watch_words": {
+    "message": "Впиши слова, которых ждать."
+  },
+  "error_newer": {
+    "message": "Эти данные записал более новый fnq. Обнови fnq, чтобы их открыть."
+  },
+  "memoryTitle": {
+    "message": "Что изменилось с прошлого раза"
+  },
+  "memoryAbout": {
+    "message": "fnq запоминает текст страниц, которые ты правда прочитал. Когда вернёшься, он покажет, что нового. Для этого нужен доступ ко всем сайтам. Тексты остаются на этом Mac в зашифрованном виде. Банки, почта, здоровье и личные кабинеты не запоминаются."
+  },
+  "memoryIsOn": {
+    "message": "Когда возвращаешься на страницу, кнопка fnq показывает, сколько мест изменилось."
+  },
+  "memoryPage": {
+    "message": "Эта страница"
+  },
+  "memoryOff": {
+    "message": "fnq может показать, что изменилось на странице с тех пор, как ты её читал. Ему нужен доступ ко всем сайтам, а тексты хранятся на этом Mac в зашифрованном виде."
+  },
+  "memoryOn": {
+    "message": "Включить"
+  },
+  "memoryNew": {
+    "message": "fnq ещё не запомнил эту страницу. Запомнит, когда ты немного её почитаешь."
+  },
+  "memoryLast": {
+    "message": "Запомнено $1."
+  },
+  "memorySince": {
+    "message": "По сравнению с $1."
+  },
+  "memoryNothing": {
+    "message": "Ничего не изменилось."
+  },
+  "memoryEverything": {
+    "message": "Здесь почти всё новое, поэтому ничего не выделено."
+  },
+  "memoryChanges": {
+    "message": "Изменилось мест: $1"
+  },
+  "memoryMore": {
+    "message": "И ещё $1."
+  },
+  "memoryHint": {
+    "message": "Страница изменилась с тех пор, как ты её читал"
+  },
+  "memory_added": {
+    "message": "Добавлено"
+  },
+  "memory_changed": {
+    "message": "Изменено"
+  },
+  "memory_removed": {
+    "message": "Убрано"
+  },
+  "memoryHide": {
+    "message": "Убрать выделение"
+  },
+  "memoryNotThere": {
+    "message": "Этого места на странице уже нет."
+  },
+  "memoryActions": {
+    "message": "Память об этой странице"
+  },
+  "memoryForget": {
+    "message": "Забыть эту страницу"
+  },
+  "memoryForgotten": {
+    "message": "fnq забыл эту страницу."
+  },
+  "memoryNever": {
+    "message": "Никогда не запоминать $1"
+  },
+  "memoryNeverDone": {
+    "message": "fnq забыл $1 и больше не будет запоминать."
+  },
+  "memoryNoRule": {
+    "message": "Убрать правило для $1"
+  },
+  "memoryAllow": {
+    "message": "Всё равно запоминать $1"
+  },
+  "memoryLeft": {
+    "message": "fnq не запоминает эту страницу: $1."
+  },
+  "memoryLeft_never": {
+    "message": "ты так попросил"
+  },
+  "memoryLeft_bank": {
+    "message": "это банк или оплата"
+  },
+  "memoryLeft_mail": {
+    "message": "это почта"
+  },
+  "memoryLeft_chat": {
+    "message": "это переписка"
+  },
+  "memoryLeft_health": {
+    "message": "это про здоровье"
+  },
+  "memoryLeft_state": {
+    "message": "это госуслуги"
+  },
+  "memoryLeft_passwords": {
+    "message": "здесь пароли"
+  },
+  "memoryLeft_documents": {
+    "message": "это твой документ"
+  },
+  "memoryLeft_signin": {
+    "message": "здесь входят в аккаунт"
+  },
+  "memoryLeft_account": {
+    "message": "это личный кабинет"
+  },
+  "memoryLeft_adult": {
+    "message": "это для взрослых"
+  },
+  "memoryLeft_search": {
+    "message": "это поиск"
+  },
+  "memoryLeft_local": {
+    "message": "она на этом Mac или в твоей сети"
+  },
+  "memoryLeft_password": {
+    "message": "здесь спрашивают пароль"
+  },
+  "memoryLeft_card": {
+    "message": "здесь спрашивают карту или код"
+  },
+  "memoryLeft_noindex": {
+    "message": "сайт просит её не сохранять"
+  },
+  "memoryLeft_editor": {
+    "message": "здесь что-то пишут"
+  },
+  "memoryLeft_short": {
+    "message": "на ней мало текста"
+  },
+  "memoryLeft_disk": {
+    "message": "на диске мало места"
+  },
+  "memoryLeft_off": {
+    "message": "это выключено"
+  },
+  "memoryLeft_failed": {
+    "message": "что-то пошло не так"
+  },
+  "memoryKept": {
+    "message": "Запомнено страниц: $1, $2."
+  },
+  "memoryNeverList": {
+    "message": "Никогда не запоминаются:"
+  },
+  "memoryAllowList": {
+    "message": "Запоминаются, хотя похожи на личные:"
+  },
+  "memoryWipe": {
+    "message": "Стереть всё прочитанное"
+  },
+  "memoryWipeAbout": {
+    "message": "Тексты всех запомненных страниц сотрутся навсегда. То, за чем ты следишь, останется."
+  },
+  "memoryWipeOk": {
+    "message": "Стереть"
+  },
+  "memoryWiped": {
+    "message": "Стёрто."
+  },
+  "replayTitle": {
+    "message": "Повтор шагов"
+  },
+  "replayWords": {
+    "message": "запись повтор шаги макрос автоматически счёт расписание"
+  },
+  "replayMenu": {
+    "message": "Записать шаги на этой странице…"
+  },
+  "replayAbout": {
+    "message": "Покажи один раз, и дальше fnq повторит сам. Записи хранятся на этом Mac и зашифрованы. Пароли, коды и карты никогда не записываются."
+  },
+  "replayRecord": {
+    "message": "Записать на $1"
+  },
+  "replayRecordAny": {
+    "message": "Записать"
+  },
+  "replayNoPage": {
+    "message": "Открой страницу, с которой всё начинается, и начни запись."
+  },
+  "replayNoAccess": {
+    "message": "Без доступа к сайту fnq не может там ни записывать, ни повторять."
+  },
+  "replayRecordingNow": {
+    "message": "Идёт запись"
+  },
+  "replayRecording": {
+    "message": "fnq записывает. Шагов: $1"
+  },
+  "replayPaused": {
+    "message": "Запись на паузе"
+  },
+  "replayPause": {
+    "message": "Пауза"
+  },
+  "replayResume": {
+    "message": "Продолжить"
+  },
+  "replayStop": {
+    "message": "Стоп"
+  },
+  "replayUndo": {
+    "message": "Отменить шаг"
+  },
+  "replayDiscard": {
+    "message": "Не сохранять"
+  },
+  "replayDiscardText": {
+    "message": "Записанные шаги пропадут."
+  },
+  "replayRecordHint": {
+    "message": "Теперь делай всё на странице как обычно. Каждый шаг появится здесь."
+  },
+  "replayNewSite": {
+    "message": "Страница теперь принадлежит $1. Без доступа fnq не видит, что ты там делаешь."
+  },
+  "replayAllow": {
+    "message": "Разрешить этот сайт"
+  },
+  "replayGoOn": {
+    "message": "Продолжить"
+  },
+  "replayStepOf": {
+    "message": "Шаг $1 из $2"
+  },
+  "replayAsksThere": {
+    "message": "fnq ждёт твоего согласия: «$1». Ответь на странице fnq."
+  },
+  "replayAsks": {
+    "message": "Можно нажать «$1»?"
+  },
+  "replayMay": {
+    "message": "Нажать «$1»?"
+  },
+  "replayMayNameless": {
+    "message": "Нажать то, что на странице в жёлтой рамке?"
+  },
+  "replayYes": {
+    "message": "Да, нажать"
+  },
+  "replayNo": {
+    "message": "Нет, остановить"
+  },
+  "replayAskWhy_words": {
+    "message": "Это может оплатить, отправить, опубликовать, удалить или подтвердить что-то, поэтому fnq спрашивает каждый раз."
+  },
+  "replayAskWhy_place": {
+    "message": "У этой кнопки нет названия, fnq узнаёт её только по месту и поэтому спрашивает каждый раз."
+  },
+  "replayAskWhy_own": {
+    "message": "Здесь включён вопрос перед шагом."
+  },
+  "replayAskWhy_form": {
+    "message": "Это отправляет форму, а зачем, fnq не знает."
+  },
+  "replayWhy_captcha": {
+    "message": "Страница проверяет, что ты человек. Пройди проверку и нажми «Продолжить»."
+  },
+  "replayWhy_signin": {
+    "message": "Страница просит войти. Войди и нажми «Продолжить»."
+  },
+  "replayWhy_fill": {
+    "message": "Нужен логин и пароль. Заполни из хранилища или вручную и нажми «Продолжить»."
+  },
+  "replayWhy_code": {
+    "message": "Страница просит код. Введи его и нажми «Продолжить»."
+  },
+  "replayWhy_card": {
+    "message": "Страница просит данные карты. Заполни их и нажми «Продолжить»."
+  },
+  "replayWhy_secret": {
+    "message": "Здесь было что-то секретное, и fnq это не сохранил. Введи и нажми «Продолжить»."
+  },
+  "replayWhy_file": {
+    "message": "Выбери файл на странице и нажми «Продолжить»."
+  },
+  "replayWhy_frame": {
+    "message": "Эта часть страницы от другого сайта. Сделай её вручную и нажми «Продолжить»."
+  },
+  "replayWhy_own": {
+    "message": "Твоя очередь. Сделай на странице что нужно и нажми «Продолжить»."
+  },
+  "replayWantsAnswer": {
+    "message": "Перед началом fnq нужен ответ на вопрос."
+  },
+  "replayDone": {
+    "message": "Все шаги сделаны."
+  },
+  "replayGot": {
+    "message": "Сохранено: $1"
+  },
+  "replayShowPage": {
+    "message": "Показать страницу"
+  },
+  "replayFillWith": {
+    "message": "Заполнить: $1"
+  },
+  "replayOpenVault": {
+    "message": "Открыть хранилище"
+  },
+  "replayNameless": {
+    "message": "кнопка без названия"
+  },
+  "replayNamelessNear": {
+    "message": "кнопка без названия рядом с «$1»"
+  },
+  "replayFile": {
+    "message": "файл"
+  },
+  "replayDo_open": {
+    "message": "Открыть $1"
+  },
+  "replayDo_click": {
+    "message": "Нажать «$1»"
+  },
+  "replayDo_link": {
+    "message": "Перейти по ссылке «$1»"
+  },
+  "replayDo_type": {
+    "message": "Ввести «$1» в поле «$2»"
+  },
+  "replayDo_choose": {
+    "message": "Выбрать «$1» в списке «$2»"
+  },
+  "replayDo_check": {
+    "message": "Включить «$1»"
+  },
+  "replayDo_uncheck": {
+    "message": "Выключить «$1»"
+  },
+  "replayDo_enter": {
+    "message": "Нажать Enter в поле «$1»"
+  },
+  "replayDo_wait": {
+    "message": "Дождаться следующей страницы"
+  },
+  "replayDo_waitFor": {
+    "message": "Дождаться страницы «$1»"
+  },
+  "replayDo_download": {
+    "message": "Сохранить файл: $1"
+  },
+  "replayDo_fill": {
+    "message": "Ты заполняешь вход из хранилища"
+  },
+  "replayDo_person_code": {
+    "message": "Ты вводишь код"
+  },
+  "replayDo_person_card": {
+    "message": "Ты заполняешь данные карты"
+  },
+  "replayDo_person_captcha": {
+    "message": "Ты проходишь проверку"
+  },
+  "replayDo_person_file": {
+    "message": "Ты выбираешь файл"
+  },
+  "replayDo_person_frame": {
+    "message": "Ты делаешь часть с другого сайта"
+  },
+  "replayDo_person_secret": {
+    "message": "Ты вводишь секрет"
+  },
+  "replayDo_person_own": {
+    "message": "Ты делаешь свою часть"
+  },
+  "replayWillAsk": {
+    "message": "каждый раз спросит тебя"
+  },
+  "replayNext": {
+    "message": "Следующий раз: $1"
+  },
+  "replayByHand": {
+    "message": "Только по кнопке"
+  },
+  "replayStart": {
+    "message": "Повторить «$1»"
+  },
+  "replayBegin": {
+    "message": "Начать"
+  },
+  "replayMore": {
+    "message": "Ещё для «$1»"
+  },
+  "replayEdit": {
+    "message": "Изменить"
+  },
+  "replayRemove": {
+    "message": "Удалить запись"
+  },
+  "replayRemoveText": {
+    "message": "«$1» и история её повторов будут удалены. Скачанные файлы останутся."
+  },
+  "replayRemoveYes": {
+    "message": "Удалить"
+  },
+  "replayNever": {
+    "message": "Ещё не повторялась"
+  },
+  "replayBySchedule": {
+    "message": "по расписанию"
+  },
+  "replayAtStep": {
+    "message": "На шаге $1: $2"
+  },
+  "replayPicture": {
+    "message": "Показать, что там было"
+  },
+  "replayWasNow": {
+    "message": "Было «$1», теперь «$2»"
+  },
+  "replayResult_running": {
+    "message": "Идёт"
+  },
+  "replayResult_done": {
+    "message": "Готово"
+  },
+  "replayResult_failed": {
+    "message": "Не получилось"
+  },
+  "replayResult_stopped": {
+    "message": "Остановлено тобой"
+  },
+  "replayResult_refused": {
+    "message": "Отказ на вопрос"
+  },
+  "replayResult_broken": {
+    "message": "Прервалось, потому что браузер закрылся"
+  },
+  "replayReason_tab_closed": {
+    "message": "Вкладку закрыли."
+  },
+  "replayReason_other_site": {
+    "message": "Страница увела на сайт, которого нет в записи."
+  },
+  "replayReason_no_page": {
+    "message": "Страница не открылась."
+  },
+  "replayReason_no_move": {
+    "message": "Следующая страница не появилась."
+  },
+  "replayReason_disabled": {
+    "message": "Кнопка на месте, но она не нажимается."
+  },
+  "replayReason_restless": {
+    "message": "Страница всё время менялась и не успокоилась."
+  },
+  "replayReason_not_found": {
+    "message": "На странице нет того, что искал fnq."
+  },
+  "replayReason_ambiguous": {
+    "message": "Подходящих несколько, а угадывать fnq не будет."
+  },
+  "replayReason_renamed": {
+    "message": "Кнопка теперь называется иначе."
+  },
+  "replayReason_not_near": {
+    "message": "Рядом больше нет того, по чему fnq её узнавал."
+  },
+  "replayReason_covered": {
+    "message": "Её закрывает что-то другое на странице."
+  },
+  "replayReason_no_option": {
+    "message": "В списке больше нет такого пункта."
+  },
+  "replayReason_download": {
+    "message": "Файл не удалось сохранить."
+  },
+  "replayReason_no_file": {
+    "message": "Файл так и не пришёл."
+  },
+  "replayReason_access": {
+    "message": "У fnq нет доступа к сайту. Запусти запись один раз кнопкой и разреши доступ."
+  },
+  "replayReason_no_answer": {
+    "message": "Ответа не было."
+  },
+  "replayReason_unknown": {
+    "message": "Что-то пошло не так."
+  },
+  "replayName": {
+    "message": "Название"
+  },
+  "replaySteps": {
+    "message": "Шаги"
+  },
+  "replayMoveHint": {
+    "message": "Перетащи, чтобы переставить, или нажми Option и стрелку"
+  },
+  "replayUp": {
+    "message": "Выше"
+  },
+  "replayDown": {
+    "message": "Ниже"
+  },
+  "replayAddWait": {
+    "message": "После этого ждать меня"
+  },
+  "replayRemoveStep": {
+    "message": "Убрать шаг"
+  },
+  "replayFirstOpen": {
+    "message": "Первый шаг должен открывать страницу."
+  },
+  "replayControlName": {
+    "message": "Как называется"
+  },
+  "replayControlNear": {
+    "message": "Что стоит рядом"
+  },
+  "replayFirstOne": {
+    "message": "Всегда брать первую из таких"
+  },
+  "replayAskFirst": {
+    "message": "Спрашивать меня перед этим шагом"
+  },
+  "replayAddress": {
+    "message": "Адрес"
+  },
+  "replayOtherSite": {
+    "message": "Эта запись работает только на: $1"
+  },
+  "replayText": {
+    "message": "Текст"
+  },
+  "replayChoice": {
+    "message": "Пункт списка"
+  },
+  "replayFileName": {
+    "message": "Имя файла (пусто: как на сайте)"
+  },
+  "replayNote": {
+    "message": "Что ты здесь делаешь"
+  },
+  "replayFolder": {
+    "message": "Папка внутри «Загрузок»"
+  },
+  "replayFolderHint": {
+    "message": "например, Счета"
+  },
+  "replaySchedule": {
+    "message": "Повторять самому"
+  },
+  "replayEvery_never": {
+    "message": "Никогда"
+  },
+  "replayEvery_day": {
+    "message": "Каждый день"
+  },
+  "replayEvery_week": {
+    "message": "Каждую неделю"
+  },
+  "replayEvery_month": {
+    "message": "Каждый месяц"
+  },
+  "replayDay": {
+    "message": "День"
+  },
+  "replayDayOf": {
+    "message": "$1-го числа"
+  },
+  "replayTime": {
+    "message": "Время"
+  },
+  "replayScheduleNote": {
+    "message": "Браузер должен быть открыт. Пропущенное, пока Mac спал, fnq наверстает одним разом. Если для шага понадобишься ты, придёт уведомление, и fnq подождёт."
+  },
+  "replayNoName": {
+    "message": "Сначала дай название."
+  },
+  "replaySaved": {
+    "message": "Сохранено"
+  },
+  "replayLeave": {
+    "message": "Выйти без сохранения?"
+  },
+  "replayLeaveText": {
+    "message": "Изменения пропадут."
+  },
+  "replayLeaveYes": {
+    "message": "Выйти"
+  },
+  "replayInsert": {
+    "message": "Вставить то, что меняется"
+  },
+  "replayTakeOut": {
+    "message": "Убрать"
+  },
+  "replaySuggest": {
+    "message": "«$1» → всегда $2"
+  },
+  "replayAskChip": {
+    "message": "Вопрос: $1"
+  },
+  "replayValueChip": {
+    "message": "$1: $2"
+  },
+  "replayValue_ask": {
+    "message": "Спросить меня в начале"
+  },
+  "replayQuestionHint": {
+    "message": "Что спросить, например: какой номер?"
+  },
+  "replayValue_today": {
+    "message": "сегодня"
+  },
+  "replayValue_yesterday": {
+    "message": "вчера"
+  },
+  "replayValue_this_month": {
+    "message": "этот месяц"
+  },
+  "replayValue_month_end": {
+    "message": "конец этого месяца"
+  },
+  "replayValue_last_month": {
+    "message": "прошлый месяц"
+  },
+  "replayValue_last_month_end": {
+    "message": "конец прошлого месяца"
+  },
+  "error_replay_busy": {
+    "message": "fnq уже что-то записывает или повторяет. Сначала закончи это."
+  },
+  "error_replay_access": {
+    "message": "У fnq пока нет доступа к этому сайту."
+  },
+  "error_replay_secret": {
+    "message": "Это похоже на пароль, ключ или номер карты. Такое fnq в записях не хранит."
+  },
+  "reshape": {
+    "message": "Вид сайтов"
+  },
+  "reshapeMenu": {
+    "message": "Изменить вид страницы…"
+  },
+  "reshapeHint": {
+    "message": "Наведите на блок и щёлкните. $1 $2 — шире и уже, $3 — выйти."
+  },
+  "reshapeBlock": {
+    "message": "Блок"
+  },
+  "reshapeWider": {
+    "message": "Взять блок пошире"
+  },
+  "reshapeNarrower": {
+    "message": "Взять блок поменьше"
+  },
+  "reshapeHide": {
+    "message": "Скрыть навсегда"
+  },
+  "reshapeHideLike": {
+    "message": "Скрыть все такие"
+  },
+  "reshapeText": {
+    "message": "Размер текста"
+  },
+  "reshapeSmaller": {
+    "message": "Текст мельче"
+  },
+  "reshapeLarger": {
+    "message": "Текст крупнее"
+  },
+  "reshapeWide": {
+    "message": "Сделать шире"
+  },
+  "reshapePin": {
+    "message": "Закрепить сверху"
+  },
+  "reshapeDim": {
+    "message": "Приглушить до наведения"
+  },
+  "reshapeHits": {
+    "message": "Попадает блоков на странице: $1"
+  },
+  "reshapeNoHits": {
+    "message": "fnq не сможет узнать этот блок снова. Попробуйте взять блок пошире или поменьше."
+  },
+  "reshapeNoRoom": {
+    "message": "Расширять некуда. Может помочь, если скрыть соседний блок."
+  },
+  "reshapeByPlace": {
+    "message": "У блока нет своего имени, поэтому fnq запомнит его место. Если сайт его передвинет, укажите заново."
+  },
+  "reshapeMost": {
+    "message": "Так скроется большая часть страницы."
+  },
+  "reshapeOnlyMenu": {
+    "message": "Так скроется единственное меню на странице."
+  },
+  "reshapeOnlyLogin": {
+    "message": "Так скроется единственный вход в аккаунт."
+  },
+  "reshapeOnlyCookies": {
+    "message": "Так скроется выбор про cookie. Сначала ответьте на него."
+  },
+  "reshapeWhere": {
+    "message": "Где действует"
+  },
+  "reshapeSite": {
+    "message": "Весь сайт $1"
+  },
+  "reshapeKind": {
+    "message": "Страницы вида $1"
+  },
+  "reshapePage": {
+    "message": "Только эта страница"
+  },
+  "reshapeKeep": {
+    "message": "Оставить так"
+  },
+  "reshapeKeepAnyway": {
+    "message": "Всё равно оставить"
+  },
+  "reshapeKept": {
+    "message": "Сохранено"
+  },
+  "reshapeMore": {
+    "message": "Ещё блок"
+  },
+  "reshapeFailed": {
+    "message": "Не получилось."
+  },
+  "reshapePoint": {
+    "message": "Указать на блок"
+  },
+  "reshapeStop": {
+    "message": "Закончить указывать"
+  },
+  "reshapeNone": {
+    "message": "На этом сайте пока ничего не изменено."
+  },
+  "reshapeIsHidden": {
+    "message": "Скрыт"
+  },
+  "reshapeAreHidden": {
+    "message": "Скрыты все такие"
+  },
+  "reshapeIsSize": {
+    "message": "Текст $1%"
+  },
+  "reshapeIsWide": {
+    "message": "Шире"
+  },
+  "reshapeIsPinned": {
+    "message": "Закреплён сверху"
+  },
+  "reshapeIsDim": {
+    "message": "Приглушён"
+  },
+  "reshapeFound": {
+    "message": "здесь: $1"
+  },
+  "reshapeNotHere": {
+    "message": "на этой странице нет"
+  },
+  "reshapeElsewhere": {
+    "message": "действует на других страницах"
+  },
+  "reshapeLost": {
+    "message": "Больше ничего не находит"
+  },
+  "reshapeAgain": {
+    "message": "Указать заново"
+  },
+  "reshapeRemoved": {
+    "message": "Правило убрано"
+  },
+  "reshapeOriginal": {
+    "message": "Показать пока как есть"
+  },
+  "reshapeBackOn": {
+    "message": "Вернуть мой вид"
+  },
+  "reshapeColumn": {
+    "message": "Ширина текста"
+  },
+  "reshapeFont": {
+    "message": "Размер всего"
+  },
+  "reshapeAsIs": {
+    "message": "Как на сайте"
+  },
+  "reshapeFull": {
+    "message": "Во всю ширину"
+  },
+  "reshapeCalm": {
+    "message": "Спокойный режим"
+  },
+  "reshapeCalmAbout": {
+    "message": "Без анимаций, самозапуска видео и прилипших полос"
+  },
+  "reshapeOffers": {
+    "message": "Готовые правила"
+  },
+  "reshapeReadyRule": {
+    "message": "Готовое правило"
+  },
+  "reshapeShorts": {
+    "message": "Скрыть Shorts на YouTube"
+  },
+  "reshapeTurnOn": {
+    "message": "Включить"
+  },
+  "reshapeNoAccess": {
+    "message": "Браузер не пускает fnq на этот сайт, поэтому правила не действуют."
+  },
+  "reshapeAllow": {
+    "message": "Разрешить"
+  },
+  "reshapeAll": {
+    "message": "Все сайты с изменениями"
+  },
+  "reshapeAbout": {
+    "message": "Что вы изменили на сайтах. Хранится на этом Mac в зашифрованном виде. Сохранённый файл не зашифрован."
+  },
+  "reshapeEmpty": {
+    "message": "Изменений пока нет. Щёлкните правой кнопкой по любой странице и выберите «Изменить вид страницы…»."
+  },
+  "reshapeImport": {
+    "message": "Из файла"
+  },
+  "reshapeExport": {
+    "message": "Сохранить в файл"
+  },
+  "reshapeIncoming": {
+    "message": "Правил в файле: $1"
+  },
+  "reshapeIncomingAbout": {
+    "message": "Они меняют только вид блоков. Проверьте, не скрывают ли они нужное."
+  },
+  "reshapeAdd": {
+    "message": "Добавить"
+  },
+  "reshapeAdded": {
+    "message": "Добавлено правил: $1"
+  },
+  "reshapeKnown": {
+    "message": "Все эти правила у вас уже есть."
+  },
+  "error_reshape_page": {
+    "message": "Это работает только на сайтах."
+  },
+  "error_reshape_access": {
+    "message": "Без доступа к сайту fnq не может его менять."
+  },
+  "error_reshape_over": {
+    "message": "Указание уже закончено. Начните заново."
+  },
+  "error_reshape_file": {
+    "message": "Это не файл с правилами fnq, или в нём есть недопустимое. Ничего не добавлено."
   }
 }

@@ -96,3 +96,42 @@ export function pdf(pages) {
   out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${places.map((p) => `${String(p).padStart(10, "0")} 00000 n \n`).join("")}trailer<</Size ${objects.length + 1}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`;
   return Buffer.from(out, "latin1");
 }
+
+/** A picture straight from a sensor: a DNG with the Bayer pattern RGGB, 12 of 16 bits, all of one color. */
+export function dng(width, height, [r, g, b]) {
+  const [SHORT, LONG, ASCII, BYTE, RATIONAL, SIGNED] = [3, 4, 2, 1, 5, 10];
+  const size = { [SHORT]: 2, [LONG]: 4, [ASCII]: 1, [BYTE]: 1, [RATIONAL]: 8, [SIGNED]: 8 };
+  const shot = Buffer.alloc(width * height * 2);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) shot.writeUInt16LE([[r, g], [g, b]][y % 2][x % 2], (y * width + x) * 2);
+  const words = (s) => [...Buffer.from(`${s}\0`)];
+  // From the colors of the eye to those of this sensor, which are the ones of sRGB.
+  const matrix = [3.2406, -1.5372, -0.4986, -0.9689, 1.8758, 0.0415, 0.0557, -0.204, 1.057].flatMap((v) => [Math.round(v * 10000), 10000]);
+  const tags = [
+    [254, LONG, [0]], [256, LONG, [width]], [257, LONG, [height]], [258, SHORT, [16]], [259, SHORT, [1]], [262, SHORT, [32803]],
+    [271, ASCII, words("Test")], [272, ASCII, words("Test One")], [273, LONG, "shot"], [274, SHORT, [1]], [277, SHORT, [1]], [278, LONG, [height]], [279, LONG, [shot.length]], [284, SHORT, [1]],
+    [33421, SHORT, [2, 2]], [33422, BYTE, [0, 1, 1, 2]], [50706, BYTE, [1, 4, 0, 0]], [50707, BYTE, [1, 1, 0, 0]], [50708, ASCII, words("Test One")],
+    [50714, SHORT, [0]], [50717, LONG, [4095]], [50721, SIGNED, matrix], [50728, RATIONAL, [1, 1, 1, 1, 1, 1]], [50778, SHORT, [21]],
+  ];
+  const head = 8 + 2 + tags.length * 12 + 4;
+  const more = [];
+  let end = head;
+  const table = Buffer.alloc(head);
+  table.write("II*\0", 0, "latin1");
+  table.writeUInt32LE(8, 4);
+  table.writeUInt16LE(tags.length, 8);
+  const put = (type, values) => { const out = Buffer.alloc(type === RATIONAL || type === SIGNED ? values.length * 4 : values.length * size[type]); values.forEach((v, i) => { if (type === SHORT) out.writeUInt16LE(v, i * 2); else if (type === LONG || type === RATIONAL) out.writeUInt32LE(v, i * 4); else if (type === SIGNED) out.writeInt32LE(v, i * 4); else out[i] = v; }); return out; };
+  let place;
+  tags.forEach(([tag, type, values], i) => {
+    const at = 10 + i * 12;
+    const list = values === "shot" ? [0] : values;
+    const bytes = put(type, list);
+    table.writeUInt16LE(tag, at);
+    table.writeUInt16LE(type, at + 2);
+    table.writeUInt32LE(bytes.length / size[type], at + 4);
+    if (values === "shot") place = at + 8;
+    else if (bytes.length <= 4) bytes.copy(table, at + 8);
+    else { table.writeUInt32LE(end, at + 8); const even = Buffer.concat([bytes, Buffer.alloc(bytes.length % 2)]); more.push(even); end += even.length; }
+  });
+  table.writeUInt32LE(end, place);
+  return Buffer.concat([table, ...more, shot]);
+}

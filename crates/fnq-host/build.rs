@@ -9,9 +9,10 @@ fn main() {
         Ok("aarch64") => "arm64",
         _ => "x86_64",
     };
-    let programs: [(&[&str], &str); 4] = [
+    let programs: [(&[&str], &str); 5] = [
         (&["mac/helper.swift"], "fnq-mac"),
         (&["mac/heic.swift"], "fnq-heic"),
+        (&["mac/media.swift"], "fnq-apple"),
         (&["mac/icloud.swift"], "fnq-icloud"),
         (&["mac/calendar/events.swift", "mac/calendar/guest.swift", "mac/calendar/main.swift"], "fnq-calendar"),
     ];

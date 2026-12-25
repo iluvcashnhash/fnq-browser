@@ -3,17 +3,22 @@
 pub mod api;
 pub mod backup;
 pub mod books;
+pub mod media;
 pub mod model;
 pub mod events;
 pub mod files;
 pub mod flash;
+pub mod memory;
 mod otp;
 mod picture;
 pub mod quarantine;
+pub mod replay;
+pub mod reshape;
 pub mod search;
 pub mod shelf;
 pub mod stats;
 pub mod store;
+pub mod tables;
 pub mod vault;
 pub mod vault_api;
 pub mod vault_item;
@@ -54,6 +59,8 @@ pub enum Error {
     BadSetup,
     #[error("the login belongs to another site")]
     WrongSite,
+    #[error("a newer fnq has made this file")]
+    Newer,
 }
 
 impl Error {
@@ -74,6 +81,7 @@ impl Error {
             Error::NameTaken => "name_taken",
             Error::BadSetup => "bad_setup",
             Error::WrongSite => "wrong_site",
+            Error::Newer => "newer",
             Error::Sqlite(_) | Error::Json(_) | Error::Random => "storage",
         }
     }

@@ -10,9 +10,22 @@ export function bookAt(url) {
   return { id: asked.get("id"), at: at ? [Number(at[1]), Number(at[2])] : null };
 }
 
+/** An entry of the player: a film or song at a second, or a folder of photos at the name of one. */
+export function mediaUrl(id, { at, name, list } = {}) {
+  const place = Number.isFinite(at) && at > 0 ? `&at=${Math.round(at * 1000) / 1000}` : name ? `&name=${encodeURIComponent(name)}` : "";
+  return chrome.runtime.getURL(`media.html?id=${id}${place}${list ? `&list=${list}` : ""}`);
+}
+export function mediaAt(url) {
+  if (!url?.startsWith(chrome.runtime.getURL("media.html"))) return null;
+  const asked = new URL(url).searchParams;
+  const at = Number.parseFloat(asked.get("at"));
+  return { id: asked.get("id"), at: Number.isFinite(at) && at >= 0 ? at : null, name: asked.get("name"), list: asked.get("list") };
+}
+
 /** The address to open for a folder item, or null for local apps and files. */
 export function webUrl(target) {
   if (target.kind === "book") return bookUrl(target.book);
+  if (target.kind === "media") return mediaUrl(target.media);
   if (target.kind === "site") return target.url;
   if (target.kind === "search") return googleUrl(target.query);
   return null;

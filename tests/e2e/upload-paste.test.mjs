@@ -4,8 +4,10 @@
  * FNQ_SHELL names that shell. Without it these tests are skipped.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright-core";
 
@@ -14,6 +16,7 @@ const POST = `const post = (f) => fetch("/got", { method: "POST", body: f });`;
 const PAGES = {
   "/reads": `<textarea id="t"></textarea><script>${POST} t.onpaste = (e) => { e.preventDefault(); post(e.clipboardData.files[0]); }</script>`,
   "/rich": `<div id="t" contenteditable style="height:50px"></div><script>${POST} new MutationObserver(async () => { const i = t.querySelector("img"); if (i) post(await (await fetch(i.src)).blob()); }).observe(t, { childList: true, subtree: true })</script>`,
+  "/field": `<input type="file" id="t"><script>${POST} t.onchange = () => t.files[0] && post(t.files[0]);</script>`,
   "/table": `<div id="t" contenteditable style="height:50px"></div>`,
 };
 /** Everything that comes back from here says CLEANED. */
@@ -24,7 +27,7 @@ function standIn() {
   globalThis.chrome = {
     dom: { openOrClosedShadowRoot: (n) => n.shadowRoot },
     i18n: { getMessage: texts, getUILanguage: () => "en" },
-    storage: { local: { get: async () => ({ upload: { on: true } }), onChanged: event } },
+    storage: { local: { get: async () => { await new Promise((r) => setTimeout(r, globalThis.slowly ?? 0)); return { upload: { on: true } }; }, onChanged: event } },
     runtime: {
       id: "test", onMessage: event, sendMessage: async () => null,
       connect: () => { let tell; return { onMessage: { addListener: (fn) => { tell = fn; } }, onDisconnect: event, disconnect() {}, postMessage: (m) => setTimeout(() => tell({ ok: answers[Object.keys(m)[0]]() })) }; },
@@ -32,6 +35,7 @@ function standIn() {
   };
 }
 let browser, site, base, got = [];
+const left = [];
 before(async () => {
   if (skip) return;
   site = createServer((req, res) => {
@@ -42,7 +46,7 @@ before(async () => {
   base = `http://127.0.0.1:${site.address().port}`;
   browser = await chromium.launch({ executablePath: process.env.FNQ_SHELL });
 });
-after(async () => { await browser?.close(); site?.close(); });
+after(async () => { await browser?.close(); site?.close(); for (const dir of left) rmSync(dir, { recursive: true }); });
 
 async function paste(path, html) {
   const context = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] });
@@ -76,3 +80,28 @@ test("a pasted piece of a table stays a table", { skip }, async () => {
   assert.match(inside, /<td[^>]*>cell/);
   assert.doesNotMatch(inside, /<img/);
 });
+/** A person may be faster than the answer of the browser about fnq's settings. */
+for (const alt of [true, false]) {
+  test(`a file that is given before fnq knows its settings goes out ${alt ? "as it is with Option" : "clean"}`, { skip }, async () => {
+    const context = await browser.newContext();
+    await context.addInitScript({ content: `globalThis.slowly = 1500; (${standIn})();\n${readFileSync(new URL("../../extension/upload-page.js", import.meta.url), "utf8")}` });
+    for (const way of ["choose", "drop"]) {
+      const page = await context.newPage();
+      await page.goto(`${base}/field`);
+      got = [];
+      const path = join(mkdtempSync(join(tmpdir(), "fnq-paste-")), "a.jpg");
+      left.push(dirname(path));
+      writeFileSync(path, "ORIGINAL");
+      if (way === "choose") { const [c] = await Promise.all([page.waitForEvent("filechooser"), page.locator("#t").click(alt ? { modifiers: ["Alt"] } : {})]); await c.setFiles(path); } else {
+        const box = await page.locator("#t").boundingBox();
+        const cdp = await context.newCDPSession(page);
+        for (const type of ["dragEnter", "dragOver", "drop"]) await cdp.send("Input.dispatchDragEvent", { type, x: box.x + 20, y: box.y + 10, data: { items: [], files: [path], dragOperationsMask: 1 }, modifiers: alt ? 1 : 0 });
+      }
+      assert.equal(got.join(""), "", `${way}: nothing leaves before that`);
+      for (let i = 0; i < 40 && !got.length; i++) await new Promise((r) => setTimeout(r, 100));
+      assert.equal(got.join(""), alt ? "ORIGINAL" : "CLEANED", way);
+      await page.close();
+    }
+    await context.close();
+  });
+}

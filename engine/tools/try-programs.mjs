@@ -13,7 +13,7 @@ const home = mkdtempSync(join(tmpdir(), "fnq-app-"));
 try {
   const { path, allowed_origins: [origin] } = JSON.parse(readFileSync(join(resources, "browser.fnq.host.json"), "utf8"));
   const host = resolve(resources, path);
-  for (const name of ["fnq-host", "fnq-scan", "fnq-clean", "fnq-book", "fnq-russian", "fnq-voice", "fnq-mac", "fnq-heic", "fnq-translate"]) assert(existsSync(join(host, "..", name)), name);
+  for (const name of ["fnq-host", "fnq-scan", "fnq-clean", "fnq-book", "fnq-media", "fnq-russian", "fnq-voice", "fnq-mac", "fnq-heic", "fnq-translate", "fnq-apple"]) assert(existsSync(join(host, "..", name)), name);
 
   // An unknown request gets an answer without touching the Keychain.
   const body = Buffer.from(JSON.stringify({ id: 7, request: { op: "app_test" } }));

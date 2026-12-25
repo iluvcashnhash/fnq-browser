@@ -1258,6 +1258,7 @@ dependencies = [
  "base64 0.22.1",
  "chacha20poly1305",
  "csv",
+ "flate2",
  "getrandom 0.3.4",
  "hkdf",
  "hmac",
@@ -1289,6 +1290,19 @@ dependencies = [
  "sha2 0.10.9",
  "tempfile",
  "zeroize",
+]
+
+[[package]]
+name = "fnq-media"
+version = "0.1.0"
+dependencies = [
+ "chardetng",
+ "encoding_rs",
+ "karbon-audio",
+ "miniz_oxide 0.8.9",
+ "oxideav-mpeg4video",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2026,6 +2040,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "karbon-audio"
+version = "0.3.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f1c05b82741031bc46cf4461d3e9a109fe682df49b9b2b0a76441c67521e714e"
+dependencies = [
+ "karbon-audio-lgpl",
+]
+
+[[package]]
+name = "karbon-audio-lgpl"
+version = "0.3.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "886a5530f641c981c301c6dcdd90696a1a37189c2bce13ae705493626de13380"
+
+[[package]]
 name = "kurbo"
 version = "0.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2427,6 +2456,26 @@ name = "opaque-debug"
 version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c08d65885ee38876c4f86fa503fb49d7b507c2b62552df7c70b2fce627e06381"
+
+[[package]]
+name = "oxideav-core"
+version = "0.1.44"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c7b2a6947a75b82bf8acc0e04caf64d3a7d97a77475bc79f7ea58e810e4c10da"
+dependencies = [
+ "bytemuck",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "oxideav-mpeg4video"
+version = "0.1.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0bbd1e80eac50659e198e43f07040425902b3ea028b4a798b648d515b8e5a6cd"
+dependencies = [
+ "oxideav-core",
+]
 
 [[package]]
 name = "p256"

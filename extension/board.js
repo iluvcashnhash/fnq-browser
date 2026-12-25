@@ -13,8 +13,9 @@ import { joined, leadsBack, linesTo, withLines, withLinesOf } from "./lib/canvas
 import { release, upload } from "./lib/canvas/media.js";
 import { outline } from "./lib/canvas/outline.js";
 import { setupFlash } from "./lib/flash/make.js";
-import { bookAt } from "./lib/web.js";
+import { bookAt, mediaAt } from "./lib/web.js";
 import { openBook } from "./lib/books.js";
+import { openMedia } from "./lib/media/open.js";
 import { richText } from "./lib/rich.js";
 import { setupTools, stepSize } from "./lib/canvas/tools.js";
 
@@ -131,7 +132,7 @@ function refresh(card) {
 
 const tint = (card) => (card.color ? { color: card.color } : {});
 function thingView({ id, ...card }) {
-  return el("article", { class: `item ${artClass(card)}`, tabIndex: 0, data: { id, ...tint(card) }, "aria-label": artName(card), oncontextmenu: (e) => cardMenu(e, cards.get(id)) }, ...artView(card));
+  return el("article", { class: `item ${artClass(card)}`, tabIndex: 0, data: { id, ...tint(card) }, "aria-label": artName(card), oncontextmenu: (e) => cardMenu(e, cards.get(id)) }, ...artView(card), mediaAt(card.source?.url) ? bookLink(card.source) : null);
 }
 /** Whole lines only, so that nothing is cut in its middle. */
 function beginning(text) {
@@ -144,16 +145,18 @@ function cardView({ id, ...card }) {
   return el("article", { class: "item card", tabIndex: 0, data: { id, ...tint(card) }, "aria-label": card.title || t("untitled"), oncontextmenu: (e) => cardMenu(e, cards.get(id)) },
     card.title || (!quote && !card.body) ? el("h2", {}, ...withMath(card.title || t("untitled"))) : null,
     quote ? el("p", { class: "quote" }, ...withMath(quote.slice(0, 400))) : null,
-    bookAt(card.source?.url) ? bookLink(card.source) : null,
+    bookAt(card.source?.url) || mediaAt(card.source?.url) ? bookLink(card.source) : null,
     card.body ? el("div", { class: "text" }, ...markdown(beginning(card.body), attempt((line) => tickBox(cards.get(id), line)))) : null,
     // A pointer is handled on the board itself, because these buttons also pull lines. One of them is enough for the keyboard.
     ...Object.keys(SIDES).map((side) => el("button", { class: "branch", data: { side }, tabIndex: side === "right" ? 0 : -1, "aria-label": t("branch"), title: t("branchHow"), onclick: (e) => { e.stopPropagation(); if (e.detail === 0) branch(cards.get(id), side); } }, icon("plus"))));
 }
-/** Leads to the place in the book, in the tab that shows the book already. */
+/** Leads to the place in the book or film, in the tab that shows it already. */
 function bookLink({ url, title }) {
-  return el("a", { class: "to-book", href: url, title, draggable: false, onclick: toBook }, icon("books"), el("span", { class: "ellipsis" }, title));
+  return el("a", { class: "to-book", href: url, title, draggable: false, onclick: toBook }, icon(mediaAt(url) ? "media" : "books"), el("span", { class: "ellipsis" }, title));
 }
 function toBook(e) {
+  const media = mediaAt(e.currentTarget.href);
+  if (media) { e.preventDefault(); return attempt(openMedia)(media.id, media); }
   const book = bookAt(e.currentTarget.href);
   if (!book) return;
   e.preventDefault();

@@ -99,5 +99,6 @@ test("in half a window every button of the board can be reached, and the middle 
     assert.ok(x >= 0 && x + width <= 560, await button.getAttribute("id"));
   }
   await board.getByRole("button", { name: await board.evaluate(() => chrome.i18n.getMessage("newCard")) }).click();
+  await board.locator("#editor").waitFor(); // the card is saved first
   assert.ok((await board.locator("#body").boundingBox()).width > 480, "the text has room");
 });

@@ -37,8 +37,8 @@ async function look(order, change, what, own) {
   const { begun } = await chrome.storage.session.get("begun");
   const book = now.book ?? (own || begun ? now.offer : null);
   if (!book || now.status === "download") return null;
-  const { id, title, chapter, next, sleep, cover, done } = book;
-  return { title, chapter, next, sleep, cover, done, status: now.book ? now.status : "paused", error: now.book ? now.error : null, speed: now.settings.speed, speeds: now.speeds, ...(own ? { id, ask: !asked && !on } : {}) };
+  const { id, title, chapter, next, sleep, cover, done, media = false, tab } = book;
+  return { media, title, chapter, next, sleep, cover, done, status: now.book ? now.status : "paused", error: now.book ? now.error : null, speed: now.settings.speed, speeds: now.speeds, ...(own ? { id, tab, ask: !asked && !on } : {}) };
 }
 
 let shown; // whether pages have the player, once it is known
@@ -51,9 +51,9 @@ export async function changed() {
     do {
       again = false;
       const now = await deps.control({ order: "state" });
-      if (now.book) await chrome.storage.session.set({ begun: true });
+      if (now.book && !now.book.media) await chrome.storage.session.set({ begun: true });
       const { begun } = await chrome.storage.session.get("begun");
-      deps.sign(Boolean(now.book) && now.status !== "idle");
+      deps.sign(Boolean(now.book) && !now.book.media && now.status !== "idle");
       const wanted = Boolean(now.book || (now.offer && begun)) && (await read()).on;
       const turned = wanted !== shown;
       // Known first, so that a tab that comes to the front meanwhile gets the player as well.
@@ -72,7 +72,7 @@ async function appear(on) {
   if (on) (await front()).forEach(into);
 }
 
-/** `given`: `control(order)`, `open(book, sender)`, `cover(id)` and `sign(on)`. */
+/** `given`: `control(order)`, `room(tab)`, which pauses the film in a tab, or the book without one, `open(book, sender)`, `cover(id)` and `sign(on)`. */
 export function start(given) {
   deps = given;
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
@@ -83,6 +83,7 @@ export function start(given) {
       if (!own && !(await read()).on) return null;
       if (order === "speed") return look("change", { speed: Number(message.what) }, null, own);
       if (order === "sleep") return look("sleep", null, message.what, own);
+      if (order === "room" && own) { if (message.what !== sender.tab.id) await deps.room(message.what); return look("state", null, null, own); }
       if (ORDERS.has(order)) return look(order, null, null, own);
       const { book, offer } = await deps.control({ order: "state" });
       const { id } = book ?? offer ?? {};

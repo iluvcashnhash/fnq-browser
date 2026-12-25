@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/fnq-book", "crates/fnq-clean", "crates/fnq-core", "crates/fnq-host", "crates/fnq-scan", "crates/fnq-voice", "crates/fnq-wire"]
+members = ["crates/fnq-book", "crates/fnq-clean", "crates/fnq-core", "crates/fnq-host", "crates/fnq-media", "crates/fnq-scan", "crates/fnq-voice", "crates/fnq-wire"]
 
 [workspace.package]
 version = "0.1.0"

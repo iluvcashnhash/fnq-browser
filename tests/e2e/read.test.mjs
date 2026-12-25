@@ -208,6 +208,21 @@ test("a text field is read from its selection, and an empty selection is explain
   await press("close");
 });
 
+test("clean reading reads its text aloud with one button", async () => {
+  await page.evaluate((lines) => { document.body.replaceChildren(...lines.map((l) => Object.assign(document.createElement("p"), { textContent: l }))); }, LINES);
+  const [clean] = await Promise.all([context.waitForEvent("page"), worker.evaluate(async (address) => {
+    const [tab] = await chrome.tabs.query({ url: address });
+    chrome.contextMenus.onClicked.dispatch({ menuItemId: "clear", frameId: 0 }, tab);
+  }, page.url())]);
+  await clean.locator("main p", { hasText: LINES[4] }).waitFor();
+  await watch();
+  await clean.locator("#aloud").click();
+  await until(async () => (await said()).includes(LINES[4]), "the last sentence is read");
+  assert.deepEqual((await said()).filter((s) => LINES.includes(s)), LINES);
+  await ended();
+  await clean.close();
+});
+
 test("the voices can be deleted", async () => {
   await read(LINES);
   await until(async () => (await state()).status === "playing", "playing");

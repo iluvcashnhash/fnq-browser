@@ -107,6 +107,9 @@ pub enum Target {
     App { path: String },
     File { path: String },
     Book { book: String },
+    /// A film, a sound or a folder of pictures that the player knows. It is stored as a link to the player's page,
+    /// because an older fnq cannot read a folder with a kind that it does not know.
+    Media { media: String },
     /// A browser window with the tabs that it had.
     Window { tabs: Vec<Site> },
 }

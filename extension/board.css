@@ -146,6 +146,12 @@ body > .toast { bottom: 76px; }
 .text a { color: var(--accent); }
 .text strong { color: var(--ink); font-weight: 600; }
 .text blockquote { padding-left: 9px; border-left: 2px solid var(--line); }
+.card .text:has(.table) { --tall: 440px; }
+.text .table { overflow-x: auto; overflow-wrap: normal; }
+.text table { border-collapse: collapse; font-size: 13px; }
+.text :is(th, td) { padding: 3px 9px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+.text th { color: var(--ink); font-weight: 600; background: var(--raised); }
+.text .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .text hr { border: 0; border-top: 1px solid var(--line); }
 .card p.quote { margin-top: 5px; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
 .card p.quote { color: var(--ink); background: var(--raised); border-radius: 10px; padding: 6px 9px; }
@@ -187,5 +193,6 @@ body > .toast { bottom: 76px; }
   #editor { grid-column: 1 / -1; width: auto; z-index: 3; border-left: 0; }
 }
 .to-book { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12.5px; color: var(--accent); text-decoration: none; }
+.media > .to-book { margin: 0; padding: 7px 12px; }
 .to-book:hover { text-decoration: underline; }
 .to-book .icon { width: 16px; height: 16px; }

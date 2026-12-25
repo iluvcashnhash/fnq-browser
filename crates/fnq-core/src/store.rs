@@ -19,6 +19,7 @@ use crate::model::{ArchivedTab, Art, Board, Book, Card, Folder, Item, embeds};
 use crate::quarantine::Quarantined;
 use crate::shelf::Entry;
 use crate::stats::Row;
+use crate::tables::Setup;
 use crate::vault::Enrolled;
 use crate::vault_item::VaultItem;
 use crate::{Error, Result, random};
@@ -28,6 +29,8 @@ const NONCE_LEN: usize = 24;
 pub(crate) const SEAL_LEN: usize = NONCE_LEN + 16;
 const CHECK_ID: &str = "check";
 
+/// An older fnq that finds a kind it does not know here can read nothing at all any more, not even its folders.
+/// So whatever is new gets a table of its own.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Record {
@@ -91,6 +94,16 @@ impl Store {
         db.execute("CREATE TABLE IF NOT EXISTS backup (id TEXT PRIMARY KEY, sealed BLOB NOT NULL) WITHOUT ROWID", [])?;
         // Sums of every day, for the same reason.
         db.execute("CREATE TABLE IF NOT EXISTS stats (id TEXT PRIMARY KEY, sealed BLOB NOT NULL) WITHOUT ROWID", [])?;
+        // What fnq repeats on web pages, and how it went. For the same reason.
+        db.execute("CREATE TABLE IF NOT EXISTS replays (id TEXT PRIMARY KEY, sealed BLOB NOT NULL) WITHOUT ROWID", [])?;
+        // Setups of live tables, for the same reason.
+        db.execute("CREATE TABLE IF NOT EXISTS setups (id TEXT PRIMARY KEY, sealed BLOB NOT NULL) WITHOUT ROWID", [])?;
+        // Films and sounds, their pictures, and lists to play. An older fnq would also remove pictures that lie in files.
+        for table in ["films", "covers", "playlists"] {
+            db.execute(&format!("CREATE TABLE IF NOT EXISTS {table} (id TEXT PRIMARY KEY, sealed BLOB NOT NULL) WITHOUT ROWID"), [])?;
+        }
+        // How the owner has changed sites, for the same reason.
+        db.execute("CREATE TABLE IF NOT EXISTS reshapes (id TEXT PRIMARY KEY, sealed BLOB NOT NULL) WITHOUT ROWID", [])?;
         let store = Store {
             db,
             files: path.with_extension("files"),
@@ -133,7 +146,8 @@ impl Store {
         let plain = Zeroizing::new(match record {
             Record::Folder(folder) => {
                 self.put_nest(id, folder.parent.as_deref())?;
-                serde_json::to_vec(&Record::Folder(Folder { parent: None, ..folder.clone() }))?
+                let items = folder.items.iter().cloned().map(crate::media::to_link).collect();
+                serde_json::to_vec(&Record::Folder(Folder { parent: None, items, ..folder.clone() }))?
             }
             _ => serde_json::to_vec(record)?,
         });
@@ -258,6 +272,30 @@ impl Store {
 
     pub(crate) fn drop_stat(&self, id: &str) -> Result<()> {
         self.db.execute("DELETE FROM stats WHERE id = ?1", [id])?;
+        Ok(())
+    }
+
+    pub(crate) fn put_setup(&self, setup: &Setup) -> Result<()> {
+        let plain = Zeroizing::new(serde_json::to_vec(setup)?);
+        let blob = self.seal(setup_place(&setup.id).as_bytes(), &plain)?;
+        self.db.execute("INSERT INTO setups (id, sealed) VALUES (?1, ?2) ON CONFLICT (id) DO UPDATE SET sealed = excluded.sealed", params![setup.id, blob])?;
+        Ok(())
+    }
+
+    /// What a newer fnq has put there and this one does not know stays untouched and is left out.
+    pub(crate) fn setups(&self) -> Result<Vec<Setup>> {
+        let mut query = self.db.prepare_cached("SELECT id, sealed FROM setups")?;
+        let rows = query.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, Vec<u8>>(1)?)))?;
+        rows.map(|row| {
+            let (id, blob) = row?;
+            Ok(serde_json::from_slice(&self.unseal_part(setup_place(&id).as_bytes(), &blob)?).ok())
+        })
+        .filter_map(Result::transpose)
+        .collect()
+    }
+
+    pub(crate) fn drop_setup(&self, id: &str) -> Result<()> {
+        self.db.execute("DELETE FROM setups WHERE id = ?1", [id])?;
         Ok(())
     }
 
@@ -474,7 +512,11 @@ impl Store {
     }
 
     fn unseal(&self, id: &str, blob: &[u8]) -> Result<Record> {
-        Ok(serde_json::from_slice(&unseal(&self.cipher, id.as_bytes(), blob)?)?)
+        let mut record = serde_json::from_slice(&unseal(&self.cipher, id.as_bytes(), blob)?)?;
+        if let Record::Folder(folder) = &mut record {
+            folder.items = std::mem::take(&mut folder.items).into_iter().map(crate::media::from_link).collect();
+        }
+        Ok(record)
     }
 
     pub(crate) fn db(&self) -> &Connection {
@@ -516,6 +558,11 @@ fn note_place(id: &str) -> String {
 /// Ties a sealed event to its table and its row.
 fn event_place(id: &str) -> String {
     format!("event:{id}")
+}
+
+/// Ties a sealed setup of a live table to its table and its row.
+fn setup_place(id: &str) -> String {
+    format!("setup:{id}")
 }
 
 /// Ties sealed sums to their table and their row.

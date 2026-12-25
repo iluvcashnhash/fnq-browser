@@ -9,6 +9,8 @@ import { COLORS } from "./lib/menu.js";
 import { sortable } from "./lib/sort.js";
 import { avatarOf, coverImage, coverOf } from "./lib/look.js";
 import { openBook } from "./lib/books.js";
+import { openMedia } from "./lib/media/open.js";
+import { mediaShelf } from "./lib/media/shelf.js";
 import { shelf } from "./lib/shelf.js";
 import { askGoal } from "./lib/goal-button.js";
 import { toggleColumns } from "./lib/pick-columns.js";
@@ -64,7 +66,7 @@ field.addEventListener("input", () => suggest());
 /* ---------- what is already here ---------- */
 
 const own = await chrome.tabs.getCurrent();
-const KINDS = { do: "action", board: "board", tab: "openTab", folder: "kindFolder", item: "inFolder", card: "board", old: "inArchive", page: "visited", book: "addBook" };
+const KINDS = { do: "action", board: "board", tab: "openTab", folder: "kindFolder", item: "inFolder", card: "board", old: "inArchive", page: "visited", book: "addBook", media: "media" };
 const SHELVED = { bookmark: "mark", repo: "addRepo", vault: "addVault" };
 let hits = [];
 let at = -1;
@@ -84,7 +86,7 @@ function showHits(found) {
   field.setAttribute("aria-expanded", hits.length > 0);
   $("#hits").replaceChildren(...hits.map((h, i) => el("button", {
     type: "button", class: "hit", id: `hit-${i}`, role: "option", tabIndex: -1, "aria-selected": false, data: h.color ? { color: h.color } : {}, onclick: attempt(() => go(h)),
-  }, /^https?:/.test(h.url ?? "") && h.target?.kind !== "search" ? el("img", { src: favicon(h.url), alt: "" }) : icon({ folder: "folder", board: "board", card: "card", book: "book", mark: "diamond", do: h.icon }[h.kind] ?? h.target.kind),
+  }, /^https?:/.test(h.url ?? "") && h.target?.kind !== "search" ? el("img", { src: favicon(h.url), alt: "" }) : icon({ folder: "folder", board: "board", card: "card", book: "book", media: "media", mark: "diamond", do: h.icon }[h.kind] ?? h.target.kind),
   el("span", { class: "ellipsis" }, h.title || t("untitled")), el("small", { class: "ellipsis" }, h.note ?? ""), el("small", {}, t(KINDS[h.kind] ?? SHELVED[h.thing.what.kind])))));
   point(-1);
 }
@@ -107,6 +109,7 @@ async function go(hit) {
   if (hit.kind === "folder") return openSpace(hit.folder, windowId);
   if (hit.kind === "card") return toBoard(hit.folder, hit.card);
   if (hit.kind === "board") return toBoard(hit.board);
+  if (hit.kind === "media" || hit.target?.kind === "media") return openMedia(hit.media ?? hit.target.media);
   if (hit.kind === "book" || hit.target?.kind === "book") return openBook(hit.book ?? hit.target.book);
   if (hit.kind === "old") await host("archive_remove", { id: hit.id });
   if (hit.target?.kind === "window") return openWindow(hit.target);
@@ -156,8 +159,8 @@ const newBoard = () => askName({ title: "newBoard", label: "boardName", ok: "cre
 const ACTIONS = [
   ["newFolder", "folder", () => newFolder(folders, windowId)], ["newBoard", "board", newBoard], ["openBoard", "board", openBoard],
   ["passwords", "lock", showPage("vault")], ["antivirus", "shield", showPage("antivirus")], ["archive", "archive", showPage("archive")],
-  ["calendar", "calendar", showPage("calendar")], ["stats", "stats", openStats],
-  ["history", "history", openHistory], ["agents", "robot", openAgents], ["columnsMenu", "columns", sideBySide], ["openPanel", "folder", openPanel], ["books", "books", () => shelf.show()], ["goalTitle", "clock", askGoal], ["flashcards", "flash", () => location.assign("flash.html")], ["planetarium", "planet", () => location.assign("planetarium.html"), t("planetariumWords")], ["flightOpen", "planet", () => location.assign("planetarium.html#flight"), t("flightWords")],
+  ["calendar", "calendar", showPage("calendar")], ["watch", "eye", showPage("watch")], ["replayTitle", "repeat", showPage("replay"), t("replayWords")], ["stats", "stats", openStats],
+  ["history", "history", openHistory], ["agents", "robot", openAgents], ["columnsMenu", "columns", sideBySide], ["openPanel", "folder", openPanel], ["books", "books", () => shelf.show()], ["media", "media", () => mediaShelf.show(), t("mediaWordsToFind")], ["goalTitle", "clock", askGoal], ["flashcards", "flash", () => location.assign("flash.html")], ["planetarium", "planet", () => location.assign("planetarium.html"), t("planetariumWords")], ["flightOpen", "planet", () => location.assign("planetarium.html#flight"), t("flightWords")],
 ].map(([name, picture, run, words]) => ({ title: t(name), icon: picture, run, words }))
   .concat(Object.entries(CHATS).map(([chat, { name }]) => ({ title: name, icon: "chat", run: attempt(() => send({ action: "chat", windowId, chat })) })));
 $("#add").addEventListener("click", openPanel);

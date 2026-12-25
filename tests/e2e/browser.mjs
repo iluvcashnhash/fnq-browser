@@ -37,6 +37,15 @@ export async function options(page, part, act) {
 }
 export const flip = (part) => part.locator(".switch").click();
 
+/**
+ * Starts the browser. On a very busy Mac it once hung before its first window, so it gets a second try, which is said
+ * aloud. A browser that cannot start at all still fails the tests.
+ */
+export async function browser(profile, options) {
+  const go = () => chromium.launchPersistentContext(profile, { timeout: 60_000, ...options });
+  return go().catch((e) => { console.error(`THE BROWSER DID NOT START, SECOND TRY: ${e.message.split("\n")[0]}`); return go(); });
+}
+
 /** `answer(path)` gives the HTML of a page of the test site. `prepare(folder)` may change the copy of the extension. */
 export async function start({ answer, prepare = () => {}, manifest: change = () => {}, args = [], ignore = [], extra = {}, env: more = {}, settings = null }) {
   const tmp = mkdtempSync(join(tmpdir(), "fnq-e2e-"));
@@ -61,14 +70,15 @@ export async function start({ answer, prepare = () => {}, manifest: change = () 
   const site = createServer((req, res) => res.setHeader("content-type", "text/html; charset=utf-8").end(answer(req.url)));
   await new Promise((r) => site.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${site.address().port}`;
-  const context = await chromium.launchPersistentContext(join(tmp, "profile"), {
+  let context;
+  const stop = async () => { await context?.close(); site.close(); rmSync(tmp, { recursive: true, force: true }); };
+  try {
+  context = await browser(join(tmp, "profile"), {
     executablePath: process.env.FNQ_CHROMIUM, headless: true, env, viewport: { width: 1280, height: 800 },
     ignoreDefaultArgs: [...UNWANTED, ...ignore],
     args: [...loading(all), APART, ...args],
   });
   context.setDefaultTimeout(Number(process.env.FNQ_WAIT ?? 30_000));
-  const stop = async () => { await context.close(); site.close(); rmSync(tmp, { recursive: true, force: true }); };
-  try {
   // Nobody can answer the browser's own question about permissions, so it counts as answered.
   await context.addInitScript(() => { if (globalThis.chrome?.permissions) { globalThis.askBrowser = chrome.permissions.request.bind(chrome.permissions); chrome.permissions.request = async () => true; } });
   const ours = (w) => w.url().includes(id);

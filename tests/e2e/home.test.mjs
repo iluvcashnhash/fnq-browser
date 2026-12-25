@@ -269,6 +269,8 @@ test("the new tab asks one thing at a time, and an answer takes the question awa
   await ask.locator(".no").click();
   await until(async () => await title.innerText() === await msg("uploadTitle"), "the fourth question, and not the one about videos again");
   await ask.locator(".no").click();
+  await until(async () => await title.innerText() === await msg("eyesTitle"), "the fifth question");
+  await ask.locator(".no").click();
   await until(async () => await title.innerText() === await msg("blockedTitle"), "the last question");
   assert.equal(await page.evaluate(async () => (await chrome.storage.local.get("mini")).mini.asked), true, "the player does not ask again over a book");
   await ask.locator(".no").click();

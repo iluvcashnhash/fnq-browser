@@ -25,7 +25,7 @@ pub fn install(profile: Option<PathBuf>) -> io::Result<()> {
         fs::rename(fresh, &bin)?;
     }
     // Built next to this program.
-    for name in ["fnq-scan", "fnq-clean", "fnq-book", "fnq-russian"] {
+    for name in ["fnq-scan", "fnq-clean", "fnq-book", "fnq-media", "fnq-russian"] {
         let (built, path) = (current.with_file_name(name), bin_dir.join(name));
         if built != path {
             let fresh = path.with_extension("new");
@@ -60,10 +60,11 @@ pub fn install(profile: Option<PathBuf>) -> io::Result<()> {
 
 /// Writes the small programs that this one carries.
 fn put_inside(dir: &Path, mode: u32) -> io::Result<()> {
-    let inside: [(&str, &[u8]); 3] = [
+    let inside: [(&str, &[u8]); 4] = [
         ("fnq-mac", include_bytes!(concat!(env!("OUT_DIR"), "/fnq-mac"))),
         ("fnq-heic", include_bytes!(concat!(env!("OUT_DIR"), "/fnq-heic"))),
         ("fnq-translate", include_bytes!(concat!(env!("OUT_DIR"), "/fnq-translate"))),
+        ("fnq-apple", include_bytes!(concat!(env!("OUT_DIR"), "/fnq-apple"))),
     ];
     for (name, program) in inside {
         let fresh = dir.join(name).with_extension("new");
@@ -81,7 +82,7 @@ pub fn bundle(app: &Path) -> io::Result<()> {
     fs::create_dir_all(&programs)?;
     fs::create_dir_all(&resources)?;
     let current = std::env::current_exe()?;
-    for name in ["fnq-host", "fnq-scan", "fnq-clean", "fnq-book", "fnq-russian", "fnq-voice"] {
+    for name in ["fnq-host", "fnq-scan", "fnq-clean", "fnq-book", "fnq-media", "fnq-russian", "fnq-voice"] {
         let built = current.with_file_name(name);
         fs::copy(&built, programs.join(name)).map_err(|e| io::Error::other(format!("{}: {e}", built.display())))?;
     }
@@ -124,7 +125,7 @@ pub fn put_permitted() -> io::Result<()> {
 
 /// Leaves the data and its key in place.
 pub fn uninstall(profile: Option<PathBuf>) -> io::Result<()> {
-    for path in [manifest_path(profile)?, data_dir()?.join("bin/fnq-host"), helper_path()?, scanner_path()?, cleaner_path()?, heic_path()?, translate_path()?, book_path()?, voice_path()?, russian_path()?, icloud_path()?, icloud_path()?.with_extension("build")] {
+    for path in [manifest_path(profile)?, data_dir()?.join("bin/fnq-host"), helper_path()?, scanner_path()?, cleaner_path()?, heic_path()?, translate_path()?, book_path()?, media_path()?, apple_path()?, voice_path()?, russian_path()?, icloud_path()?, icloud_path()?.with_extension("build")] {
         match fs::remove_file(path) {
             Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
             _ => {}
@@ -238,6 +239,16 @@ pub fn book_path() -> io::Result<PathBuf> {
     Ok(programs()?.join("fnq-book"))
 }
 
+/// Takes films and sounds apart.
+pub fn media_path() -> io::Result<PathBuf> {
+    Ok(programs()?.join("fnq-media"))
+}
+
+/// Reads photos and films with the decoders of macOS.
+pub fn apple_path() -> io::Result<PathBuf> {
+    Ok(programs()?.join("fnq-apple"))
+}
+
 pub fn russian_path() -> io::Result<PathBuf> {
     Ok(programs()?.join("fnq-russian"))
 }
@@ -269,6 +280,11 @@ mod tests {
         assert!(inside("/x/fnq/bin/fnq-host").is_none());
         assert!(inside("/x/Contents/Helpers/fnq-host").is_none());
         assert!(inside("/Applications/FnQ.app/Contents/MacOS/fnq-host").is_none());
+    }
+
+    #[test]
+    fn films_in_folders_lead_to_our_own_page() {
+        assert_eq!(fnq_core::media::PAGE, format!("chrome-extension://{EXTENSION_ID}/media.html?id="));
     }
 
     #[test]

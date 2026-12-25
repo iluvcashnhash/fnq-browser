@@ -28,6 +28,8 @@ export function extractPage() {
     if (node.nodeType !== Node.ELEMENT_NODE) return "";
     const tag = node.tagName.toUpperCase();
     if (SKIP.has(tag) || node.isContentEditable || node.getAttribute("aria-hidden") === "true") return "";
+    // "Edit" next to every heading of a wiki, and what its makers leave out on paper.
+    if (node.matches(".mw-editsection, .noprint")) return "";
     if (!visible(node)) return "";
     if (tag === "SLOT") {
       const given = node.assignedNodes();
@@ -46,7 +48,7 @@ export function extractPage() {
     if (tag === "STRONG" || tag === "B") { const s = inline(node); return s && ` **${s}** `; }
     if (tag === "A") {
       const s = inline(node);
-      return s && /^https?:/.test(node.href) ? `[${s}](${node.href})` : s;
+      return s && /^https?:/.test(node.href) ? `[${s}](${node.href.replaceAll("(", "%28").replaceAll(")", "%29")})` : s;
     }
     if (tag === "IMG") return node.alt ? `![${squeeze(node.alt)}]` : "";
     if (tag === "LI") {

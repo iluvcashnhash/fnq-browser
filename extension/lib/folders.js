@@ -3,6 +3,7 @@
  * and collapses the rest. `null` is the space outside every folder.
  */
 import { call } from "./host.js";
+import { QUIET } from "./watch-view.js";
 
 /** The folder's own page. There is one in its group in every window. */
 const PAGE = chrome.runtime.getURL("space.html");
@@ -210,7 +211,8 @@ chrome.tabs.onCreated.addListener((tab) => inOrder(async () => {
   const { active: folder, groups } = await readState(tab.windowId);
   if (!folder || groups[folder] === undefined) return;
   const now = await chrome.tabs.get(tab.id).catch(() => null);
-  if (!now || now.pinned || now.groupId !== NONE) return;
+  // A tab in which fnq looks at a watched page belongs to no folder.
+  if (!now || now.pinned || now.groupId !== NONE || addressOf(tab) === QUIET) return;
   await chrome.tabs.group({ tabIds: tab.id, groupId: groups[folder] }).catch(() => {});
 }));
 

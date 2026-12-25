@@ -1,11 +1,11 @@
 /** Two tabs side by side, in the browser's own split view. It puts two together, not more. */
-import { bookAt, isWeb, placeOfTab } from "./web.js";
+import { bookAt, isWeb, mediaAt, placeOfTab } from "./web.js";
 
 /** The tabs of a window, each with the address that it has or is going to. */
 export const tabsOf = async (windowId) => (await chrome.tabs.query({ windowId })).map((tab) => ({ ...tab, url: placeOfTab(tab) }));
 
 /** Pages that something can stand next to. */
-export const isPage = (tab) => isWeb(tab?.url) || Boolean(tab?.url?.startsWith("file:") || bookAt(tab?.url));
+export const isPage = (tab) => isWeb(tab?.url) || Boolean(tab?.url?.startsWith("file:") || bookAt(tab?.url) || mediaAt(tab?.url)?.id);
 
 /**
  * Shows an address next to a page. `open` is the tab that has it already, if any.

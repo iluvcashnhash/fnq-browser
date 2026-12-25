@@ -1,0 +1,51 @@
+/*
+ * What fnq does to blocks of a page. This file never changes: fnq only marks elements with one attribute, and no rule,
+ * not even one from a file of somebody else, can add CSS. It is put in as the user's own style, so it wins over the page's.
+ */
+:root[data-fnq-reshape~="hold"] { opacity: 0 !important; }
+[data-fnq-reshape~="hide"] { display: none !important; }
+[data-fnq-reshape~="wait"] { visibility: hidden !important; }
+[data-fnq-reshape~="dim"] { opacity: .12 !important; transition: opacity .2s !important; }
+[data-fnq-reshape~="dim"]:is(:hover, :focus-within) { opacity: 1 !important; }
+
+[data-fnq-reshape~="wide"] { width: auto !important; min-width: 0 !important; max-width: none !important; flex: 1 1 auto !important; margin-inline: 0 !important; float: none !important; }
+[data-fnq-reshape~="wide-full"] { width: 100% !important; }
+
+[data-fnq-reshape~="pin"] { position: sticky !important; top: 0 !important; z-index: 2147483000 !important; }
+[data-fnq-reshape~="pin-float"] { position: fixed !important; inset: 0 0 auto 0 !important; margin: 0 auto !important; width: fit-content !important; max-width: 100vw !important; z-index: 2147483000 !important; }
+[data-fnq-reshape~="pin-float"], [data-fnq-reshape~="pin"] { max-height: 50vh !important; overflow: auto !important; }
+[data-fnq-reshape~="on-light"] { background-color: #fff !important; }
+[data-fnq-reshape~="on-dark"] { background-color: #16181d !important; }
+
+[data-fnq-reshape~="size-50"] { zoom: 0.5 !important; }
+[data-fnq-reshape~="size-60"] { zoom: 0.6 !important; }
+[data-fnq-reshape~="size-70"] { zoom: 0.7 !important; }
+[data-fnq-reshape~="size-80"] { zoom: 0.8 !important; }
+[data-fnq-reshape~="size-90"] { zoom: 0.9 !important; }
+[data-fnq-reshape~="size-100"] { zoom: 1 !important; }
+[data-fnq-reshape~="size-110"] { zoom: 1.1 !important; }
+[data-fnq-reshape~="size-120"] { zoom: 1.2 !important; }
+[data-fnq-reshape~="size-130"] { zoom: 1.3 !important; }
+[data-fnq-reshape~="size-140"] { zoom: 1.4 !important; }
+[data-fnq-reshape~="size-150"] { zoom: 1.5 !important; }
+[data-fnq-reshape~="size-160"] { zoom: 1.6 !important; }
+[data-fnq-reshape~="size-170"] { zoom: 1.7 !important; }
+[data-fnq-reshape~="size-180"] { zoom: 1.8 !important; }
+[data-fnq-reshape~="size-190"] { zoom: 1.9 !important; }
+[data-fnq-reshape~="size-200"] { zoom: 2 !important; }
+
+[data-fnq-reshape~="column"] { box-sizing: border-box !important; width: 100% !important; min-width: 0 !important; margin-inline: auto !important; float: none !important; }
+[data-fnq-reshape~="column-480"] { max-width: 480px !important; }
+[data-fnq-reshape~="column-560"] { max-width: 560px !important; }
+[data-fnq-reshape~="column-640"] { max-width: 640px !important; }
+[data-fnq-reshape~="column-720"] { max-width: 720px !important; }
+[data-fnq-reshape~="column-800"] { max-width: 800px !important; }
+[data-fnq-reshape~="column-960"] { max-width: 960px !important; }
+[data-fnq-reshape~="column-1120"] { max-width: 1120px !important; }
+[data-fnq-reshape~="column-1280"] { max-width: 1280px !important; }
+[data-fnq-reshape~="column-2400"] { max-width: none !important; }
+
+/* Animations end at once instead of never beginning, or blocks that fade in would stay invisible. */
+:root[data-fnq-reshape~="calm"] :is(*, ::before, ::after) { animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
+[data-fnq-reshape~="loose"] { position: relative !important; inset: auto !important; }
+[data-fnq-reshape~="loose-top"] { position: absolute !important; }

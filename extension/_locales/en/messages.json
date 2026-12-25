@@ -2690,6 +2690,441 @@
   "columnsMenu": {
     "message": "Put tabs side by side (up to 5)"
   },
+  "tableName_price": {
+    "message": "Price"
+  },
+  "tableName_old": {
+    "message": "Old price"
+  },
+  "tableName_per": {
+    "message": "$1 per $2"
+  },
+  "tableName_area": {
+    "message": "Area"
+  },
+  "tableName_title": {
+    "message": "Name"
+  },
+  "tableName_date": {
+    "message": "Date"
+  },
+  "tableName_clock": {
+    "message": "Time"
+  },
+  "tableName_time": {
+    "message": "Duration"
+  },
+  "tableName_rating": {
+    "message": "Rating"
+  },
+  "tableName_reviews": {
+    "message": "Reviews"
+  },
+  "tableName_place": {
+    "message": "Place"
+  },
+  "tableName_author": {
+    "message": "Seller"
+  },
+  "tableName_brand": {
+    "message": "Brand"
+  },
+  "tableName_floor": {
+    "message": "Floor"
+  },
+  "tableName_rooms": {
+    "message": "Rooms"
+  },
+  "tableName_about": {
+    "message": "Description"
+  },
+  "tableName_status": {
+    "message": "Label"
+  },
+  "tableName_group": {
+    "message": "Category"
+  },
+  "tableName_percent": {
+    "message": "Percent"
+  },
+  "tableName_mass": {
+    "message": "Weight"
+  },
+  "tableName_length": {
+    "message": "Length"
+  },
+  "tableName_volume": {
+    "message": "Volume"
+  },
+  "tableName_data": {
+    "message": "Size"
+  },
+  "tableName_money": {
+    "message": "Price"
+  },
+  "tableName_field": {
+    "message": "Field $1"
+  },
+  "tableMenu": {
+    "message": "Make a list a live table"
+  },
+  "tableTitle": {
+    "message": "Live table"
+  },
+  "tableAbout": {
+    "message": "Any list on a page can be sorted, filtered and given columns of your own: from the menu of a page, the panel or a shortcut. Nothing has to be turned on for that. If you allow it, fnq also offers your earlier setup when you come back to a site. That needs access to all sites."
+  },
+  "tableIsOn": {
+    "message": "fnq offers a remembered setup when you come back to a site."
+  },
+  "tableOn": {
+    "message": "Turn on"
+  },
+  "tableSites": {
+    "message": "Remembered for these sites. A click forgets the site."
+  },
+  "tableForgetSite": {
+    "message": "Forget the tables of $1"
+  },
+  "tableWider": {
+    "message": "Take more (↑)"
+  },
+  "tableNarrower": {
+    "message": "Take less (↓)"
+  },
+  "tableSize": {
+    "message": "size"
+  },
+  "tableTake": {
+    "message": "Take this list"
+  },
+  "tableAgain": {
+    "message": "As before: $1"
+  },
+  "tableCancel": {
+    "message": "Cancel"
+  },
+  "tableFoundTable": {
+    "message": "Table, rows: $1"
+  },
+  "tableFoundList": {
+    "message": "List, items: $1"
+  },
+  "tablePoint": {
+    "message": "Point at a table or a list"
+  },
+  "tableFight": {
+    "message": "The site keeps putting its own order back, so here is the list as a separate table."
+  },
+  "tableOnly_parents": {
+    "message": "The rows of this list stand in different places of the page, so it is shown as a separate table."
+  },
+  "tableOnly_absolute": {
+    "message": "This site draws only the rows in sight, so the list is shown as a separate table. Scroll the page, and more rows join in."
+  },
+  "tablePull": {
+    "message": "Drag to change the height"
+  },
+  "tableSortBy": {
+    "message": "Sort by “$1”. With Shift, in addition to the others"
+  },
+  "tableColumnMenu": {
+    "message": "Column “$1”"
+  },
+  "tableIdea": {
+    "message": "Add this column and sort by it"
+  },
+  "tableHidden": {
+    "message": "Hidden: $1"
+  },
+  "tableRows": {
+    "message": "Rows: $1"
+  },
+  "tableRowsOf": {
+    "message": "Rows: $1 of $2"
+  },
+  "tableNewColumn": {
+    "message": "New column"
+  },
+  "tableOnPage": {
+    "message": "On the page"
+  },
+  "tableAsTable": {
+    "message": "As a table"
+  },
+  "tableDock_bottom": {
+    "message": "At the bottom"
+  },
+  "tableDock_side": {
+    "message": "At the side"
+  },
+  "tableDock_full": {
+    "message": "Whole window"
+  },
+  "tableExport": {
+    "message": "Export"
+  },
+  "tableStop": {
+    "message": "Stop"
+  },
+  "tableMore": {
+    "message": "More"
+  },
+  "tableClose": {
+    "message": "Close and put the page back (Esc)"
+  },
+  "tableNothing": {
+    "message": "No row fits the filters."
+  },
+  "tableSum_sum": {
+    "message": "Sum"
+  },
+  "tableSum_avg": {
+    "message": "Average"
+  },
+  "tableSum_min": {
+    "message": "Min"
+  },
+  "tableSum_max": {
+    "message": "Max"
+  },
+  "tableSum_count": {
+    "message": "Count"
+  },
+  "tableBlank": {
+    "message": "(empty)"
+  },
+  "tableGone": {
+    "message": "The site has taken this row off the page."
+  },
+  "tableElsewhere": {
+    "message": "This row is from a further page of the site."
+  },
+  "tableMixed": {
+    "message": "Some values have other units than $1. They are not converted."
+  },
+  "tableUp": {
+    "message": "Ascending"
+  },
+  "tableDown": {
+    "message": "Descending"
+  },
+  "tableThen": {
+    "message": "Then by this one"
+  },
+  "tableFrom": {
+    "message": "from"
+  },
+  "tableTo": {
+    "message": "to"
+  },
+  "tableContains": {
+    "message": "Contains…"
+  },
+  "tableValues": {
+    "message": "Values"
+  },
+  "tableUnfilter": {
+    "message": "Remove the filter"
+  },
+  "tableTotals": {
+    "message": "Total"
+  },
+  "tableGroup": {
+    "message": "Group by it"
+  },
+  "tableUngroup": {
+    "message": "Do not group"
+  },
+  "tableEdit": {
+    "message": "Edit the formula"
+  },
+  "tableRename": {
+    "message": "Rename"
+  },
+  "tableJoin": {
+    "message": "Join with another"
+  },
+  "tableJoinWith": {
+    "message": "Join “$1” with"
+  },
+  "tableRemove": {
+    "message": "Remove the column"
+  },
+  "tableHide": {
+    "message": "Hide"
+  },
+  "tableHiddenColumns": {
+    "message": "Hidden columns"
+  },
+  "tableDone": {
+    "message": "Done"
+  },
+  "tableFormula": {
+    "message": "Formula"
+  },
+  "tableFormulaHint": {
+    "message": "Price ÷ Area"
+  },
+  "tableColumnName": {
+    "message": "Name of the column"
+  },
+  "tableSuggestions": {
+    "message": "Suggestions"
+  },
+  "tableNoResult": {
+    "message": "No row gives a value."
+  },
+  "tableAddSort": {
+    "message": "Add and sort"
+  },
+  "tableLink": {
+    "message": "Link"
+  },
+  "tableSaved": {
+    "message": "Saved, rows: $1"
+  },
+  "tableCopied": {
+    "message": "Copied, rows: $1"
+  },
+  "tableExportRows": {
+    "message": "Export, rows: $1"
+  },
+  "tableXlsx": {
+    "message": "Excel and Numbers (XLSX)"
+  },
+  "tableCsv": {
+    "message": "CSV, comma and 1.5"
+  },
+  "tableCsvComma": {
+    "message": "CSV, semicolon and 1,5"
+  },
+  "tableCopyCells": {
+    "message": "Copy for a spreadsheet"
+  },
+  "tableCopyMarkdown": {
+    "message": "Copy as Markdown"
+  },
+  "tableRest": {
+    "message": "Further rows, not on this card: $1"
+  },
+  "tableCollect_link": {
+    "message": "Collect further pages"
+  },
+  "tableCollect_button": {
+    "message": "Press “$1” further"
+  },
+  "tableCollect_scroll": {
+    "message": "Scroll on and collect"
+  },
+  "tableCollectAbout": {
+    "message": "Up to $1 pages, one after another with pauses. You can stop at any time."
+  },
+  "tableForget": {
+    "message": "Forget the setup"
+  },
+  "tableForgotten": {
+    "message": "Forgotten."
+  },
+  "tableRemember": {
+    "message": "Remember for this site"
+  },
+  "tableRememberAgain": {
+    "message": "Remember as it is now"
+  },
+  "tableRemembered": {
+    "message": "Remembered on this Mac, encrypted."
+  },
+  "tableReset": {
+    "message": "Reset order and filters"
+  },
+  "tableOther": {
+    "message": "Choose another list"
+  },
+  "tableCollecting": {
+    "message": "Page $1 of at most $2. Rows: $3"
+  },
+  "tableEnd_pages": {
+    "message": "New rows: $1. There may be more."
+  },
+  "tableEnd_rows": {
+    "message": "New rows: $1. The table is full."
+  },
+  "tableEnd_end": {
+    "message": "New rows: $1. That was the end of the list."
+  },
+  "tableEnd_same": {
+    "message": "New rows: $1. The next page brought nothing new."
+  },
+  "tableEnd_empty": {
+    "message": "New rows: $1. The next page has no such list, or draws it with a script."
+  },
+  "tableEnd_refused": {
+    "message": "New rows: $1. The site did not give the next page."
+  },
+  "tableEnd_stopped": {
+    "message": "New rows: $1. Stopped."
+  },
+  "tableGoOn": {
+    "message": "Go on"
+  },
+  "tableLost": {
+    "message": "No longer found on the page: $1"
+  },
+  "tableOffer": {
+    "message": "Set up this list as before?"
+  },
+  "tableFailed": {
+    "message": "That did not work."
+  },
+  "tableNear": {
+    "message": "Did you mean “$1”?"
+  },
+  "tableFault_empty": {
+    "message": "The formula is empty."
+  },
+  "tableFault_end": {
+    "message": "The formula is not finished."
+  },
+  "tableFault_bracket": {
+    "message": "A bracket is missing or too many."
+  },
+  "tableFault_sign": {
+    "message": "There is a sign in a wrong place: $1"
+  },
+  "tableFault_arguments": {
+    "message": "$1 needs other values in its brackets."
+  },
+  "tableFault_deep": {
+    "message": "Too many brackets."
+  },
+  "tableFault_long": {
+    "message": "The formula is too long."
+  },
+  "tableFault_quote": {
+    "message": "A quotation mark is not closed."
+  },
+  "tableFault_name": {
+    "message": "There is no column “$1”."
+  },
+  "tableFault_circle": {
+    "message": "The column would need itself."
+  },
+  "tableFault_taken": {
+    "message": "There is a column with this name already."
+  },
+  "tableFault_used": {
+    "message": "The column “$1” needs this one."
+  },
+  "tableFault_empty_name": {
+    "message": "A column needs a name."
+  },
+  "tableFault_join": {
+    "message": "Two columns of the site are needed."
+  },
+  "tableFault_table_long": {
+    "message": "This is too much at once."
+  },
   "columnsMore": {
     "message": "These are the tabs of this window. For more columns, open more sites first."
   },
@@ -4726,5 +5161,1913 @@
   },
   "statsScreenThan_year": {
     "message": "$1 against the year before"
+  },
+  "eyesTitle": {
+    "message": "Clear sight"
+  },
+  "eyesAbout": {
+    "message": "All sites in a look that suits your eyes: a dark background, and letters as heavy and as large as you need. Pictures and videos stay as they are. This needs access to all sites."
+  },
+  "eyesOn": {
+    "message": "Turn on"
+  },
+  "eyesIsOn": {
+    "message": "⌃⇧E gives a site its own look back, ⌃⇧R leaves only the text of a page."
+  },
+  "eyesHidden": {
+    "message": "Sites with their own look: $1"
+  },
+  "eyesShowAgain": {
+    "message": "Turn on again for $1"
+  },
+  "eyesFind": {
+    "message": "Find my look"
+  },
+  "eyesAgain": {
+    "message": "Find it again"
+  },
+  "eyes_with": {
+    "message": "With lenses or glasses"
+  },
+  "eyes_without": {
+    "message": "Without them"
+  },
+  "eyesMenu": {
+    "message": "Clear sight on this site: on or off"
+  },
+  "eyesWhich": {
+    "message": "Where are the letters clearer?"
+  },
+  "eyesHow": {
+    "message": "Look from your usual distance. Click a sample or press ← →. If you see no difference, press ↓."
+  },
+  "eyesSame": {
+    "message": "No difference"
+  },
+  "eyesSkip": {
+    "message": "I will set the rest myself"
+  },
+  "eyesDone": {
+    "message": "This is your look"
+  },
+  "eyesDoneHow": {
+    "message": "You can still change everything here. Do it again whenever your sight changes."
+  },
+  "eyesFor": {
+    "message": "What this look is for"
+  },
+  "eyesSave": {
+    "message": "Save"
+  },
+  "eyesSaved": {
+    "message": "The look is saved"
+  },
+  "eyesSites": {
+    "message": "Save and turn on for all sites"
+  },
+  "eyesSample": {
+    "message": "In the morning fog lay over the river, and the far bank was barely there. The boat moved quietly: 3 or 8 strokes, then a rest. The fisherman squinted at the letters on its side."
+  },
+  "eyesSampleSmall": {
+    "message": "Small text: i l 1, r n m, c e o, 6 8 9 0"
+  },
+  "sight_paper": {
+    "message": "Background"
+  },
+  "sight_weight": {
+    "message": "Weight"
+  },
+  "sight_size": {
+    "message": "Size"
+  },
+  "sight_ink": {
+    "message": "Brightness"
+  },
+  "sight_gap": {
+    "message": "Letter gaps"
+  },
+  "sight_lead": {
+    "message": "Line height"
+  },
+  "sight_face": {
+    "message": "Typeface for clean reading"
+  },
+  "paper_navy": {
+    "message": "Navy"
+  },
+  "paper_black": {
+    "message": "Black"
+  },
+  "paper_grey": {
+    "message": "Grey"
+  },
+  "ink_soft": {
+    "message": "Soft"
+  },
+  "ink_bright": {
+    "message": "Bright"
+  },
+  "clearMenu": {
+    "message": "Clean reading"
+  },
+  "clearBack": {
+    "message": "Back to the page"
+  },
+  "clearPage": {
+    "message": "Open the page"
+  },
+  "clearLost": {
+    "message": "This text is no longer in memory. Open the page again."
+  },
+  "error_eyes_off": {
+    "message": "Clear sight is off, or does not work on this page."
+  },
+  "look_weight": {
+    "message": "Weight"
+  },
+  "theme_black": {
+    "message": "Black"
+  },
+  "media": {
+    "message": "Player"
+  },
+  "mediaWordsToFind": {
+    "message": "video film music song audio photo picture gallery player"
+  },
+  "mediaOpen": {
+    "message": "Open"
+  },
+  "mediaOpenFiles": {
+    "message": "Open files"
+  },
+  "mediaOpenFolder": {
+    "message": "Open a folder"
+  },
+  "mediaOpenPlayer": {
+    "message": "Open the player"
+  },
+  "mediaFind": {
+    "message": "Find a film, song or folder"
+  },
+  "mediaKind_all": {
+    "message": "All"
+  },
+  "mediaKind_video": {
+    "message": "Video"
+  },
+  "mediaKind_audio": {
+    "message": "Music"
+  },
+  "mediaKind_photos": {
+    "message": "Photos"
+  },
+  "mediaGoOn": {
+    "message": "Go on watching"
+  },
+  "mediaShelfEmpty": {
+    "message": "Films, music and photos that you open are kept here"
+  },
+  "mediaShelfNote": {
+    "message": "Drop files here or press “Open”. The files stay where they are."
+  },
+  "mediaDropThere": {
+    "message": "This file is not in your usual folders. Drop it onto the player itself."
+  },
+  "mediaPhotoLoose": {
+    "message": "These photos could not be found on the disk. Open them with “Open files”."
+  },
+  "mediaEmpty": {
+    "message": "Drop a film, a song or photos here"
+  },
+  "mediaEmptyNote": {
+    "message": "One file brings its folder along: the next episode, the rest of the album, the other photos."
+  },
+  "mediaToShelf": {
+    "message": "To the shelf"
+  },
+  "mediaSide": {
+    "message": "Side panel"
+  },
+  "mediaQueue": {
+    "message": "Queue"
+  },
+  "mediaPlaces": {
+    "message": "Places"
+  },
+  "mediaText": {
+    "message": "Text"
+  },
+  "mediaTexts": {
+    "message": "Which text"
+  },
+  "mediaFindText": {
+    "message": "Find in the text"
+  },
+  "mediaFollow": {
+    "message": "Follow the sound"
+  },
+  "mediaNoText": {
+    "message": "There is no text with times here. Turn on subtitles or lyrics."
+  },
+  "mediaSeen": {
+    "message": "Watched"
+  },
+  "mediaHeard": {
+    "message": "Heard"
+  },
+  "mediaLeft": {
+    "message": "$1 left"
+  },
+  "mediaPlay": {
+    "message": "Play"
+  },
+  "mediaPause": {
+    "message": "Pause"
+  },
+  "mediaPrevious": {
+    "message": "Previous"
+  },
+  "mediaNext": {
+    "message": "Next"
+  },
+  "mediaMute": {
+    "message": "Sound on or off"
+  },
+  "mediaVolume": {
+    "message": "Volume"
+  },
+  "mediaClock": {
+    "message": "How long it lasts, or what is left"
+  },
+  "mediaPlace": {
+    "message": "Place in the recording"
+  },
+  "mediaSpeed": {
+    "message": "Speed"
+  },
+  "mediaExact": {
+    "message": "Exactly"
+  },
+  "mediaOff": {
+    "message": "Off"
+  },
+  "mediaOn": {
+    "message": "On"
+  },
+  "mediaSleepFilm": {
+    "message": "To the end of the film"
+  },
+  "mediaSleepEnd": {
+    "message": "To the end of the recording"
+  },
+  "mediaSlept": {
+    "message": "The sleep timer has stopped it"
+  },
+  "mediaTracks": {
+    "message": "Subtitles and sound tracks"
+  },
+  "mediaAudio": {
+    "message": "Sound track"
+  },
+  "mediaSubtitles": {
+    "message": "Subtitles"
+  },
+  "mediaLyrics": {
+    "message": "Lyrics"
+  },
+  "mediaLyricsInside": {
+    "message": "From the file itself"
+  },
+  "mediaTextFile": {
+    "message": "From a file"
+  },
+  "mediaTextAdded": {
+    "message": "Added: $1"
+  },
+  "mediaTextsOff": {
+    "message": "Without subtitles"
+  },
+  "mediaPictureText": {
+    "message": "Pictures, not text: cannot be shown"
+  },
+  "mediaTrackNumber": {
+    "message": "Track $1"
+  },
+  "mediaDelay": {
+    "message": "Delay"
+  },
+  "mediaTextSize": {
+    "message": "Size"
+  },
+  "mediaTextRaise": {
+    "message": "Height"
+  },
+  "mediaTextBack": {
+    "message": "Dark background"
+  },
+  "mediaSecond": {
+    "message": "s"
+  },
+  "mediaSeconds": {
+    "message": "$1 s"
+  },
+  "mediaSound": {
+    "message": "Equalizer and loudness"
+  },
+  "mediaEqualizer": {
+    "message": "Equalizer"
+  },
+  "mediaEq_flat": {
+    "message": "Flat"
+  },
+  "mediaEq_bass": {
+    "message": "Bass"
+  },
+  "mediaEq_voice": {
+    "message": "Voice"
+  },
+  "mediaEq_bright": {
+    "message": "Bright"
+  },
+  "mediaEq_small": {
+    "message": "Small speakers"
+  },
+  "mediaEq_warm": {
+    "message": "Warm"
+  },
+  "mediaEven": {
+    "message": "Even loudness"
+  },
+  "mediaEvenNote": {
+    "message": "Quiet and loud songs sound equally loud."
+  },
+  "mediaNight": {
+    "message": "Night mode"
+  },
+  "mediaNightNote": {
+    "message": "Whispers get louder, explosions quieter."
+  },
+  "mediaImage": {
+    "message": "Picture"
+  },
+  "mediaLight": {
+    "message": "Brightness"
+  },
+  "mediaContrast": {
+    "message": "Contrast"
+  },
+  "mediaColor": {
+    "message": "Color"
+  },
+  "mediaZoom": {
+    "message": "Zoom"
+  },
+  "mediaShape": {
+    "message": "Shape of the frame"
+  },
+  "mediaShape_own": {
+    "message": "Its own"
+  },
+  "mediaShape_fill": {
+    "message": "Fill"
+  },
+  "mediaTurn": {
+    "message": "Rotate"
+  },
+  "mediaTurnRight": {
+    "message": "Rotate right"
+  },
+  "mediaTurnLeft": {
+    "message": "Rotate left"
+  },
+  "mediaFlip": {
+    "message": "Mirror"
+  },
+  "mediaPlain": {
+    "message": "As it was"
+  },
+  "mediaPip": {
+    "message": "Picture in picture"
+  },
+  "mediaFull": {
+    "message": "Full screen"
+  },
+  "mediaShot_save": {
+    "message": "Save this frame"
+  },
+  "mediaShotSaved": {
+    "message": "Frame saved"
+  },
+  "mediaToBoard": {
+    "message": "To the board"
+  },
+  "mediaToFolder": {
+    "message": "To a folder"
+  },
+  "mediaLoop": {
+    "message": "Repeat a part: from here, to here"
+  },
+  "mediaLoopFrom": {
+    "message": "From $1"
+  },
+  "mediaLoopOn": {
+    "message": "The part repeats"
+  },
+  "mediaLoopOff": {
+    "message": "No longer repeats"
+  },
+  "mediaChapters": {
+    "message": "Chapters"
+  },
+  "mediaChapter": {
+    "message": "Chapter $1"
+  },
+  "mediaMarks": {
+    "message": "Marks"
+  },
+  "mediaMark": {
+    "message": "Mark"
+  },
+  "mediaMarkHere": {
+    "message": "Mark this second"
+  },
+  "mediaMarkText": {
+    "message": "Words for the mark"
+  },
+  "mediaMarked": {
+    "message": "Marked: $1"
+  },
+  "mediaNoMarks": {
+    "message": "Press B to mark a second."
+  },
+  "mediaResumed": {
+    "message": "Goes on from $1"
+  },
+  "mediaFromStart": {
+    "message": "From the beginning"
+  },
+  "mediaAgain": {
+    "message": "Start again"
+  },
+  "mediaNextIn": {
+    "message": "Next in $1 s"
+  },
+  "mediaNextNow": {
+    "message": "Now"
+  },
+  "mediaFirst": {
+    "message": "This is the first one"
+  },
+  "mediaLast": {
+    "message": "This is the last one"
+  },
+  "mediaShuffle": {
+    "message": "Shuffle"
+  },
+  "mediaRepeat_off": {
+    "message": "Repeat: off"
+  },
+  "mediaRepeat_all": {
+    "message": "Repeat all"
+  },
+  "mediaRepeat_one": {
+    "message": "Repeat this one"
+  },
+  "mediaDrop": {
+    "message": "Take out of the queue"
+  },
+  "mediaLists": {
+    "message": "Playlists"
+  },
+  "mediaListSave": {
+    "message": "Save the queue as a playlist"
+  },
+  "mediaListSaved": {
+    "message": "Playlist “$1” saved"
+  },
+  "mediaListAdd": {
+    "message": "Add to “$1”"
+  },
+  "mediaListAdded": {
+    "message": "Added to “$1”"
+  },
+  "mediaListRename": {
+    "message": "Rename the playlist"
+  },
+  "mediaListRemove": {
+    "message": "Delete the playlist"
+  },
+  "mediaListRemoveText": {
+    "message": "“$1” will be gone. The files stay."
+  },
+  "mediaRemove": {
+    "message": "Delete"
+  },
+  "mediaName": {
+    "message": "Name"
+  },
+  "mediaRename": {
+    "message": "Rename"
+  },
+  "mediaForget": {
+    "message": "Forget"
+  },
+  "mediaForgetText": {
+    "message": "Its place, marks and settings will be gone from fnq. The file itself stays."
+  },
+  "mediaLoose": {
+    "message": "Not found on the disk, nothing is remembered"
+  },
+  "mediaLooseNote": {
+    "message": "This file was not found on the disk. Open it with “Open files”, and it can be marked and kept."
+  },
+  "mediaCannot": {
+    "message": "$1 cannot be played here"
+  },
+  "mediaThis": {
+    "message": "This format"
+  },
+  "mediaCannotNote": {
+    "message": "Neither the browser nor macOS knows how to decode it. The file itself is fine."
+  },
+  "mediaOnlySound": {
+    "message": "Only the sound"
+  },
+  "mediaLookFor": {
+    "message": "Show where it is now"
+  },
+  "mediaSilent": {
+    "message": "The sound cannot be played here: $1"
+  },
+  "mediaBackTen": {
+    "message": "10 seconds back"
+  },
+  "mediaOnTen": {
+    "message": "10 seconds on"
+  },
+  "mediaShow": {
+    "message": "Show the player"
+  },
+  "mediaPhotos": {
+    "message": "Photos"
+  },
+  "mediaSlides": {
+    "message": "Slideshow"
+  },
+  "mediaSlideEvery": {
+    "message": "Slides: every $1 s"
+  },
+  "mediaPair": {
+    "message": "Two side by side"
+  },
+  "mediaOf": {
+    "message": "$1 of $2"
+  },
+  "mediaDate": {
+    "message": "Taken"
+  },
+  "mediaCamera": {
+    "message": "Camera"
+  },
+  "mediaLens": {
+    "message": "Lens"
+  },
+  "mediaShot": {
+    "message": "Exposure"
+  },
+  "mediaBias": {
+    "message": "Correction"
+  },
+  "mediaSize": {
+    "message": "Size"
+  },
+  "mediaMegapixels": {
+    "message": "$1 MP"
+  },
+  "mediaMillimeters": {
+    "message": "$1 mm"
+  },
+  "mediaFile": {
+    "message": "File"
+  },
+  "mediaBits": {
+    "message": "$1 bits"
+  },
+  "mediaColors": {
+    "message": "Colors"
+  },
+  "mediaPictures": {
+    "message": "Pictures inside"
+  },
+  "mediaAuthor": {
+    "message": "Author"
+  },
+  "mediaWords": {
+    "message": "Description"
+  },
+  "mediaProgram": {
+    "message": "Program"
+  },
+  "mediaWhere": {
+    "message": "Place"
+  },
+  "mediaEdit": {
+    "message": "Edit"
+  },
+  "mediaEditAngle": {
+    "message": "Angle"
+  },
+  "mediaEdit_exposure": {
+    "message": "Exposure"
+  },
+  "mediaEdit_contrast": {
+    "message": "Contrast"
+  },
+  "mediaEdit_highlights": {
+    "message": "Highlights"
+  },
+  "mediaEdit_shadows": {
+    "message": "Shadows"
+  },
+  "mediaEdit_warmth": {
+    "message": "Warmth"
+  },
+  "mediaEdit_tint": {
+    "message": "Tint"
+  },
+  "mediaEdit_saturation": {
+    "message": "Saturation"
+  },
+  "mediaEdit_sharpness": {
+    "message": "Sharpness"
+  },
+  "mediaEdit_vignette": {
+    "message": "Edges"
+  },
+  "mediaCrop": {
+    "message": "Crop"
+  },
+  "mediaRatio_free": {
+    "message": "Free"
+  },
+  "mediaRatio_same": {
+    "message": "As it is"
+  },
+  "mediaBefore": {
+    "message": "Hold to see how it was"
+  },
+  "mediaRedo": {
+    "message": "Do again"
+  },
+  "mediaSaveCopy": {
+    "message": "Save a copy"
+  },
+  "mediaCopyNote": {
+    "message": "The photo itself does not change. The copy goes next to it."
+  },
+  "mediaEdited": {
+    "message": "edited"
+  },
+  "mediaKept": {
+    "message": "Saved: $1"
+  },
+  "mediaKeys": {
+    "message": "Keys"
+  },
+  "mediaKeysPlay": {
+    "message": "Playing"
+  },
+  "mediaKeysVideo": {
+    "message": "Video"
+  },
+  "mediaKeysAlways": {
+    "message": "Everywhere"
+  },
+  "mediaSpace": {
+    "message": "Space"
+  },
+  "mediaKey_play": {
+    "message": "Play or pause"
+  },
+  "mediaKey_five": {
+    "message": "5 seconds back or on"
+  },
+  "mediaKey_ten": {
+    "message": "10 seconds back or on"
+  },
+  "mediaKey_second": {
+    "message": "One second back or on"
+  },
+  "mediaKey_frame": {
+    "message": "One frame back or on"
+  },
+  "mediaKey_part": {
+    "message": "To a tenth of it"
+  },
+  "mediaKey_ends": {
+    "message": "Beginning or end"
+  },
+  "mediaKey_chapter": {
+    "message": "Previous or next chapter"
+  },
+  "mediaKey_file": {
+    "message": "Previous or next file"
+  },
+  "mediaKey_speed": {
+    "message": "Slower or faster"
+  },
+  "mediaKey_volume": {
+    "message": "Louder or quieter"
+  },
+  "mediaKey_mute": {
+    "message": "Sound on or off"
+  },
+  "mediaKey_loop": {
+    "message": "Repeat a part"
+  },
+  "mediaKey_mark": {
+    "message": "Mark this second"
+  },
+  "mediaKey_text": {
+    "message": "Next subtitles"
+  },
+  "mediaKey_delay": {
+    "message": "Subtitles earlier or later"
+  },
+  "mediaKey_audio": {
+    "message": "Next sound track"
+  },
+  "mediaKey_full": {
+    "message": "Full screen"
+  },
+  "mediaKey_pip": {
+    "message": "Picture in picture"
+  },
+  "mediaKey_shot": {
+    "message": "Save this frame"
+  },
+  "mediaKey_turn": {
+    "message": "Rotate"
+  },
+  "mediaKey_zoom": {
+    "message": "Zoom in, out, off"
+  },
+  "mediaKey_photo": {
+    "message": "Previous or next photo"
+  },
+  "mediaKey_size": {
+    "message": "Larger, smaller, whole"
+  },
+  "mediaKey_real": {
+    "message": "Real size"
+  },
+  "mediaKey_slides": {
+    "message": "Slideshow"
+  },
+  "mediaKey_turnPhoto": {
+    "message": "Rotate the view"
+  },
+  "mediaKey_pair": {
+    "message": "Two side by side"
+  },
+  "mediaKey_notes": {
+    "message": "About the photo"
+  },
+  "mediaKey_edit": {
+    "message": "Edit"
+  },
+  "mediaKey_side": {
+    "message": "Side panel"
+  },
+  "mediaKey_board": {
+    "message": "To the board"
+  },
+  "mediaKey_open": {
+    "message": "Open files"
+  },
+  "mediaKey_help": {
+    "message": "This list"
+  },
+  "error_media_broken": {
+    "message": "The file is damaged or not finished"
+  },
+  "error_media_unknown": {
+    "message": "The player does not know this kind of file"
+  },
+  "error_media_locked": {
+    "message": "The file is protected by its seller and cannot be played here"
+  },
+  "error_media_missing": {
+    "message": "The file is not at its place any more"
+  },
+  "error_media_picture": {
+    "message": "macOS could not read this picture"
+  },
+  "error_media_gone": {
+    "message": "The reading was interrupted. Try again."
+  },
+  "error_media_exists": {
+    "message": "There are too many files with this name"
+  },
+  "error_media_denied": {
+    "message": "macOS does not let the browser into this folder. Allow it in System Settings, Privacy & Security, Files and Folders."
+  },
+  "error_media_empty": {
+    "message": "There is nothing to play or show in this folder"
+  },
+  "error_media_worker": {
+    "message": "The player could not start. Close this tab and open it again."
+  },
+  "error_media_loose": {
+    "message": "A file that was not found on the disk cannot be in a playlist"
+  },
+  "watch": {
+    "message": "Watching"
+  },
+  "watchPiece": {
+    "message": "Watch a piece of this page"
+  },
+  "watchPoint": {
+    "message": "Now point at a price, a word or a list on the page."
+  },
+  "pickHint": {
+    "message": "Click what to watch: a price, a size, a list. Esc cancels."
+  },
+  "pickSure": {
+    "message": "Is this the piece? ↑ makes it wider, ↓ narrower."
+  },
+  "pickIsList": {
+    "message": "This is a list. fnq will tell about new entries."
+  },
+  "pickWider": {
+    "message": "Wider"
+  },
+  "pickNarrower": {
+    "message": "Narrower"
+  },
+  "pickList": {
+    "message": "Whole list"
+  },
+  "pickTake": {
+    "message": "Watch this"
+  },
+  "pickUnclear": {
+    "message": "fnq cannot tell this piece from others like it. Take a wider one."
+  },
+  "pickEmpty": {
+    "message": "There is no text here."
+  },
+  "pickFailed": {
+    "message": "That did not work. Load the page again and retry."
+  },
+  "watchNew": {
+    "message": "New watch"
+  },
+  "watchName": {
+    "message": "Name"
+  },
+  "watchKind": {
+    "message": "What it is"
+  },
+  "watchKind_number": {
+    "message": "A number"
+  },
+  "watchKind_text": {
+    "message": "Words"
+  },
+  "watchKind_list": {
+    "message": "A list"
+  },
+  "watchWhen": {
+    "message": "Tell me when"
+  },
+  "watchChange_number": {
+    "message": "the number changes"
+  },
+  "watchChange_text": {
+    "message": "the words change"
+  },
+  "watchChange_list": {
+    "message": "fnq tells you when new entries appear."
+  },
+  "watchGoal_below": {
+    "message": "it is this or less"
+  },
+  "watchGoal_above": {
+    "message": "it is this or more"
+  },
+  "watchGoal_has": {
+    "message": "these words appear"
+  },
+  "watchGoal_free": {
+    "message": "it can be chosen again"
+  },
+  "watchThan": {
+    "message": "Limit"
+  },
+  "watchWords": {
+    "message": "Words to wait for"
+  },
+  "watchOften": {
+    "message": "How often to look"
+  },
+  "watchEvery_30": {
+    "message": "Every 30 minutes"
+  },
+  "watchEvery_60": {
+    "message": "Every hour"
+  },
+  "watchEvery_180": {
+    "message": "Every 3 hours"
+  },
+  "watchEvery_720": {
+    "message": "Twice a day"
+  },
+  "watchEvery_1440": {
+    "message": "Once a day"
+  },
+  "watchEvery_10080": {
+    "message": "Once a week"
+  },
+  "watchOwn": {
+    "message": "Only when I open the page"
+  },
+  "watchEveryAbout": {
+    "message": "While the browser is open, fnq loads the page in a silent tab behind the others for a few seconds. The site sees you, with your sign-in."
+  },
+  "watchOwnAbout": {
+    "message": "fnq looks only at what you open yourself."
+  },
+  "watchLeft": {
+    "message": "This looks like a private page, such as a bank, mail or an account. Its value and history will be kept, encrypted, on this Mac, and fnq will open the page by itself."
+  },
+  "watchStart": {
+    "message": "Watch"
+  },
+  "watchAdded": {
+    "message": "fnq is watching."
+  },
+  "watchList": {
+    "message": "What is watched"
+  },
+  "watchNone": {
+    "message": "Nothing yet. Pick a price, a size or a list on any page, and fnq tells you when it changes."
+  },
+  "watchPaused": {
+    "message": "Paused"
+  },
+  "watchChecked": {
+    "message": "Looked $1"
+  },
+  "watchCheckedOwn": {
+    "message": "Seen $1, only when you open it"
+  },
+  "watchJustNow": {
+    "message": "just now"
+  },
+  "watchEntries": {
+    "message": "Entries: $1"
+  },
+  "watchOffValue": {
+    "message": "$1 (not available)"
+  },
+  "watchWasNow": {
+    "message": "Was $1, now $2"
+  },
+  "watchNewEntries": {
+    "message": "New: $1"
+  },
+  "watchLowest": {
+    "message": "Lowest: $1"
+  },
+  "watchHighest": {
+    "message": "Highest: $1"
+  },
+  "watchRange": {
+    "message": "From $1 to $2"
+  },
+  "watchActions": {
+    "message": "Actions for $1"
+  },
+  "watchOpen": {
+    "message": "Open the page"
+  },
+  "watchNow": {
+    "message": "Look now"
+  },
+  "watchLooking": {
+    "message": "Looking…"
+  },
+  "watchLooked": {
+    "message": "Done, the value is fresh."
+  },
+  "watchEdit": {
+    "message": "Edit"
+  },
+  "watchPause": {
+    "message": "Pause"
+  },
+  "watchResume": {
+    "message": "Go on"
+  },
+  "watchRemove": {
+    "message": "Stop watching"
+  },
+  "watchTrouble_gone": {
+    "message": "The piece was not found on the page."
+  },
+  "watchTrouble_unsure": {
+    "message": "Several pieces look like it now, so fnq does not guess."
+  },
+  "watchTrouble_unit": {
+    "message": "The number has another currency or unit now."
+  },
+  "watchTrouble_empty": {
+    "message": "The list is empty."
+  },
+  "watchTrouble_offline": {
+    "message": "The page did not open."
+  },
+  "watchTrouble_slow": {
+    "message": "The page did not finish loading."
+  },
+  "watchTrouble_captcha": {
+    "message": "The site asks whether you are a robot. fnq has stopped. Open the page yourself, then it goes on."
+  },
+  "watchTrouble_signin": {
+    "message": "The site asks to sign in. fnq has stopped. Sign in and open the page, then it goes on."
+  },
+  "watchTrouble_refused": {
+    "message": "The site does not let fnq in. fnq has stopped. Open the page yourself, then it goes on."
+  },
+  "watchTrouble_access": {
+    "message": "fnq may not read this site any more. Choose “Look now” to allow it."
+  },
+  "error_watch_number": {
+    "message": "Enter a number."
+  },
+  "error_watch_words": {
+    "message": "Enter the words to wait for."
+  },
+  "error_newer": {
+    "message": "This data was written by a newer fnq. Update fnq to open it."
+  },
+  "memoryTitle": {
+    "message": "What changed since last time"
+  },
+  "memoryAbout": {
+    "message": "fnq remembers the text of pages you have really read. When you come back, it shows what is new. This needs access to all sites. The texts stay on this Mac, encrypted. Banks, mail, health and account pages are left out."
+  },
+  "memoryIsOn": {
+    "message": "When you come back to a page, the button of fnq shows how many places are new."
+  },
+  "memoryPage": {
+    "message": "This page"
+  },
+  "memoryOff": {
+    "message": "fnq can show what has changed on a page since you read it. It needs access to all sites and keeps the texts encrypted on this Mac."
+  },
+  "memoryOn": {
+    "message": "Turn on"
+  },
+  "memoryNew": {
+    "message": "fnq has not remembered this page yet. It does so once you have read it for a while."
+  },
+  "memoryLast": {
+    "message": "Remembered on $1."
+  },
+  "memorySince": {
+    "message": "Compared with $1."
+  },
+  "memoryNothing": {
+    "message": "Nothing has changed."
+  },
+  "memoryEverything": {
+    "message": "Nearly everything here is new, so nothing is marked."
+  },
+  "memoryChanges": {
+    "message": "New places: $1"
+  },
+  "memoryMore": {
+    "message": "And $1 more."
+  },
+  "memoryHint": {
+    "message": "This page has changed since you read it"
+  },
+  "memory_added": {
+    "message": "Added"
+  },
+  "memory_changed": {
+    "message": "Changed"
+  },
+  "memory_removed": {
+    "message": "Removed"
+  },
+  "memoryHide": {
+    "message": "Hide the marks"
+  },
+  "memoryNotThere": {
+    "message": "This place is not on the page any more."
+  },
+  "memoryActions": {
+    "message": "Memory of this page"
+  },
+  "memoryForget": {
+    "message": "Forget this page"
+  },
+  "memoryForgotten": {
+    "message": "fnq has forgotten this page."
+  },
+  "memoryNever": {
+    "message": "Never remember $1"
+  },
+  "memoryNeverDone": {
+    "message": "fnq has forgotten $1 and will not remember it again."
+  },
+  "memoryNoRule": {
+    "message": "Drop the rule for $1"
+  },
+  "memoryAllow": {
+    "message": "Remember $1 anyway"
+  },
+  "memoryLeft": {
+    "message": "fnq does not remember this page: $1."
+  },
+  "memoryLeft_never": {
+    "message": "you have asked for that"
+  },
+  "memoryLeft_bank": {
+    "message": "it belongs to a bank or a payment"
+  },
+  "memoryLeft_mail": {
+    "message": "it is mail"
+  },
+  "memoryLeft_chat": {
+    "message": "it is a chat"
+  },
+  "memoryLeft_health": {
+    "message": "it is about health"
+  },
+  "memoryLeft_state": {
+    "message": "it is a government service"
+  },
+  "memoryLeft_passwords": {
+    "message": "it holds passwords"
+  },
+  "memoryLeft_documents": {
+    "message": "it is your own document"
+  },
+  "memoryLeft_signin": {
+    "message": "one signs in here"
+  },
+  "memoryLeft_account": {
+    "message": "it is an account page"
+  },
+  "memoryLeft_adult": {
+    "message": "it is for adults"
+  },
+  "memoryLeft_search": {
+    "message": "it is a search"
+  },
+  "memoryLeft_local": {
+    "message": "it is on this Mac or in your network"
+  },
+  "memoryLeft_password": {
+    "message": "it asks for a password"
+  },
+  "memoryLeft_card": {
+    "message": "it asks for a card or a code"
+  },
+  "memoryLeft_noindex": {
+    "message": "the site asks not to keep it"
+  },
+  "memoryLeft_editor": {
+    "message": "something is written here"
+  },
+  "memoryLeft_short": {
+    "message": "it has too little text"
+  },
+  "memoryLeft_disk": {
+    "message": "the disk is nearly full"
+  },
+  "memoryLeft_off": {
+    "message": "it is turned off"
+  },
+  "memoryLeft_failed": {
+    "message": "something went wrong"
+  },
+  "memoryKept": {
+    "message": "Pages remembered: $1, $2."
+  },
+  "memoryNeverList": {
+    "message": "Never remembered:"
+  },
+  "memoryAllowList": {
+    "message": "Remembered although they look private:"
+  },
+  "memoryWipe": {
+    "message": "Erase all that was read"
+  },
+  "memoryWipeAbout": {
+    "message": "The texts of all remembered pages will be erased for good. What you watch stays."
+  },
+  "memoryWipeOk": {
+    "message": "Erase"
+  },
+  "memoryWiped": {
+    "message": "Erased."
+  },
+  "replayTitle": {
+    "message": "Repeat steps"
+  },
+  "replayWords": {
+    "message": "record repeat steps macro automate bill schedule"
+  },
+  "replayMenu": {
+    "message": "Record steps on this page…"
+  },
+  "replayAbout": {
+    "message": "Do it once while fnq records, and from then on fnq repeats it. Recordings stay on this Mac, encrypted. Passwords, codes and cards are never recorded."
+  },
+  "replayRecord": {
+    "message": "Record on $1"
+  },
+  "replayRecordAny": {
+    "message": "Record"
+  },
+  "replayNoPage": {
+    "message": "Open the page where it starts, then record."
+  },
+  "replayNoAccess": {
+    "message": "Without access to the site fnq can neither record nor repeat there."
+  },
+  "replayRecordingNow": {
+    "message": "Recording"
+  },
+  "replayRecording": {
+    "message": "fnq is recording. Steps: $1"
+  },
+  "replayPaused": {
+    "message": "Recording is paused"
+  },
+  "replayPause": {
+    "message": "Pause"
+  },
+  "replayResume": {
+    "message": "Go on"
+  },
+  "replayStop": {
+    "message": "Stop"
+  },
+  "replayUndo": {
+    "message": "Undo step"
+  },
+  "replayDiscard": {
+    "message": "Discard"
+  },
+  "replayDiscardText": {
+    "message": "The recorded steps will be gone."
+  },
+  "replayRecordHint": {
+    "message": "Now do everything as usual on the page. Every step will show up here."
+  },
+  "replayNewSite": {
+    "message": "The page now belongs to $1. Without access fnq does not see what you do there."
+  },
+  "replayAllow": {
+    "message": "Allow this site"
+  },
+  "replayGoOn": {
+    "message": "Go on"
+  },
+  "replayStepOf": {
+    "message": "Step $1 of $2"
+  },
+  "replayAsksThere": {
+    "message": "fnq waits for your yes: “$1”. Answer on fnq's page."
+  },
+  "replayAsks": {
+    "message": "May fnq press “$1”?"
+  },
+  "replayMay": {
+    "message": "Press “$1”?"
+  },
+  "replayMayNameless": {
+    "message": "Press the control in the yellow frame on the page?"
+  },
+  "replayYes": {
+    "message": "Yes, press"
+  },
+  "replayNo": {
+    "message": "No, stop"
+  },
+  "replayAskWhy_words": {
+    "message": "It may pay, send, publish, delete or confirm something, so fnq asks every time."
+  },
+  "replayAskWhy_place": {
+    "message": "It has no name, so fnq knows it only by its place and asks every time."
+  },
+  "replayAskWhy_own": {
+    "message": "You asked to be asked here."
+  },
+  "replayAskWhy_form": {
+    "message": "It sends off a form, and fnq does not know what for."
+  },
+  "replayWhy_captcha": {
+    "message": "The page wants to see a person. Solve the puzzle on it, then press “Go on”."
+  },
+  "replayWhy_signin": {
+    "message": "The page asks to sign in. Sign in, then press “Go on”."
+  },
+  "replayWhy_fill": {
+    "message": "Time for the login. Fill it in from the vault or by hand, then press “Go on”."
+  },
+  "replayWhy_code": {
+    "message": "The page asks for a code. Type it in, then press “Go on”."
+  },
+  "replayWhy_card": {
+    "message": "The page asks for card data. Fill it in yourself, then press “Go on”."
+  },
+  "replayWhy_secret": {
+    "message": "Something secret belongs here, and fnq has not kept it. Type it in, then press “Go on”."
+  },
+  "replayWhy_file": {
+    "message": "Choose the file on the page, then press “Go on”."
+  },
+  "replayWhy_frame": {
+    "message": "This part belongs to another site. Do it by hand, then press “Go on”."
+  },
+  "replayWhy_own": {
+    "message": "Your turn. Do your part on the page, then press “Go on”."
+  },
+  "replayWantsAnswer": {
+    "message": "fnq has a question before it starts."
+  },
+  "replayDone": {
+    "message": "All steps are done."
+  },
+  "replayGot": {
+    "message": "Saved: $1"
+  },
+  "replayShowPage": {
+    "message": "Show the page"
+  },
+  "replayFillWith": {
+    "message": "Fill in: $1"
+  },
+  "replayOpenVault": {
+    "message": "Open the vault"
+  },
+  "replayNameless": {
+    "message": "a control without a name"
+  },
+  "replayNamelessNear": {
+    "message": "a control without a name near “$1”"
+  },
+  "replayFile": {
+    "message": "a file"
+  },
+  "replayDo_open": {
+    "message": "Open $1"
+  },
+  "replayDo_click": {
+    "message": "Press “$1”"
+  },
+  "replayDo_link": {
+    "message": "Follow the link “$1”"
+  },
+  "replayDo_type": {
+    "message": "Type “$1” into “$2”"
+  },
+  "replayDo_choose": {
+    "message": "Choose “$1” in “$2”"
+  },
+  "replayDo_check": {
+    "message": "Turn on “$1”"
+  },
+  "replayDo_uncheck": {
+    "message": "Turn off “$1”"
+  },
+  "replayDo_enter": {
+    "message": "Press Enter in “$1”"
+  },
+  "replayDo_wait": {
+    "message": "Wait for the next page"
+  },
+  "replayDo_waitFor": {
+    "message": "Wait for the page “$1”"
+  },
+  "replayDo_download": {
+    "message": "Save the file: $1"
+  },
+  "replayDo_fill": {
+    "message": "You fill in the login from the vault"
+  },
+  "replayDo_person_code": {
+    "message": "You type in the code"
+  },
+  "replayDo_person_card": {
+    "message": "You fill in the card"
+  },
+  "replayDo_person_captcha": {
+    "message": "You solve the puzzle"
+  },
+  "replayDo_person_file": {
+    "message": "You choose the file"
+  },
+  "replayDo_person_frame": {
+    "message": "You do the part of another site"
+  },
+  "replayDo_person_secret": {
+    "message": "You type in the secret"
+  },
+  "replayDo_person_own": {
+    "message": "You do your part"
+  },
+  "replayWillAsk": {
+    "message": "asks you every time"
+  },
+  "replayNext": {
+    "message": "Next time: $1"
+  },
+  "replayByHand": {
+    "message": "Only when you press the button"
+  },
+  "replayStart": {
+    "message": "Repeat “$1”"
+  },
+  "replayBegin": {
+    "message": "Begin"
+  },
+  "replayMore": {
+    "message": "More for “$1”"
+  },
+  "replayEdit": {
+    "message": "Edit"
+  },
+  "replayRemove": {
+    "message": "Delete recording"
+  },
+  "replayRemoveText": {
+    "message": "“$1” and its past runs will be deleted. The files that it has saved stay."
+  },
+  "replayRemoveYes": {
+    "message": "Delete"
+  },
+  "replayNever": {
+    "message": "Not repeated yet"
+  },
+  "replayBySchedule": {
+    "message": "on schedule"
+  },
+  "replayAtStep": {
+    "message": "At step $1: $2"
+  },
+  "replayPicture": {
+    "message": "Show what was there"
+  },
+  "replayWasNow": {
+    "message": "It was “$1”, now it is “$2”"
+  },
+  "replayResult_running": {
+    "message": "Running"
+  },
+  "replayResult_done": {
+    "message": "Done"
+  },
+  "replayResult_failed": {
+    "message": "Did not work out"
+  },
+  "replayResult_stopped": {
+    "message": "Stopped by you"
+  },
+  "replayResult_refused": {
+    "message": "You said no"
+  },
+  "replayResult_broken": {
+    "message": "Broken off, because the browser was closed"
+  },
+  "replayReason_tab_closed": {
+    "message": "The tab was closed."
+  },
+  "replayReason_other_site": {
+    "message": "The page led to a site that is not in the recording."
+  },
+  "replayReason_no_page": {
+    "message": "The page did not open."
+  },
+  "replayReason_no_move": {
+    "message": "The next page did not come."
+  },
+  "replayReason_disabled": {
+    "message": "The control is there but cannot be pressed."
+  },
+  "replayReason_restless": {
+    "message": "The page kept moving and did not come to rest."
+  },
+  "replayReason_not_found": {
+    "message": "What fnq was looking for is not on the page."
+  },
+  "replayReason_ambiguous": {
+    "message": "There are several that look the same, and fnq does not guess."
+  },
+  "replayReason_renamed": {
+    "message": "The control has another name now."
+  },
+  "replayReason_not_near": {
+    "message": "What stood next to it is no longer there."
+  },
+  "replayReason_covered": {
+    "message": "Something on the page covers it."
+  },
+  "replayReason_no_option": {
+    "message": "The list no longer has this choice."
+  },
+  "replayReason_download": {
+    "message": "The file could not be saved."
+  },
+  "replayReason_no_file": {
+    "message": "No file came."
+  },
+  "replayReason_access": {
+    "message": "fnq has no access to the site. Start it once by the button and allow it."
+  },
+  "replayReason_no_answer": {
+    "message": "Nobody answered."
+  },
+  "replayReason_unknown": {
+    "message": "Something went wrong."
+  },
+  "replayName": {
+    "message": "Name"
+  },
+  "replaySteps": {
+    "message": "Steps"
+  },
+  "replayMoveHint": {
+    "message": "Drag to move, or hold Option and press an arrow"
+  },
+  "replayUp": {
+    "message": "Move up"
+  },
+  "replayDown": {
+    "message": "Move down"
+  },
+  "replayAddWait": {
+    "message": "Wait for me after this"
+  },
+  "replayRemoveStep": {
+    "message": "Remove step"
+  },
+  "replayFirstOpen": {
+    "message": "The first step has to open a page."
+  },
+  "replayControlName": {
+    "message": "What it is called"
+  },
+  "replayControlNear": {
+    "message": "What stands next to it"
+  },
+  "replayFirstOne": {
+    "message": "Always take the first of them"
+  },
+  "replayAskFirst": {
+    "message": "Ask me before this step"
+  },
+  "replayAddress": {
+    "message": "Address"
+  },
+  "replayOtherSite": {
+    "message": "This recording works only on: $1"
+  },
+  "replayText": {
+    "message": "Text"
+  },
+  "replayChoice": {
+    "message": "Choice in the list"
+  },
+  "replayFileName": {
+    "message": "File name (empty: as on the site)"
+  },
+  "replayNote": {
+    "message": "What you do here"
+  },
+  "replayFolder": {
+    "message": "Folder inside Downloads"
+  },
+  "replayFolderHint": {
+    "message": "for example Bills"
+  },
+  "replaySchedule": {
+    "message": "Repeat by itself"
+  },
+  "replayEvery_never": {
+    "message": "Never"
+  },
+  "replayEvery_day": {
+    "message": "Every day"
+  },
+  "replayEvery_week": {
+    "message": "Every week"
+  },
+  "replayEvery_month": {
+    "message": "Every month"
+  },
+  "replayDay": {
+    "message": "Day"
+  },
+  "replayDayOf": {
+    "message": "on day $1"
+  },
+  "replayTime": {
+    "message": "Time"
+  },
+  "replayScheduleNote": {
+    "message": "The browser has to be open. What was missed while the Mac slept is made up for once. If a step needs you, fnq sends a notification and waits."
+  },
+  "replayNoName": {
+    "message": "Give it a name first."
+  },
+  "replaySaved": {
+    "message": "Saved"
+  },
+  "replayLeave": {
+    "message": "Leave without saving?"
+  },
+  "replayLeaveText": {
+    "message": "Your changes will be gone."
+  },
+  "replayLeaveYes": {
+    "message": "Leave"
+  },
+  "replayInsert": {
+    "message": "Insert what changes"
+  },
+  "replayTakeOut": {
+    "message": "Take out"
+  },
+  "replaySuggest": {
+    "message": "“$1” → always $2"
+  },
+  "replayAskChip": {
+    "message": "Question: $1"
+  },
+  "replayValueChip": {
+    "message": "$1: $2"
+  },
+  "replayValue_ask": {
+    "message": "Ask me at the start"
+  },
+  "replayQuestionHint": {
+    "message": "What to ask, for example: Which number?"
+  },
+  "replayValue_today": {
+    "message": "today"
+  },
+  "replayValue_yesterday": {
+    "message": "yesterday"
+  },
+  "replayValue_this_month": {
+    "message": "this month"
+  },
+  "replayValue_month_end": {
+    "message": "the end of this month"
+  },
+  "replayValue_last_month": {
+    "message": "last month"
+  },
+  "replayValue_last_month_end": {
+    "message": "the end of last month"
+  },
+  "error_replay_busy": {
+    "message": "fnq is already recording or repeating something. Finish that first."
+  },
+  "error_replay_access": {
+    "message": "fnq has no access to this site yet."
+  },
+  "error_replay_secret": {
+    "message": "This looks like a password, a key or a card number. fnq does not keep such things in recordings."
+  },
+  "reshape": {
+    "message": "Look of sites"
+  },
+  "reshapeMenu": {
+    "message": "Change the look of this page…"
+  },
+  "reshapeHint": {
+    "message": "Point at a block and click. $1 $2 wider or narrower, $3 leave."
+  },
+  "reshapeBlock": {
+    "message": "Block"
+  },
+  "reshapeWider": {
+    "message": "Take a larger block"
+  },
+  "reshapeNarrower": {
+    "message": "Take a smaller block"
+  },
+  "reshapeHide": {
+    "message": "Hide forever"
+  },
+  "reshapeHideLike": {
+    "message": "Hide everything like it"
+  },
+  "reshapeText": {
+    "message": "Text size"
+  },
+  "reshapeSmaller": {
+    "message": "Smaller text"
+  },
+  "reshapeLarger": {
+    "message": "Larger text"
+  },
+  "reshapeWide": {
+    "message": "Make wider"
+  },
+  "reshapePin": {
+    "message": "Pin to the top"
+  },
+  "reshapeDim": {
+    "message": "Dim until the pointer is over it"
+  },
+  "reshapeHits": {
+    "message": "Blocks hit on this page: $1"
+  },
+  "reshapeNoHits": {
+    "message": "fnq cannot recognize this block again. Try a larger or smaller one."
+  },
+  "reshapeNoRoom": {
+    "message": "There is no room to make it wider. Hiding the block next to it may help."
+  },
+  "reshapeByPlace": {
+    "message": "This block has no name of its own, so fnq remembers its place. If the site moves it, point again."
+  },
+  "reshapeMost": {
+    "message": "This hides most of the page."
+  },
+  "reshapeOnlyMenu": {
+    "message": "This hides the only menu on the page."
+  },
+  "reshapeOnlyLogin": {
+    "message": "This hides the only way to sign in."
+  },
+  "reshapeOnlyCookies": {
+    "message": "This hides the choice about cookies. Answer it first."
+  },
+  "reshapeWhere": {
+    "message": "Where it holds"
+  },
+  "reshapeSite": {
+    "message": "The whole site $1"
+  },
+  "reshapeKind": {
+    "message": "Pages like $1"
+  },
+  "reshapePage": {
+    "message": "Only this page"
+  },
+  "reshapeKeep": {
+    "message": "Keep"
+  },
+  "reshapeKeepAnyway": {
+    "message": "Keep anyway"
+  },
+  "reshapeKept": {
+    "message": "Kept"
+  },
+  "reshapeMore": {
+    "message": "Another block"
+  },
+  "reshapeFailed": {
+    "message": "That did not work."
+  },
+  "reshapePoint": {
+    "message": "Point at a block"
+  },
+  "reshapeStop": {
+    "message": "Stop pointing"
+  },
+  "reshapeNone": {
+    "message": "Nothing is changed on this site yet."
+  },
+  "reshapeIsHidden": {
+    "message": "Hidden"
+  },
+  "reshapeAreHidden": {
+    "message": "All like it are hidden"
+  },
+  "reshapeIsSize": {
+    "message": "Text $1%"
+  },
+  "reshapeIsWide": {
+    "message": "Wider"
+  },
+  "reshapeIsPinned": {
+    "message": "Pinned to the top"
+  },
+  "reshapeIsDim": {
+    "message": "Dimmed"
+  },
+  "reshapeFound": {
+    "message": "here: $1"
+  },
+  "reshapeNotHere": {
+    "message": "not on this page"
+  },
+  "reshapeElsewhere": {
+    "message": "holds on other pages"
+  },
+  "reshapeLost": {
+    "message": "Finds nothing any more"
+  },
+  "reshapeAgain": {
+    "message": "Point again"
+  },
+  "reshapeRemoved": {
+    "message": "Rule removed"
+  },
+  "reshapeOriginal": {
+    "message": "Show the original for now"
+  },
+  "reshapeBackOn": {
+    "message": "Back to my look"
+  },
+  "reshapeColumn": {
+    "message": "Width of the text"
+  },
+  "reshapeFont": {
+    "message": "Size of everything"
+  },
+  "reshapeAsIs": {
+    "message": "As on the site"
+  },
+  "reshapeFull": {
+    "message": "Whole width"
+  },
+  "reshapeCalm": {
+    "message": "Calm"
+  },
+  "reshapeCalmAbout": {
+    "message": "No animations, no videos that start by themselves, no bars that stick"
+  },
+  "reshapeOffers": {
+    "message": "Ready-made"
+  },
+  "reshapeReadyRule": {
+    "message": "Ready-made rule"
+  },
+  "reshapeShorts": {
+    "message": "Hide Shorts on YouTube"
+  },
+  "reshapeTurnOn": {
+    "message": "Turn on"
+  },
+  "reshapeNoAccess": {
+    "message": "The browser does not let fnq onto this site, so the rules rest."
+  },
+  "reshapeAllow": {
+    "message": "Allow"
+  },
+  "reshapeAll": {
+    "message": "All sites with changes"
+  },
+  "reshapeAbout": {
+    "message": "What you have changed on sites. It stays on this Mac, encrypted. A saved file is not encrypted."
+  },
+  "reshapeEmpty": {
+    "message": "No changes yet. Right-click any page and choose “Change the look of this page…”."
+  },
+  "reshapeImport": {
+    "message": "From a file"
+  },
+  "reshapeExport": {
+    "message": "Save to a file"
+  },
+  "reshapeIncoming": {
+    "message": "Rules in the file: $1"
+  },
+  "reshapeIncomingAbout": {
+    "message": "They can only change how blocks look. Check that they hide nothing you need."
+  },
+  "reshapeAdd": {
+    "message": "Add"
+  },
+  "reshapeAdded": {
+    "message": "Rules added: $1"
+  },
+  "reshapeKnown": {
+    "message": "You have all of these rules already."
+  },
+  "error_reshape_page": {
+    "message": "This works only on websites."
+  },
+  "error_reshape_access": {
+    "message": "Without access to the site fnq cannot change it."
+  },
+  "error_reshape_over": {
+    "message": "Pointing has ended. Start it again."
+  },
+  "error_reshape_file": {
+    "message": "This is not a file with rules of fnq, or something in it is not allowed. Nothing was added."
   }
 }

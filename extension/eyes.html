@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"><title>fnq</title>
+  <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="eyes.css">
+  <script type="module" src="eyes.js"></script><script src="mini.js" defer></script>
+</head>
+<body>
+  <main>
+    <section id="find">
+      <progress max="1" data-t-label="eyesFind"></progress>
+      <h1 data-t="eyesWhich"></h1>
+      <p data-t="eyesHow"></p>
+      <div id="pair"></div>
+      <div class="row"><button id="same" class="button" data-t="eyesSame"></button><button id="skip" class="button" data-t="eyesSkip"></button></div>
+    </section>
+    <section id="done" hidden>
+      <h1 data-t="eyesDone" tabindex="-1"></h1>
+      <p data-t="eyesDoneHow"></p>
+      <div id="sample"></div>
+      <div id="values"></div>
+      <div id="uses" class="line" role="group" data-t-label="eyesFor"></div>
+      <div class="row"><button id="sites" class="button main" data-t="eyesSites"></button><button id="save" class="button" data-t="eyesSave"></button><button id="again" class="button" data-t="eyesAgain"></button></div>
+    </section>
+  </main>
+</body>
+</html>

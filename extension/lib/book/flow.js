@@ -46,6 +46,7 @@ export class FlowView {
     box.classList.toggle("paged", look.paged);
     box.classList.toggle("even", look.even);
     style.setProperty("--size", `${look.size}px`);
+    style.setProperty("--weight", look.weight);
     style.setProperty("--lead", look.lead);
     style.setProperty("--measure", `${look.measure}em`);
     style.setProperty("--face", look.face);

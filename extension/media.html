@@ -1,0 +1,69 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"><title>fnq</title>
+  <link rel="icon" href="icons/media.svg">
+  <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="media.css">
+  <script type="module" src="media.js"></script><script src="mini.js" defer></script>
+</head>
+<body data-kind="none">
+  <header>
+    <button id="back" class="square" data-t-label="mediaToShelf"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#left"/></svg></button>
+    <div id="names"><b id="title" class="ellipsis"></b><small id="under" class="ellipsis"></small></div>
+    <span class="space"></span>
+    <button id="edit" class="button for-photos" data-t="mediaEdit"></button>
+    <button id="slides" class="square for-photos" data-t-label="mediaSlides"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#play"/></svg></button>
+    <button id="pair" class="square for-photos" data-t-label="mediaPair" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#columns"/></svg></button>
+    <button id="turn-photo" class="square for-photos" data-t-label="mediaTurnRight"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#rotate"/></svg></button>
+    <button id="keep" class="square for-film" data-t-label="mediaMarkHere"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#bookmark"/></svg></button>
+    <button id="shot" class="square for-video" data-t-label="mediaShot_save"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#camera"/></svg></button>
+    <button id="to-board" class="square" data-t-label="mediaToBoard"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#board"/></svg></button>
+    <button id="side-turn" class="square" data-t-label="mediaSide" aria-expanded="false" aria-controls="side"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#strip"/></svg></button>
+    <button id="more" class="square" data-t-label="more" aria-haspopup="menu"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#more"/></svg></button>
+  </header>
+  <section id="middle">
+    <main id="view" tabindex="0">
+      <div id="screen"><video id="film" playsinline></video><div id="words" aria-hidden="true"></div></div>
+      <div id="song"><div id="cover" aria-hidden="true"></div><h1 id="song-title"></h1><p id="song-under"></p><ol id="verses" class="lines"></ol></div>
+      <div id="gallery"></div>
+      <div id="say" role="status"></div>
+      <div id="next-up" class="notice" hidden></div>
+      <div id="notice" class="notice" role="alert" hidden></div>
+    </main>
+    <nav id="side" hidden>
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tab-queue" aria-controls="queue" data-t="mediaQueue"></button>
+        <button role="tab" id="tab-places" aria-controls="places" data-t="mediaPlaces"></button>
+        <button role="tab" id="tab-text" aria-controls="text" data-t="mediaText"></button>
+      </div>
+      <div id="queue" role="tabpanel" aria-labelledby="tab-queue"></div>
+      <div id="places" role="tabpanel" aria-labelledby="tab-places" hidden></div>
+      <div id="text" role="tabpanel" aria-labelledby="tab-text" hidden></div>
+      <div id="notes"></div>
+      <div id="tools"></div>
+    </nav>
+  </section>
+  <footer id="controls">
+    <div id="track" role="slider" tabindex="0" data-t-label="mediaPlace"><canvas id="wave" hidden></canvas><div class="rail-line"><i class="ready"></i><i class="done"></i><i class="loop" hidden></i></div><div class="ticks"></div><i class="knob"></i>
+      <div id="peek" hidden><canvas></canvas><b></b><small></small></div></div>
+    <div class="buttons">
+      <button id="previous" class="square" data-t-label="mediaPrevious"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#previous"/></svg></button>
+      <button id="play" class="square" data-t-label="mediaPlay"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#resume"/></svg></button>
+      <button id="next" class="square" data-t-label="mediaNext"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#following"/></svg></button>
+      <div class="loud"><button id="mute" class="square" data-t-label="mediaMute" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#speak"/></svg></button><input id="volume" type="range" min="0" max="1.5" step="0.01" data-t-label="mediaVolume"></div>
+      <button id="clock" data-t-label="mediaClock"></button>
+      <span id="where" class="ellipsis"></span>
+      <span class="space"></span>
+      <button id="ab" class="chip" data-t-label="mediaLoop">A–B</button>
+      <button id="speed" class="chip" data-t-label="mediaSpeed" aria-haspopup="dialog">1×</button>
+      <button id="sub" class="square" data-t-label="mediaTracks" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#subtitles"/></svg></button>
+      <button id="sound" class="square" data-t-label="mediaSound" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#sliders"/></svg></button>
+      <button id="image" class="square for-video" data-t-label="mediaImage" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#picture"/></svg></button>
+      <button id="pip" class="square for-video" data-t-label="mediaPip"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#pip"/></svg></button>
+      <button id="full" class="square" data-t-label="mediaFull"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#full"/></svg></button>
+    </div>
+  </footer>
+  <div id="strip" data-t-label="mediaPhotos"></div>
+  <aside id="card" popover="auto"></aside>
+</body>
+</html>
