@@ -22,4 +22,7 @@ print(n,"resources; brotli",br,"; changed",done); assert len(done)==len(CH)
 off=12+6*(n+1)+4*a; head=struct.pack("<IIHH",v,enc,n,a); t=b""; o=off
 for (i,_),d in zip(ent,data): t+=struct.pack("<HI",i,o); o+=len(d)
 t+=struct.pack("<HI",ent[n][0],o); pak.write_bytes(head+t+al+b"".join(data))
+# The browser takes some scripts from here.
+disk=pak.parent/"fnq"
+for f in CH: (disk/f).write_bytes(want[f].decode().replace(*CH[f]).encode())
 for t in ("Contents/Frameworks/FnQ Framework.framework",""): subprocess.run(["codesign","--force","--sign","-",str(app/t)],check=True,capture_output=True)
