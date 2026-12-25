@@ -40,3 +40,7 @@ hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$stage/image" "$out/
 codesign --verify --deep --strict "$stage/image/FnQ.app"
 hdiutil detach "$stage/image"
 (cd "$out" && shasum -a 256 FnQ-arm64.dmg | tee sha256.txt)
+# For publish.sh, which runs where no app can be opened.
+/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$app/Contents/Info.plist" > "$out/version.txt"
+/usr/libexec/PlistBuddy -c "Print :LSMinimumSystemVersion" "$app/Contents/Info.plist" > "$out/system.txt"
+[ -z "${4:-}" ] || [[ $(cat "$out/version.txt") == *."$4" ]] || { echo "the version does not end with the number of the build" >&2; exit 1; }
