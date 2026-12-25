@@ -29,7 +29,9 @@ Helium is a set of patches on Chromium, and it gets a new version about twice a 
 - **No updates from Helium.** Its updater is left out of the build. Until FnQ has one of its own, a new version is a new download.
 - **No crash reports.** They stay on the Mac.
 - **Google is the first search.** It can be changed in the settings.
-- **No setup page at the first start.** Helium's page asks whether its services may be used, for example to install extensions from the Chrome Web Store. Without an answer they stay off. The page is at `fnq://setup`.
+- **One folder in the tab strip.** The strip shows the tabs of one folder, and the others wait next to it as small signs with their names. A cross closes a folder, and for a moment it can be brought back.
+- **A splash of a second and a half** when the browser starts.
+- **A film instead of the setup page.** New people see fnq's own page (`extension/welcome.html`): six short scenes to play with, and in the last one they move in from another browser. Passwords and cards go straight into fnq's vault. Bookmarks, history and extensions are brought by Helium's setup page, which works for the film in a tab in the background; what is asked and what came of it stand after the `#` of its address (`patches/film.patch`). No other extension may open that address. Helium's services stay off, except that extensions are fetched through its server if somebody chooses to bring them. The setup page itself is still at `fnq://setup`.
 
 ## Build
 
@@ -43,4 +45,4 @@ The usual tests also run on the fnq that is built in: `FNQ_INSIDE=1 FNQ_CHROMIUM
 
 ## Next
 
-One at a time, each as a patch of its own: fnq's tab strip, a cross on every tab group, four or five tabs in one window, and videos that stay on top without a visit to the settings.
+One at a time, each as a patch of its own: four or five tabs in one window, and videos that stay on top without a visit to the settings.

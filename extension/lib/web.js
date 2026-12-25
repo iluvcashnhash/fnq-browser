@@ -1,4 +1,15 @@
-export const googleUrl = (query) => `https://www.google.com/search?${new URLSearchParams({ q: query })}`;
+/** With what somebody searches. They choose it when they move in, and until then it is Google. */
+export const ENGINES = {
+  google: { name: () => "Google", url: (query) => `https://www.google.com/search?${new URLSearchParams({ q: query })}` },
+  duckduckgo: { name: () => "DuckDuckGo", url: (query) => `https://duckduckgo.com/?${new URLSearchParams({ q: query })}` },
+  yandex: { name: () => chrome.i18n.getMessage("engineYandex"), url: (query) => `https://yandex.ru/search/?${new URLSearchParams({ text: query })}` },
+};
+let engine = "google";
+const area = globalThis.chrome?.storage?.local;
+area?.get("engine").then((kept) => { engine = kept.engine ?? engine; });
+area?.onChanged.addListener(({ engine: change }) => { if (change) engine = change.newValue ?? "google"; });
+export const chooseEngine = (name) => area.set({ engine: name });
+export const searchUrl = (query) => (ENGINES[engine] ?? ENGINES.google).url(query);
 
 /** Without a place the book opens where it was left. */
 export const bookUrl = (id, at) => chrome.runtime.getURL(`book.html?id=${id}${at ? `&at=${at.join(".")}` : ""}`);
@@ -27,7 +38,7 @@ export function webUrl(target) {
   if (target.kind === "book") return bookUrl(target.book);
   if (target.kind === "media") return mediaUrl(target.media);
   if (target.kind === "site") return target.url;
-  if (target.kind === "search") return googleUrl(target.query);
+  if (target.kind === "search") return searchUrl(target.query);
   return null;
 }
 
@@ -40,7 +51,7 @@ export function addressOf(text) {
   return null;
 }
 /** What a person typed: an address when it clearly is one, otherwise a search. */
-export const typedUrl = (text) => addressOf(text) ?? googleUrl(text.trim());
+export const typedUrl = (text) => addressOf(text) ?? searchUrl(text.trim());
 
 export const isWeb = (url) => /^https?:/.test(url ?? "");
 /** Where a tab is, or where it is going. */

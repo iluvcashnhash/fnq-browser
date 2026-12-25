@@ -7069,5 +7069,275 @@
   },
   "error_reshape_file": {
     "message": "This is not a file with rules of fnq, or something in it is not allowed. Nothing was added."
+  },
+  "filmTitle": {
+    "message": "Meet the browser"
+  },
+  "filmWatch": {
+    "message": "Watch"
+  },
+  "filmWatchText": {
+    "message": "The short film that new people see. It can also move you in from another browser."
+  },
+  "filmSkip": {
+    "message": "Skip"
+  },
+  "filmNext": {
+    "message": "Go on"
+  },
+  "filmOpen": {
+    "message": "Open the browser"
+  },
+  "filmThrow": {
+    "message": "Throw the star"
+  },
+  "filmThrowText": {
+    "message": "Pull it and let go. Let there be light."
+  },
+  "filmThrown": {
+    "message": "Now you can see"
+  },
+  "filmThrownText": {
+    "message": "Every dot is where it belongs, just as outside."
+  },
+  "filmSky": {
+    "message": "This is your sky right now"
+  },
+  "filmSkyText": {
+    "message": "The real one, of this minute. Move across it and the constellations tell their names. It waits on every new tab."
+  },
+  "filmTabs": {
+    "message": "Tabs run away"
+  },
+  "filmTabsText": {
+    "message": "Press and hold to gather them."
+  },
+  "filmFolders": {
+    "message": "A folder keeps them together"
+  },
+  "filmFoldersText": {
+    "message": "One is on screen, the others are next to it. One click closes a folder, and it forgets nothing."
+  },
+  "filmThought": {
+    "message": "No thought gets lost"
+  },
+  "filmThoughtText": {
+    "message": "Click the marked sentence."
+  },
+  "filmKept": {
+    "message": "It is on the board already"
+  },
+  "filmKeptText": {
+    "message": "With the address of its page, so you always know where it came from."
+  },
+  "filmWatched": {
+    "message": "Somebody wants to watch you"
+  },
+  "filmWatchedText": {
+    "message": "Move the star over the red dots."
+  },
+  "filmGuarded": {
+    "message": "It goes on by itself"
+  },
+  "filmGuardedText": {
+    "message": "Known ads and trackers simply do not load. The new tab can count them if you let it."
+  },
+  "filmMove": {
+    "message": "Bring what is yours"
+  },
+  "filmMoveText": {
+    "message": "Your old browser stays as it is."
+  },
+  "filmMoved": {
+    "message": "Everything is here"
+  },
+  "filmMovedText": {
+    "message": "Go on right where you stopped."
+  },
+  "filmAlmost": {
+    "message": "Almost everything is here"
+  },
+  "filmAlmostText": {
+    "message": "What did not work can be tried again now or later."
+  },
+  "filmStar": {
+    "message": "The star is whole"
+  },
+  "filmStarText": {
+    "message": "Six rays, and your own hands lit every one."
+  },
+  "filmFolderStudy": {
+    "message": "Study"
+  },
+  "filmFolderWork": {
+    "message": "Work"
+  },
+  "filmFolderTrip": {
+    "message": "Trip"
+  },
+  "filmArticle": {
+    "message": "Why stars twinkle"
+  },
+  "filmArticleBefore": {
+    "message": "The air above us never rests and bends a thin ray."
+  },
+  "filmArticleQuote": {
+    "message": "The light of Vega that you see today set out twenty-five years ago."
+  },
+  "filmArticleAfter": {
+    "message": "The last moments of its way lead through the air, and only there does it begin to tremble."
+  },
+  "filmNoteOne": {
+    "message": "Planets hardly twinkle"
+  },
+  "filmNoteOneKind": {
+    "message": "My note"
+  },
+  "filmNoteTwo": {
+    "message": "Ask: can you see it from a plane?"
+  },
+  "filmNoteTwoKind": {
+    "message": "Question"
+  },
+  "filmLooks": {
+    "message": "Looking for browsers on this Mac."
+  },
+  "filmFrom": {
+    "message": "Where from"
+  },
+  "filmNowhere": {
+    "message": "Nowhere"
+  },
+  "filmWhat": {
+    "message": "What to bring"
+  },
+  "filmSearch": {
+    "message": "Search with"
+  },
+  "filmBookmarks": {
+    "message": "Bookmarks"
+  },
+  "filmHistory": {
+    "message": "History"
+  },
+  "filmPasswords": {
+    "message": "Passwords"
+  },
+  "filmCards": {
+    "message": "Bank cards"
+  },
+  "filmExtensions": {
+    "message": "Extensions"
+  },
+  "filmBySafe": {
+    "message": "Passwords and cards go into the vault of fnq and not into an open file. macOS will ask for permission: press Allow."
+  },
+  "filmByFile": {
+    "message": "$1 gives passwords only as a file. We will show where to get it, and help to delete it afterwards."
+  },
+  "filmByShop": {
+    "message": "Extensions come from the Chrome Web Store through a server of Helium. You may be asked to quit the old browser."
+  },
+  "filmTake": {
+    "message": "Bring from $1"
+  },
+  "filmFresh": {
+    "message": "Start fresh"
+  },
+  "filmCode": {
+    "message": "The spare code of the vault"
+  },
+  "filmCodeText": {
+    "message": "Write it down on paper. If Touch ID ever fails, only this code opens the vault."
+  },
+  "filmCodeKept": {
+    "message": "It is written down, go on"
+  },
+  "filmFile": {
+    "message": "The file with passwords"
+  },
+  "filmFileSafari": {
+    "message": "In Safari, open the File menu and choose to export your data.\nMark passwords and payment cards, save, and open the archive.\nPick the file with passwords here, and then the one with cards."
+  },
+  "filmFileFirefox": {
+    "message": "In your old browser, open the address about:logins.\nClick the three dots and choose to export passwords.\nPick the saved file here."
+  },
+  "filmFilePick": {
+    "message": "Pick the file"
+  },
+  "filmFileSkip": {
+    "message": "Without passwords"
+  },
+  "filmFileEnough": {
+    "message": "No more files"
+  },
+  "filmFileMore": {
+    "message": "In the vault: $1. You can add another file."
+  },
+  "filmFileDelete": {
+    "message": "Delete this file?"
+  },
+  "filmFileDeleteText": {
+    "message": "Everything in it lies open, and any program can read it."
+  },
+  "filmFileLeft": {
+    "message": "Entries that did not fit: $1. They are only in the file."
+  },
+  "filmLeft": {
+    "message": "left out"
+  },
+  "filmWaits": {
+    "message": "waiting"
+  },
+  "filmMoves": {
+    "message": "on the way"
+  },
+  "filmAdded": {
+    "message": "added: $1"
+  },
+  "filmDone": {
+    "message": "done"
+  },
+  "filmSame": {
+    "message": "here already"
+  },
+  "filmNothing": {
+    "message": "nothing there"
+  },
+  "filmSkipped": {
+    "message": "did not fit: $1"
+  },
+  "filmShut": {
+    "message": "Entries that could not be opened: $1. The browser seems to have used another key."
+  },
+  "filmNoCvc": {
+    "message": "The code on the back of a card does not come along: browsers usually do not keep it."
+  },
+  "filmMasked": {
+    "message": "Cards of which the browser knows only the last digits: $1. These have to be typed in by hand."
+  },
+  "filmAgain": {
+    "message": "Try again"
+  },
+  "filmSafariShut": {
+    "message": "macOS does not let anybody read the data of Safari. Give this browser Full Disk Access in the privacy settings."
+  },
+  "filmNoData": {
+    "message": "$1 did not give these data. Quit it and try again."
+  },
+  "filmNoExtensions": {
+    "message": "The extensions did not come along. Quit the old browser and try again."
+  },
+  "engineYandex": {
+    "message": "Yandex"
+  },
+  "error_browser_key_denied": {
+    "message": "macOS did not give the key to the passwords. Try again and press Allow. Always Allow is not needed."
+  },
+  "error_browser_key_missing": {
+    "message": "The key of that browser is not in the Keychain, and without it the passwords cannot be opened."
+  },
+  "error_browser_files": {
+    "message": "The files of that browser cannot be read. Quit it and try again."
   }
 }

@@ -558,6 +558,11 @@ const clearPage = (tab) => (tab.url?.startsWith(chrome.runtime.getURL("clear.htm
 eyes.start({ clear: clearPage });
 eyes.onChange(async () => chrome.contextMenus.update("eyes-site", { visible: (await eyes.state()).on }).catch(() => {}));
 chrome.tabs.onRemoved.addListener(forgetText);
+// The setup page works for the film of new people. It goes after its last answer, and when nobody watches the film any more.
+chrome.tabs.onUpdated.addListener(async (id, { url }) => {
+  const [, answer] = /^chrome:\/\/setup\/?#fnq-(found|done|end)=/.exec(url ?? "") ?? [];
+  if (answer === "end" || (answer && !(await chrome.tabs.query({ url: chrome.runtime.getURL("welcome.html") })).length)) chrome.tabs.remove(id).catch(() => {});
+});
 
 /* ---------- live tables ---------- */
 

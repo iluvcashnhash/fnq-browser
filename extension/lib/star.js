@@ -8,7 +8,7 @@ export const LONG = 11.51; // from the middle to a tip
 const FASTEST = 26;
 const PULL = 118, DRAG = 3.1; // towards the next step, and against the turning
 /** One ray around the middle: how far and at what angle its corners are. From the symbol `fnq` in icons/ui.svg. */
-const RAY = [[.819, -.1471], [1.823, -.8669], [2.902, -1.1102], [4.091, -1.2189], [5.355, -1.2733], [6.718, -1.298], [8.18, -1.3086], [9.741, -1.3134], [11.513, -1.3332],
+export const RAY = [[.819, -.1471], [1.823, -.8669], [2.902, -1.1102], [4.091, -1.2189], [5.355, -1.2733], [6.718, -1.298], [8.18, -1.3086], [9.741, -1.3134], [11.513, -1.3332],
   [10.105, -1.4408], [8.656, -1.5327], [7.233, -1.6317], [5.838, -1.7447], [4.472, -1.8869], [3.157, -2.084], [1.928, -2.4223], [.819, -3.2887]];
 
 const between = (v, a, b) => Math.min(b, Math.max(a, v));
