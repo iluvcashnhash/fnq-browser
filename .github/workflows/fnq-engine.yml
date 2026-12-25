@@ -1,17 +1,23 @@
 name: FnQ, the browser
 
 # Builds Helium with fnq's layer on it (engine/README.md). It takes longer than the six hours of one job,
-# so the build goes on in the next part. Starts only when somebody pushes to its own branch.
+# so the build goes on in the next part. A push to build/* builds and tries, and nothing gets out. To give a version to
+# people, start it by hand on `stable` with `publish`. engine-watch.yml does the same on engine/* for a new Helium.
+# The versions end with the number of the run, so this file must keep its name: a new one would count from 1 again.
 on:
   push:
-    branches: [build/fnq-engine]
+    branches: ["build/**"]
+  workflow_dispatch:
+    inputs:
+      publish: { description: "Give it to everybody who has FnQ", type: boolean, default: false }
 
 permissions:
   contents: read
 
 concurrency:
-  group: fnq-engine
-  cancel-in-progress: true
+  group: fnq-engine-${{ github.ref }}
+  # A push makes the build before it useless. But nothing may break off a version on its way to people.
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 defaults:
   run:
@@ -30,6 +36,7 @@ jobs:
         with: { persist-credentials: false, submodules: recursive }
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with: { node-version: 24 }
+      - run: node --test engine/tools/*.test.mjs
       - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST"
       - run: tools/package/programs.sh programs
       # A mistake here must show before the long build, and not after it.
@@ -41,6 +48,19 @@ jobs:
       - run: tar -czf programs.tar.gz programs
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with: { name: programs, path: programs.tar.gz, compression-level: 0, retention-days: 14 }
+
+  test-programs:
+    name: fnq's programs for the tests
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST"
+      - run: cargo build --locked -p fnq-host -p fnq-scan -p fnq-clean -p fnq-voice -p fnq-book -p fnq-media --features fnq-host/insecure-test-key,fnq-voice/fake --target-dir target/e2e
+      - run: tar -czf test-programs.tar.gz target/e2e/debug/fnq-{host,scan,clean,voice,russian,book,media}
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with: { name: test-programs, path: test-programs.tar.gz, compression-level: 0, retention-days: 14 }
 
   source:
     name: Get and patch the source
@@ -154,3 +174,69 @@ jobs:
       - run: engine/package.sh src programs result "$GITHUB_RUN_NUMBER"
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with: { name: FnQ-arm64, path: result/, compression-level: 0, retention-days: 30 }
+
+  try:
+    name: Try the finished browser
+    needs: [package, test-programs]
+    # Parts that were not needed count as skipped, and without this line everything after them would be skipped too.
+    if: ${{ !cancelled() && needs.package.result == 'success' && needs.test-programs.result == 'success' }}
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: FnQ-arm64, path: result }
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: test-programs }
+      - name: Take the app out of the image and give it programs for tests
+        run: |
+          (cd result && shasum -a 256 -c sha256.txt)
+          mkdir image
+          hdiutil attach -readonly -nobrowse -noautoopen -mountpoint image result/FnQ-arm64.dmg
+          ditto image/FnQ.app FnQ.app
+          hdiutil detach image
+          tar -xzf test-programs.tar.gz
+          target/e2e/debug/fnq-host bundle "$PWD/FnQ.app"
+          for program in FnQ.app/Contents/Helpers/fnq-*; do codesign --force --sign - "$program"; done
+          codesign --force --deep --sign - FnQ.app
+          cd tests/e2e
+          npm ci
+          npx playwright-core install chromium-headless-shell
+          echo "FNQ_SHELL=$(ls -d "$HOME"/Library/Caches/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell)" >> "$GITHUB_ENV"
+      - run: node engine/tools/try-app.mjs FnQ.app
+      - name: Let it update itself
+        run: node engine/tools/try-update.mjs FnQ.app
+      # These suit the fnq that is built in. The others change files of the extension or need a real window.
+      - name: Folders, boards, columns, chats and kept windows
+        working-directory: tests/e2e
+        env: { FNQ_INSIDE: "1", FNQ_WAIT: "30000" }
+        run: |
+          export FNQ_CHROMIUM="$GITHUB_WORKSPACE/FnQ.app/Contents/MacOS/FnQ"
+          node --test --test-timeout=300000 --test-concurrency=1 nested.test.mjs nested-folders.test.mjs shelves.test.mjs keep.test.mjs columns.test.mjs beside.test.mjs letters.test.mjs chat.test.mjs
+
+  publish:
+    name: Give it to people
+    needs: [package, try]
+    if: ${{ !cancelled() && needs.try.result == 'success' && github.event_name == 'workflow_dispatch' && inputs.publish && (github.ref == 'refs/heads/stable' || startsWith(github.ref, 'refs/heads/engine/')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The secret half of the key lies here, and GitHub gives it to these branches only.
+    environment: updates
+    # One at a time, or two versions could both think that they are the newest.
+    concurrency: { group: fnq-publish, cancel-in-progress: false }
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: FnQ-arm64, path: result }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          FNQ_UPDATE_SECRET: ${{ secrets.FNQ_UPDATE_SECRET }}
+        run: engine/publish.sh result

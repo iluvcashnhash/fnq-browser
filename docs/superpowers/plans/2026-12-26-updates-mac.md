@@ -28,9 +28,11 @@
 
 ## Tasks
 
-- [ ] **1. The browser.** `engine/patches/updates.patch`, `engine/tools/layer.py` (puts `engine/updates.pub` in place of `@FNQ_UPDATE_KEY@`, stops without it), `engine/tools/brand.py` (new text and its Russian), `engine/prepare.sh` (`revision.txt` = number of the build), `engine/package.sh` (Sparkle inside, right key, 86400). Proof: the whole series applies to a clean tree, changed files pass the compiler check.
-- [ ] **2. The feed.** `engine/tools/feed.mjs`: `newKey()`, `sign(file, secret)`, `add({ image, version, url, notes, system, before, secret, key })`, `check({ feed, image, key })`, `isNewer(a, b)`. Tests in `engine/tools/feed.test.mjs`, one for each of 1–3 above and for text that needs escaping.
-- [ ] **3. A real update.** `engine/tools/try-update.mjs <app>`: a copy of the app looks at a local feed, takes a signed new version, and is that version after it quits. With a wrong signature and with a broken feed it stays what it was.
-- [ ] **4. Publishing.** Job `publish` in `.github/workflows/fnq-engine.yml`: image first, downloaded again and checked, then the feed, then `stable` moves.
-- [ ] **5. Following Helium.** `engine/tools/watch.mjs` (`decide(state)` returns `nothing`, `build`, `again` or `tell`), `.github/workflows/engine-watch.yml`, once a day.
-- [ ] **6. README** of the engine: how updates work, how to release, what macOS asks.
+- [x] **1. The browser.** `engine/patches/updates.patch`, `engine/tools/layer.py` (puts `engine/updates.pub` in place of `@FNQ_UPDATE_KEY@`, stops without it), `engine/tools/brand.py` (new text and its Russian), `engine/prepare.sh` (`revision.txt` = number of the build), `engine/package.sh` (Sparkle inside, right key, 86400). Proof: the whole series applies to a clean tree, changed files pass the compiler check.
+- [x] **2. The feed.** `engine/tools/feed.mjs`: `newKey()`, `sign(file, secret)`, `add({ image, version, url, notes, system, before, secret, key })`, `check({ feed, image, key })`, `isNewer(a, b)`. Tests in `engine/tools/feed.test.mjs`, one for each of 1–3 above and for text that needs escaping.
+- [x] **3. A real update.** `engine/tools/try-update.mjs <app>`: a copy of the app looks at a local feed, takes a signed new version, and is that version after it quits. With a wrong signature and with a broken feed it stays what it was.
+- [x] **4. Publishing.** Job `publish` in `.github/workflows/fnq-engine.yml`: image first, downloaded again and checked, then the feed, then `stable` moves.
+- [x] **5. Following Helium.** `engine/tools/watch.mjs` (`decide(state)` returns `nothing`, `build`, `again` or `tell`), `.github/workflows/engine-watch.yml`, once a day.
+- [x] **6. README** of the engine: how updates work, how to release, what macOS asks.
+
+Done on 2026-12-26 without a build of the browser. Still to be seen in the first build: the small window and the switch of task 1, task 3 with FnQ itself (it passed with a copy of Helium 0.23.4.1), and tasks 4 and 5 at GitHub (they passed against a made-up one).
