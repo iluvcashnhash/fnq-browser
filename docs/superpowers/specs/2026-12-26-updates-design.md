@@ -9,7 +9,7 @@ People download FnQ once and never think of versions again. Helium has about eig
 ## What people get
 
 - FnQ looks for a new version at every start and once a day, downloads it, checks its signature and prepares it.
-- As soon as it is ready, the browser says so in its toolbar, not days later. A restart puts it in; tabs come back.
+- As soon as it is ready, a small window at the top of the browser says so, not days later. A restart puts it in; tabs come back.
 - A switch on the page "About FnQ" turns this off. It is on from the start and does not depend on Helium's services, which stay off until somebody allows them.
 - FnQ asks GitHub and nobody else. GitHub sees an address on the network, as with every download, and nothing about the person is sent.
 
