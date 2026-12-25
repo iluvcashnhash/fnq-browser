@@ -64,7 +64,9 @@ jobs:
         run: |
           source ./devutils/shared.sh
           set -eo pipefail
-          files=$(grep -hE '^\+\+\+ b/.*\.(cc|mm)$' fnq/patches/*.patch | sed 's#^+++ b/\(.*\)$#../../\1^#' | sort -u)
+          changed=$(grep -hE '^\+\+\+ b/.*\.(cc|mm)$' fnq/patches/*.patch | sed 's#^+++ b/##')
+          own=$(cd fnq/chromium && find . -name '*.cc' -o -name '*.mm' | sed 's#^\./##')
+          files=$(printf '%s\n' $changed $own | sort -u | sed 's#^\(.*\)$#../../\1^#')
           echo "$files"
           export SISO_PATH="$_siso_path"
           # -k 0: all mistakes at once, and not one at each try.
