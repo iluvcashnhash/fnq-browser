@@ -1,0 +1,343 @@
+fnq's button in the toolbar stands apart from the extensions, behind a line, with its name next to the icon. A click
+on it also closes the panel. New people have it from the start. The name is the title of the action in the manifest.
+
+--- a/chrome/browser/ui/views/extensions/BUILD.gn
++++ b/chrome/browser/ui/views/extensions/BUILD.gn
+@@ -943,6 +943,7 @@ source_set("extensions_toolbar_desktop") {
+     "//chrome/browser/ui/views/frame:toolbar_button_provider",
+     "//chrome/browser/ui/views/toolbar",
+     "//chrome/browser/user_education",
++    "//third_party/fnq:id",
+     "//ui/base/dragdrop/mojom",
+   ]
+ }
+--- a/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.cc
++++ b/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.cc
+@@ -46,6 +46,7 @@
+ #include "chrome/browser/ui/views/frame/browser_view.h"
+ #include "chrome/browser/ui/views/frame/toolbar_button_provider.h"
+ #include "chrome/browser/ui/views/toolbar/toolbar_action_hover_card_controller.h"
++#include "chrome/browser/ui/views/toolbar/toolbar_divider.h"
+ #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
+ #include "chrome/browser/user_education/user_education_service.h"
+ #include "chrome/browser/user_education/user_education_service_factory.h"
+@@ -59,6 +60,7 @@
+ #include "extensions/browser/extension_util.h"
+ #include "extensions/common/extension_features.h"
+ #include "extensions/common/extension_id.h"
++#include "third_party/fnq/extension_id.h"
+ #include "ui/base/dragdrop/drag_drop_types.h"
+ #include "ui/base/dragdrop/mojom/drag_drop_types.mojom.h"
+ #include "ui/base/l10n/l10n_util.h"
+@@ -76,6 +78,27 @@
+ 
+ namespace {
+ 
++// In a narrow window the title of fnq's button goes, but not its icon.
++views::FlexSpecification FnqFlex() {
++  return views::FlexSpecification(
++             views::LayoutOrientation::kHorizontal,
++             views::MinimumFlexSizeRule::kPreferredSnapToMinimum,
++             views::MaximumFlexSizeRule::kPreferred)
++      .WithWeight(0);
++}
++
++// Whether fnq's panel was open. Then it is closed now.
++bool CloseFnqPanel(BrowserWindowInterface* browser) {
++  SidePanelUI* const side_panel = SidePanelUI::From(browser);
++  if (!side_panel ||
++      !side_panel->IsSidePanelEntryShowing(SidePanelEntryKey(
++          SidePanelEntryId::kExtension, fnq::kExtensionId))) {
++    return false;
++  }
++  side_panel->Close();
++  return true;
++}
++
+ class IphWidgetActivationObserver : public views::WidgetObserver {
+  public:
+   IphWidgetActivationObserver(views::Widget* widget,
+@@ -209,6 +232,14 @@ ExtensionsToolbarDesktop::ExtensionsToolbarDesktop(
+                                        views::FlexSpecification());
+   close_side_panel_button_ = AddChildView(std::move(close_side_panel_button));
+   UpdateCloseSidePanelButtonIcon();
++
++  fnq_divider_ = AddChildView(std::make_unique<ToolbarDivider>());
++  fnq_divider_->SetVisible(false);
++  fnq_divider_->SetProperty(
++      views::kMarginsKey,
++      gfx::Insets::VH(
++          0, GetLayoutConstant(LayoutConstant::kToolbarDividerSpacing)));
++
+   pref_change_registrar_.Init(browser_->GetProfile()->GetPrefs());
+   pref_change_registrar_.Add(
+       prefs::kSidePanelHorizontalAlignment,
+@@ -277,6 +308,7 @@ ExtensionsToolbarDesktop::~ExtensionsToolbarDesktop() {
+   action_hover_card_controller_.reset();
+ 
+   close_side_panel_button_ = nullptr;
++  fnq_divider_ = nullptr;
+ 
+   // The child views hold pointers to the |actions_|, and thus need to be
+   // destroyed before them.
+@@ -583,6 +615,8 @@ void ExtensionsToolbarDesktop::UpdateIconVisibility(
+                                kFlexOrderActionView));
+         break;
+     }
++  } else if (extension_id == fnq::kExtensionId) {
++    action_view->SetProperty(views::kFlexBehaviorKey, FnqFlex());
+   } else {
+     action_view->ClearProperty(views::kFlexBehaviorKey);
+   }
+@@ -590,8 +624,14 @@ void ExtensionsToolbarDesktop::UpdateIconVisibility(
+   if (must_show || (ToolbarActionsModel::CanShowActionsInToolbar(*browser_) &&
+                     model_->IsActionPinned(extension_id))) {
+     GetAnimatingLayoutManager()->FadeIn(action_view);
++    if (extension_id == fnq::kExtensionId) {
++      GetAnimatingLayoutManager()->FadeIn(fnq_divider_);
++    }
+   } else {
+     GetAnimatingLayoutManager()->FadeOut(action_view);
++    if (extension_id == fnq::kExtensionId) {
++      GetAnimatingLayoutManager()->FadeOut(fnq_divider_);
++    }
+   }
+ }
+ 
+@@ -705,8 +745,16 @@ void ExtensionsToolbarDesktop::ReorderAllChildViews() {
+   // order they were triggered.
+   int button_index = children().size() - 1;
+ 
++  // fnq's button is a part of the browser, so it stands apart from extensions.
++  if (ToolbarActionView* const fnq_view = GetViewForId(fnq::kExtensionId)) {
++    ReorderChildView(fnq_view, button_index--);
++  }
++  if (fnq_divider_) {
++    ReorderChildView(fnq_divider_, button_index--);
++  }
++
+   if (close_side_panel_button_) {
+-    // The close side panel button is always last.
++    // The close side panel button is the last one of the extensions.
+     ReorderChildView(close_side_panel_button_, button_index--);
+   }
+ 
+@@ -732,6 +780,11 @@ void ExtensionsToolbarDesktop::CreateActionViewForId(
+                    model_->IsActionPinned(action_id));
+   views::FocusRing::Get(icon.get())->SetOutsetFocusRingDisabled(true);
+   ObserveButton(icon.get());
++  if (action_id == fnq::kExtensionId) {
++    icon->SetProperty(views::kFlexBehaviorKey, FnqFlex());
++    fnq_divider_->SetVisible(icon->GetVisible());
++    icon->ShowTitle(base::BindRepeating(&CloseFnqPanel, browser_));
++  }
+   icons_.insert({action_id, AddChildView(std::move(icon))});
+ }
+ 
+@@ -755,6 +808,9 @@ gfx::Size ExtensionsToolbarDesktop::GetToolbarActionSize() {
+ 
+ void ExtensionsToolbarDesktop::MovePinnedActionBy(const std::string& action_id,
+                                                   int move_by) {
++  if (action_id == fnq::kExtensionId) {
++    return;  // Its place is fixed.
++  }
+   toolbar_view_model_->MovePinnedActionBy(action_id, move_by);
+ }
+ 
+@@ -843,7 +899,8 @@ bool ExtensionsToolbarDesktop::CanStartDragForView(View* sender,
+     return false;
+   }
+ 
+-  return toolbar_view_model_->IsActionDraggable(it->first);
++  return it->first != fnq::kExtensionId &&
++         toolbar_view_model_->IsActionDraggable(it->first);
+ }
+ 
+ std::unique_ptr<ExtensionActionViewModel>
+@@ -894,6 +951,9 @@ void ExtensionsToolbarDesktop::OnActionRemoved(
+   if (action_view) {
+     RemoveChildViewT(action_view);
+     icons_.erase(action_id);
++    if (action_id == fnq::kExtensionId) {
++      fnq_divider_->SetVisible(false);
++    }
+   }
+ 
+   drop_weak_ptr_factory_.InvalidateWeakPtrs();
+@@ -1078,7 +1138,9 @@ int ExtensionsToolbarDesktop::OnDragUpdated(const ui::DropTargetEvent& event) {
+   const int offset_into_icon_area = GetMirroredXInView(event.x());
+   const size_t before_icon_unclamped = WidthToIconCount(offset_into_icon_area);
+ 
+-  const size_t visible_icons = toolbar_view_model_->GetPinnedActionIds().size();
++  const base::span<const ToolbarActionsModel::ActionId> pinned =
++      toolbar_view_model_->GetPinnedActionIds();
++  const size_t visible_icons = pinned.size();
+ 
+   // Because the user can drag outside the container bounds, we need to clamp
+   // to the valid range. Note that the maximum allowable value is
+@@ -1087,6 +1149,13 @@ int ExtensionsToolbarDesktop::OnDragUpdated(const ui::DropTargetEvent& event) {
+   // icon".
+   before_icon = std::min(before_icon_unclamped, visible_icons);
+ 
++  // fnq is somewhere in this list, but its button stands behind all others.
++  const size_t fnq_index =
++      std::ranges::find(pinned, fnq::kExtensionId) - pinned.begin();
++  if (fnq_index <= before_icon && before_icon < visible_icons) {
++    ++before_icon;
++  }
++
+   if (!drop_info_.get() || drop_info_->index != before_icon) {
+     drop_info_ = std::make_unique<DropInfo>(data.id(), before_icon);
+     SetExtensionIconVisibility(drop_info_->action_id, false);
+--- a/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.h
++++ b/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.h
+@@ -369,6 +369,9 @@ class ExtensionsToolbarDesktop : public ToolbarIconContainerView,
+   raw_ptr<ExtensionsRequestAccessButton, DanglingUntriaged>
+       request_access_button_ = nullptr;
+ 
++  // Stands between other extensions and fnq's button.
++  raw_ptr<views::View> fnq_divider_ = nullptr;
++
+   // View for every action, does not imply pinned or currently shown.
+   ToolbarIcons icons_;
+ 
+--- a/chrome/browser/ui/views/toolbar/toolbar_action_view.cc
++++ b/chrome/browser/ui/views/toolbar/toolbar_action_view.cc
+@@ -5,6 +5,7 @@
+ #include "chrome/browser/ui/views/toolbar/toolbar_action_view.h"
+ 
+ #include <string>
++#include <utility>
+ 
+ #include "base/feature_list.h"
+ #include "base/functional/bind.h"
+@@ -14,6 +15,7 @@
+ #include "chrome/browser/extensions/extension_context_menu_model.h"
+ #include "chrome/browser/themes/theme_properties.h"
+ #include "chrome/browser/ui/browser_element_identifiers.h"
++#include "chrome/browser/ui/color/chrome_color_id.h"
+ #include "chrome/browser/ui/layout_constants.h"
+ #include "chrome/browser/ui/toolbar/toolbar_action_view_model.h"
+ #include "chrome/browser/ui/view_ids.h"
+@@ -203,13 +205,17 @@ void ToolbarActionView::UpdateState() {
+   std::u16string accessible_name = view_model_->GetAccessibleName(web_contents);
+   if (sessions::SessionTabHelper::IdForTab(web_contents).is_valid()) {
+     ui::ImageModel icon =
+-        view_model_->GetIcon(web_contents, GetPreferredSize());
++        view_model_->GetIcon(web_contents, delegate_->GetToolbarActionSize());
+     if (!icon.IsEmpty()) {
+       SetImageModel(views::Button::STATE_NORMAL, icon);
+       SetImageModel(views::Button::STATE_DISABLED,
+                     ui::GetDefaultDisabledIconFromImageModel(icon));
+     }
+ 
++    if (close_) {
++      SetText(view_model_->GetActionTitle(web_contents));
++    }
++
+     SchedulePaint();
+ 
+     if (!base::FeatureList::IsEnabled(
+@@ -236,9 +242,30 @@ int ToolbarActionView::GetDragOperationsForTest(const gfx::Point& point) {
+ 
+ gfx::Size ToolbarActionView::CalculatePreferredSize(
+     const views::SizeBounds& available_size) const {
++  gfx::Size size = delegate_->GetToolbarActionSize();
++  if (close_ && !GetText().empty()) {
++    // The image has its own air around the icon, and the text has none.
++    constexpr int kAirAfterTitle = 8;
++    size.set_width(
++        MenuButton::CalculatePreferredSize(views::SizeBounds()).width() +
++        kAirAfterTitle);
++  }
++  return size;
++}
++
++// In a narrow window the title goes and the icon stays.
++gfx::Size ToolbarActionView::GetMinimumSize() const {
+   return delegate_->GetToolbarActionSize();
+ }
+ 
++void ToolbarActionView::ShowTitle(base::RepeatingCallback<bool()> close) {
++  close_ = std::move(close);
++  SetHorizontalAlignment(gfx::ALIGN_LEFT);
++  SetImageLabelSpacing(2);
++  SetEnabledTextColors(kColorToolbarButtonIcon);
++  UpdateState();
++}
++
+ bool ToolbarActionView::OnMousePressed(const ui::MouseEvent& event) {
+   delegate_->UpdateHoverCard(nullptr, ToolbarActionHoverCardUpdateType::kEvent);
+   if (event.IsOnlyLeftMouseButton()) {
+@@ -353,6 +380,9 @@ void ToolbarActionView::OnPopupClosed() {
+ }
+ 
+ void ToolbarActionView::ButtonPressed() {
++  if (close_ && close_.Run()) {
++    return;
++  }
+   if (view_model_->IsEnabled(delegate_->GetCurrentWebContents())) {
+     base::RecordAction(base::UserMetricsAction(
+         "Extensions.Toolbar.ExtensionActivatedFromToolbar"));
+--- a/chrome/browser/ui/views/toolbar/toolbar_action_view.h
++++ b/chrome/browser/ui/views/toolbar/toolbar_action_view.h
+@@ -97,6 +97,10 @@ class ToolbarActionView : public views::MenuButton {
+ 
+   void UpdateState();
+ 
++  // Writes the title of the action next to its icon. While `close` has
++  // something to close, a click does that and nothing else.
++  void ShowTitle(base::RepeatingCallback<bool()> close);
++
+   // views::MenuButton:
+   gfx::Rect GetAnchorBoundsInScreen() const override;
+   std::unique_ptr<views::LabelButtonBorder> CreateDefaultBorder()
+@@ -122,6 +126,7 @@ class ToolbarActionView : public views::MenuButton {
+   // views::MenuButton:
+   gfx::Size CalculatePreferredSize(
+       const views::SizeBounds& available_size) const override;
++  gfx::Size GetMinimumSize() const override;
+   bool OnMousePressed(const ui::MouseEvent& event) override;
+   void OnMouseReleased(const ui::MouseEvent& event) override;
+   void OnGestureEvent(ui::GestureEvent* event) override;
+@@ -151,6 +156,9 @@ class ToolbarActionView : public views::MenuButton {
+   // doesn't hide on mouse press and immediately reshow on mouse release.
+   bool suppress_next_release_ = false;
+ 
++  // Set if the title stands next to the icon.
++  base::RepeatingCallback<bool()> close_;
++
+   // This controller is responsible for showing the context menu for an
+   // extension.
+   class ContextMenuObserver;
+--- a/extensions/browser/BUILD.gn
++++ b/extensions/browser/BUILD.gn
+@@ -695,6 +695,7 @@ source_set("browser_sources") {
+     "//third_party/abseil-cpp:absl",
+     "//third_party/blink/public/common",
+     "//third_party/flatbuffers",
++    "//third_party/fnq:id",
+     "//third_party/re2",
+     "//third_party/zlib/google:zip",
+     "//tools/json_schema_compiler:generated_api_util",
+--- a/extensions/browser/extension_prefs.cc
++++ b/extensions/browser/extension_prefs.cc
+@@ -66,6 +66,7 @@
+ #include "extensions/common/permissions/permissions_info.h"
+ #include "extensions/common/url_pattern.h"
+ #include "extensions/common/user_script.h"
++#include "third_party/fnq/extension_id.h"
+ 
+ using extensions::mojom::ManifestLocation;
+ 
+@@ -2311,7 +2312,9 @@ void ExtensionPrefs::RegisterProfilePrefs(
+     user_prefs::PrefRegistrySyncable* registry) {
+   registry->RegisterDictionaryPref(pref_names::kExtensions);
+   registry->RegisterListPref(pref_names::kPinnedExtensions,
+-                             base::ListValue().Append(helium::kUBlockOriginComponentId),
++                             base::ListValue()
++                                 .Append(helium::kUBlockOriginComponentId)
++                                 .Append(fnq::kExtensionId),
+                              user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+   registry->RegisterListPref(pref_names::kDeletedComponentExtensions);
+   registry->RegisterDictionaryPref(kExtensionsBlocklistUpdate);
