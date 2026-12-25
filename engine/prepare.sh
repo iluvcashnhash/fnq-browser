@@ -8,6 +8,9 @@ helium=$(cd "${1:?usage: prepare.sh <checkout of helium-macos> [<number of the b
 [ ! -e "$helium/fnq" ] || { echo "$helium is prepared already" >&2; exit 1; }
 python3 "$engine/tools/layer.py" "$helium/fnq" "${2:-}"
 python3 "$engine/tools/brand.py" "$helium"
+# Helium's own last number starts anew with each of its versions. Ours is the number of the build, so that every build
+# is newer than the one before it, also on the same Helium.
+if [ -n "${2:-}" ]; then echo "$2" > "$helium/revision.txt"; fi
 
 # macOS 26 takes the icon from Assets.car and older versions from app.icns. The first needs the whole Xcode.
 assets="$helium/resources/assets"

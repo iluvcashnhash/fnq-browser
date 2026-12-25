@@ -1,17 +1,238 @@
-FnQ has no updates of its own yet, and the settings must not promise them.
+FnQ's own updates. Helium's updater does the work, but it asks our repository, and only once a day. Whoever uses
+FnQ hears of a new version at once, and the switch for it is on the page "About FnQ". layer.py puts the key in.
 
 --- a/chrome/app/settings_strings.grdp
 +++ b/chrome/app/settings_strings.grdp
-@@ -1813,10 +1813,10 @@
-     </message>
-     <if expr="not is_linux">
-       <message name="IDS_SETTINGS_HELIUM_SERVICES_UPDATE" desc="Toggle for automatic update downloads">
--        Allow automatic browser updates
-+        Allow automatic component updates
+@@ -1816,7 +1816,7 @@
+         Allow automatic browser updates
        </message>
        <message name="IDS_SETTINGS_HELIUM_SERVICES_UPDATE_DESCRIPTION" desc="Description of the toggle for automatic update downloads">
 -        Helium will automatically check for updates and install them. This includes browser and component updates. We recommend keeping this setting enabled to ensure you get the latest features and security updates.
-+        Parts of the browser, such as lists of unsafe certificates, are updated automatically. A new version of the browser itself is a new download.
++        FnQ asks its own repository on GitHub at every start and once a day, and downloads a new version in the background. Most of them close security holes, so it is better to leave this on. Turning it off also stops updates of the browser's parts, such as lists of unsafe certificates.
        </message>
      </if>
      <if expr="is_linux">
+--- a/chrome/browser/mac/sparkle_glue.mm
++++ b/chrome/browser/mac/sparkle_glue.mm
+@@ -11,6 +11,7 @@
+ #include <optional>
+ #include <string>
+ #include <utility>
++#include <vector>
+ 
+ #include "base/callback_list.h"
+ #include "base/functional/bind.h"
+@@ -19,6 +20,7 @@
+ #include "base/no_destructor.h"
+ #include "base/strings/escape.h"
+ #include "base/strings/sys_string_conversions.h"
++#include "base/version.h"
+ #include "chrome/app/chrome_command_ids.h"
+ #include "chrome/browser/browser_process.h"
+ #include "chrome/browser/channel_selection.h"
+@@ -28,8 +30,10 @@
+ #include "chrome/browser/ui/global_error/global_error_service.h"
+ #include "chrome/browser/ui/global_error/global_error_service_factory.h"
+ #include "chrome/browser/ui/webui/help/version_updater.h"
++#include "chrome/browser/upgrade_detector/build_state.h"
+ #include "chrome/grit/branded_strings.h"
+ #include "components/helium_services/helium_services_helpers.h"
++#include "components/version_info/version_info.h"
+ #include "content/public/browser/browser_thread.h"
+ #include "third_party/sparkle/Sparkle/Sparkle.h"
+ #include "ui/base/l10n/l10n_util.h"
+@@ -54,6 +58,14 @@
+   return nullptr;
+ }
+ 
++// Chromium compares what is installed with its own version, and Sparkle knows
++// ours. All that counts is that a waiting update is the newer one.
++base::Version NewerThanRunning() {
++  std::vector<uint32_t> components = version_info::GetVersion().components();
++  components.back() += 1;
++  return base::Version(std::move(components));
++}
++
+ // Adds "Update Helium" to the app menu while an update waits for approval.
+ class UpdateApprovalError : public GlobalError {
+  public:
+@@ -108,7 +120,7 @@ void SetStatus(VersionUpdater::Status status,
+       return std::nullopt;
+     }
+ 
+-    return base::SysNSStringToUTF8(pending_version_);
++    return NewerThanRunning().GetString();
+   }
+ 
+   bool InstallPendingUpdate();
+@@ -411,6 +423,11 @@ - (void)dismissUpdateInstallation {
+   pending_version_ = version;
+   install_handler_ = install_handler;
+   SetStatus(VersionUpdater::NEARLY_UPDATED);
++  // Tell people now, and not at the next look in two hours.
++  if (BuildState* build_state = g_browser_process->GetBuildState()) {
++    build_state->SetUpdate(BuildState::UpdateType::kNormalUpdate,
++                           NewerThanRunning(), std::nullopt);
++  }
+ }
+ 
+ void SparkleUpdater::AwaitApproval(NSString* version,
+--- a/chrome/browser/resources/settings/about_page/about_page.html.ts
++++ b/chrome/browser/resources/settings/about_page/about_page.html.ts
+@@ -74,6 +74,13 @@ export function getHtml(this: SettingsAboutPageElement) {
+     </div>
+   ` : ''}
+ </if>
++<if expr="is_macosx or is_win">
++  <settings-toggle-button id="updatesToggleButton" class="hr"
++      pref-key="helium.services.browser_updates"
++      label="$i18n{heliumUpdatesToggle}"
++      sub-label="$i18n{heliumUpdatesToggleDescription}">
++  </settings-toggle-button>
++</if>
+ <if expr="_google_chrome">
+   <cr-link-row class="hr" id="reportIssue" @click="${this.onReportIssueClick_}"
+       ?hidden="${!this.feedbackAllowedPref_?.value}"
+--- a/chrome/browser/resources/settings/about_page/about_page.ts
++++ b/chrome/browser/resources/settings/about_page/about_page.ts
+@@ -10,6 +10,7 @@
+ // <if expr="not is_chromeos">
+ import '../relaunch_confirmation_dialog.js';
+ // </if>
++import '../controls/settings_toggle_button.js';
+ import '../settings_page/settings_section.js';
+ import 'chrome://resources/cr_elements/cr_button/cr_button.js';
+ import 'chrome://resources/cr_elements/cr_icon_button/cr_icon_button.js';
+--- a/chrome/browser/resources/settings/privacy_page/services_page.html
++++ b/chrome/browser/resources/settings/privacy_page/services_page.html
+@@ -105,11 +105,6 @@
+                     sub-label="$i18n{heliumSpellcheckToggleDescription}">
+                 </settings-toggle-button>
+             </if>
+-            <settings-toggle-button id="updatesToggleButton"
+-                pref-key="helium.services.browser_updates"
+-                label="$i18n{heliumUpdatesToggle}"
+-                sub-label="$i18n{heliumUpdatesToggleDescription}">
+-            </settings-toggle-button>
+             <settings-toggle-button id="filterlistToggleButton"
+                 pref-key="helium.services.ublock_assets"
+                 label="$i18n{heliumUboToggle}"
+--- a/chrome/browser/ui/views/relaunch_notification/relaunch_notification_controller.cc
++++ b/chrome/browser/ui/views/relaunch_notification/relaunch_notification_controller.cc
+@@ -47,7 +47,8 @@ RelaunchNotificationSetting ReadPreference() {
+         return RelaunchNotificationSetting::kRequiredDialog;
+     }
+   }
+-  return RelaunchNotificationSetting::kChromeMenuOnly;
++  // A row in the menu is easy to miss, so a small window says it as well.
++  return RelaunchNotificationSetting::kRecommendedBubble;
+ }
+ 
+ }  // namespace
+--- a/chrome/browser/ui/views/relaunch_notification/relaunch_recommended_bubble_view.cc
++++ b/chrome/browser/ui/views/relaunch_notification/relaunch_recommended_bubble_view.cc
+@@ -96,26 +96,14 @@ void RelaunchRecommendedBubbleView::Init() {
+   auto label = std::make_unique<views::Label>(
+       GlobalBrowserCollection::GetInstance()
+           ->GetDialogWithIncognitoAndIsolatedVariants(
+-              IDS_RELAUNCH_RECOMMENDED_BODY,
+-              IDS_RELAUNCH_RECOMMENDED_BODY_ISOLATED,
+-              IDS_RELAUNCH_RECOMMENDED_BODY_INCOGNITO_AND_ISOLATED),
++              // The usual text speaks of an administrator.
++              IDS_UPDATE_RECOMMENDED, IDS_UPDATE_RECOMMENDED_ISOLATED,
++              IDS_UPDATE_RECOMMENDED_INCOGNITO_AND_ISOLATED),
+       views::style::CONTEXT_DIALOG_BODY_TEXT);
+ 
+   label->SetMultiLine(true);
+   label->SetHorizontalAlignment(gfx::ALIGN_LEFT);
+ 
+-  // Align the body label with the left edge of the bubble's title.
+-  // TODO(bsep): Remove this when fixing https://crbug.com/40562382.
+-  // Note: BubbleDialogDelegate applies INSETS_DIALOG_TITLE either side of the
+-  // icon.
+-  const int title_offset = 2 * views::LayoutProvider::Get()
+-                                   ->GetInsetsMetric(views::INSETS_DIALOG_TITLE)
+-                                   .left() +
+-                           ChromeLayoutProvider::Get()->GetDistanceMetric(
+-                               views::DISTANCE_BUBBLE_HEADER_VECTOR_ICON_SIZE);
+-  label->SetBorder(views::CreateEmptyBorder(
+-      gfx::Insets::TLBR(0, title_offset - margins().left(), 0, 0)));
+-
+   AddChildView(std::move(label));
+ 
+   base::RecordAction(base::UserMetricsAction("RelaunchRecommendedShown"));
+@@ -136,7 +124,8 @@ RelaunchRecommendedBubbleView::RelaunchRecommendedBubbleView(
+   SetButtons(static_cast<int>(ui::mojom::DialogButton::kOk));
+   SetButtonLabel(ui::mojom::DialogButton::kOk,
+                  l10n_util::GetStringUTF16(IDS_RELAUNCH_ACCEPT_BUTTON));
+-  SetShowIcon(true);
++  // The icon stands for an administrator too.
++  SetShowIcon(false);
+ 
+   SetCloseCallback(
+       base::BindOnce(&base::RecordAction,
+--- a/chrome/browser/upgrade_detector/upgrade_detector_impl.cc
++++ b/chrome/browser/upgrade_detector/upgrade_detector_impl.cc
+@@ -47,9 +47,10 @@
+ 
+ namespace {
+ 
+-// The default thresholds for reaching annoyance levels.
+-constexpr auto kDefaultVeryLowThreshold = base::Hours(1);
+-constexpr auto kDefaultLowThreshold = base::Days(2);
++// The default thresholds for reaching annoyance levels. Most updates close holes,
++// so the first notice comes at once.
++constexpr auto kDefaultVeryLowThreshold = base::TimeDelta();
++constexpr auto kDefaultLowThreshold = base::TimeDelta();
+ constexpr auto kDefaultElevatedThreshold = base::Days(4);
+ constexpr auto kDefaultHighThreshold = base::Days(7);
+ constexpr auto kDefaultGraceThreshold = kDefaultHighThreshold - base::Hours(1);
+--- a/chrome/updater/sparkle.gni
++++ b/chrome/updater/sparkle.gni
+@@ -4,11 +4,11 @@
+ 
+ declare_args() {
+   # Update via Sparkle.
+-  enable_sparkle = false
++  enable_sparkle = true
+ 
+   # EdDSA public key that updates are signed with.
+-  sparkle_ed_key = ""
++  sparkle_ed_key = "@FNQ_UPDATE_KEY@"
+ 
+   # Seconds between update checks (at least 3600).
+-  sparkle_check_interval = 3600
++  sparkle_check_interval = 86400
+ }
+--- a/components/helium_services/helium_services_helpers.cc
++++ b/components/helium_services/helium_services_helpers.cc
+@@ -28,12 +28,15 @@ namespace helium {
+ #endif
+ 
+ #if defined(UPDATES_SUPPORTED)
+-constexpr std::string_view kUpdateBaseUrl = "https://updates.helium.computer/";
++// FnQ gets its updates from its own repository. The release "updates" there holds
++// nothing but the lists of the newest versions.
++constexpr std::string_view kUpdateBaseUrl =
++    "https://github.com/iluvcashnhash/fnq-browser/releases/download/updates/";
+ constexpr const char kUpdatePath[] =
+ #if BUILDFLAG(IS_MAC)
+-    "mac/appcast-" CPU_ARCH_STR ".xml";
++    "appcast-mac-" CPU_ARCH_STR ".xml";
+ #elif BUILDFLAG(IS_WIN)
+-    "win/appcast.xml";
++    "appcast-win-" CPU_ARCH_STR ".xml";
+ #endif
+ 
+ // Duplicated from helium_flag_choices.h to avoid importing it.
+@@ -98,8 +101,8 @@ bool ShouldFetchBangs(const PrefService& prefs) {
+ }
+ 
+ bool ShouldAccessUpdateService(const PrefService& prefs) {
+-  return ShouldAccessServices(prefs) &&
+-         prefs.GetBoolean(prefs::kHeliumUpdateFetchingEnabled);
++  // Not one of Helium's services: FnQ asks its own repository.
++  return prefs.GetBoolean(prefs::kHeliumUpdateFetchingEnabled);
+ }
+ 
+ bool ShouldAccessComponentUpdateService(const PrefService& prefs) {
