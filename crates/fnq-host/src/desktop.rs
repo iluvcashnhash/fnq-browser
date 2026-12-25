@@ -86,7 +86,7 @@ impl Desktop for Mac {
             }
             Pick::File => "choose file",
             Pick::ExportDir | Pick::AnyFolder => "choose folder",
-            Pick::PasswordCsv => "choose file of type {\"public.comma-separated-values-text\"}",
+            Pick::PasswordCsv => "choose file of type {\"public.comma-separated-values-text\", \"public.json\"}",
         };
         let Some(text) = ask(&["activate", &format!("POSIX path of ({choose})")])? else { return Ok(None) };
         // Only the newline that osascript adds; a name may contain its own spaces.

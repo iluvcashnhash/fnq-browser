@@ -61,7 +61,7 @@ fn load_from(keys: &impl KeyStore, has_data: bool) -> Result<Key, Failure> {
 }
 
 #[cfg(not(feature = "insecure-test-key"))]
-const NOT_FOUND: i32 = -25300;
+pub const NOT_FOUND: i32 = -25300;
 
 #[cfg(not(feature = "insecure-test-key"))]
 struct Keychain(&'static str);
