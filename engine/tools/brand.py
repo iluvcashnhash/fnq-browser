@@ -21,10 +21,9 @@ OURS = r"(?<!development of )\bHelium(?!\w| [Ss]ervices| servers?\b| push\b| Aut
 
 # Texts that our patches change, by what Helium says there: the new English text and its translations. Other languages show English.
 OWN = {
-    "Allow automatic browser updates": None,  # Helium has "Allow automatic component updates" for Linux, in all languages.
     "Helium will automatically check for updates and install them. This includes browser and component updates. We recommend keeping this setting enabled to ensure you get the latest features and security updates.": (
-        "Parts of the browser, such as lists of unsafe certificates, are updated automatically. A new version of the browser itself is a new download.",
-        {"ru": "Части браузера, например списки опасных сертификатов, обновляются автоматически. Новую версию самого браузера нужно скачать."}),
+        "FnQ asks its own repository on GitHub at every start and once a day, and downloads a new version in the background. Most of them close security holes, so it is better to leave this on. Turning it off also stops updates of the browser's parts, such as lists of unsafe certificates.",
+        {"ru": "FnQ при каждом запуске и раз в сутки проверяет свой репозиторий на GitHub и скачивает новую версию в фоне. Большинство обновлений закрывают дыры в безопасности, поэтому лучше не выключать. Без этого не обновятся и части браузера, например списки опасных сертификатов."}),
 }
 
 
@@ -47,7 +46,6 @@ def translations(folder):
     entries = json.loads(source.read_text(encoding="utf-8"))
     if missing := OWN.keys() - {e["message"] for e in entries}:
         sys.exit(f"{source}: {missing} is not there any more")
-    entries = [e for e in entries if OWN.get(e["message"], True)]
     for entry in entries:
         if entry["message"] in OWN:
             entry["message"] = OWN[entry["message"]][0]
@@ -57,7 +55,7 @@ def translations(folder):
         entries = []
         for entry in filter(None, json.loads(path.read_text(encoding="utf-8"))):
             if entry["source"] in OWN:
-                text, said = OWN[entry["source"]] or ("", {})
+                text, said = OWN[entry["source"]]
                 if path.stem not in said:
                     continue
                 entry["source"], entry["message"] = text, said[path.stem]

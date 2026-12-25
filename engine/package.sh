@@ -27,7 +27,8 @@ node engine/tools/try-programs.mjs "$app"
 
 name=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Contents/Info.plist")
 [ "$name" = browser.fnq.FnQ ] || { echo "the app is called $name" >&2; exit 1; }
-[ ! -e "$app/Contents/Frameworks/FnQ Framework.framework/Versions/Current/Frameworks/Sparkle.framework" ] || { echo "Helium's updater is inside" >&2; exit 1; }
+[ -d "$app/Contents/Frameworks/FnQ Framework.framework/Versions/Current/Frameworks/Sparkle.framework" ] || { echo "the updater is missing" >&2; exit 1; }
+[ "$(/usr/libexec/PlistBuddy -c "Print :SUPublicEDKey" "$app/Contents/Info.plist")" = "$(cat engine/updates.pub)" ] || { echo "the app would trust the updates of another key" >&2; exit 1; }
 
 # On an image with Apple's older file system every file gets a mark of the Finder, and then a strict check of the signature fails.
 stage=$(mktemp -d)

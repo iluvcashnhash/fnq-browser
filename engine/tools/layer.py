@@ -3,7 +3,9 @@
 
 Usage: layer.py <new folder> [<number of the build>]
 """
+import base64
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -23,10 +25,26 @@ def manifest(text, build):
     return json.dumps(m, ensure_ascii=False, indent=2) + "\n"
 
 
+def update_key():
+    """The public half of the key that signs our updates. A build with a wrong one could never be updated again."""
+    path = Path(os.environ.get("FNQ_UPDATES_PUB") or ENGINE / "updates.pub")
+    if not path.exists():
+        sys.exit(f"{path} is not there: engine/tools/feed.mjs new-key makes it")
+    key = path.read_text().strip()
+    if len(base64.b64decode(key, validate=True)) != 32:
+        sys.exit(f"{path} is not a key of 32 bytes")
+    return key
+
+
 def main():
     out, build = Path(sys.argv[1]), sys.argv[2] if len(sys.argv) > 2 else ""
     out.mkdir(parents=True)
     shutil.copytree(ENGINE / "patches", out / "patches")
+    updates = out / "patches/updates.patch"
+    text = updates.read_text(encoding="utf-8")
+    if text.count("@FNQ_UPDATE_KEY@") != 1:
+        sys.exit(f"{updates} has no place for the key")
+    updates.write_text(text.replace("@FNQ_UPDATE_KEY@", update_key()), encoding="utf-8")
     shutil.copytree(ENGINE / "chromium", out / "chromium")
     extension = out / "chromium/third_party/fnq/extension"
     shutil.copytree(ENGINE.parent / "extension", extension, ignore=shutil.ignore_patterns(".*"))
