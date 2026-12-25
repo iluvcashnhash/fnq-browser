@@ -1,6 +1,6 @@
 #!/bin/bash
 # Puts fnq's programs into the finished app, signs it and packs it:
-#   engine/package.sh <Chromium's src folder> <folder with fnq's programs> <new folder for the result>
+#   engine/package.sh <Chromium's src folder> <folder with fnq's programs> <new folder for the result> [<number of the build>]
 # Without an Apple certificate the signature is a local one, and macOS asks before the first start.
 set -euo pipefail
 src=$(cd "$1" && pwd); programs=$(cd "$2" && pwd)
@@ -9,6 +9,13 @@ cd "$(dirname "$0")/.."
 app="$src/out/Default/FnQ.app"
 
 "$programs/fnq-host" bundle "$app"
+# The pages of fnq come out of the browser's own packed resources. But before the browser runs one of its scripts on a
+# site, it looks for the file on the disk, in the folder that belongs to this part.
+layer=$(mktemp -d)
+python3 engine/tools/layer.py "$layer/layer" "${4:-}"
+inside="$app/Contents/Frameworks/FnQ Framework.framework/Versions/Current/Resources/fnq"
+mkdir "$inside"
+ditto "$layer/layer/chromium/third_party/fnq/extension" "$inside"
 cp LICENSE "$app/Contents/Resources/fnq/LICENSE.txt"
 cp "$programs/THIRD-PARTY.txt" "$app/Contents/Resources/fnq/"
 

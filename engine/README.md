@@ -17,13 +17,14 @@ Helium is a set of patches on Chromium, and it gets a new version about twice a 
 | `prepare.sh` | lays all this on a fresh checkout of `helium-macos` |
 | `package.sh` | puts fnq's programs into the finished app, signs and packs it |
 | `tools/try-app.mjs` | starts the finished app with empty data and looks at what is ours in it |
+| `tools/open-pak.py` | makes a copy of the app in which tests see the closed parts of fnq on pages |
 | `tools/tree.py` | a small source tree for writing a patch, without a hundred gigabytes of Chromium |
 
 ## What is different from Helium
 
 - **Name.** App, menus, settings and translations say FnQ, and internal pages are at `fnq://`. Helium's own tool renames Chromium's texts, and `tools/brand.py` only gives it another name. Where Helium's services, servers or authors are meant, their name stays. Its licenses and credits stay too.
 - **Apart from Helium.** Own bundle (`browser.fnq.FnQ`), own folder for profiles, own key in the Keychain. Both browsers can run next to each other.
-- **fnq inside.** The `extension/` folder is packed into the browser, as Helium does it with uBlock Origin. It keeps its id. The rights that the extension asks for later are there from the start, but it gets no more than its manifest names, and none of the special rights of a built-in part.
+- **fnq inside.** The `extension/` folder is packed into the browser, as Helium does it with uBlock Origin. The same files lie in the app once more, because the browser looks for the scripts that run on sites on the disk. It keeps its id. The rights that the extension asks for later are there from the start, but it gets no more than its manifest names, and none of the special rights of a built-in part.
 - **fnq's programs inside.** They are in `Contents/Helpers`, and the browser looks there first. The data stays where it was, in `~/Library/Application Support/fnq`, so folders, boards, books and passwords are the same as with the extension in Helium. Two small programs, for the calendar and for iCloud Drive, are copied to the data folder, because macOS ties the owner's permission to the exact program.
 - **No updates from Helium.** Its updater is left out of the build. Until FnQ has one of its own, a new version is a new download.
 - **No crash reports.** They stay on the Mac.
@@ -35,6 +36,10 @@ Helium is a set of patches on Chromium, and it gets a new version about twice a 
 GitHub builds it: a push to the branch `build/fnq-engine` starts `.github/workflows/fnq-engine.yml`. It takes many hours, in parts of up to six. The files that our patches change are compiled first, so a mistake shows early.
 
 The app has no Apple certificate. macOS asks before its first start.
+
+## Test
+
+The usual tests also run on the fnq that is built in: `FNQ_INSIDE=1 FNQ_CHROMIUM=<app>/Contents/MacOS/FnQ`. The app must be a copy with programs built for tests (`fnq-host bundle`), or it would use the real data. Tests that change a file of the extension need `tools/open-pak.py`, or do not suit.
 
 ## Next
 
