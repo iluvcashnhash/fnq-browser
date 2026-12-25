@@ -9,6 +9,8 @@ const HOUR = 3_600_000;
 const seen = (ago) => page.evaluate((ms) => (ms === null ? chrome.storage.local.remove("homeSeen") : chrome.storage.local.set({ homeSeen: Date.now() - ms })), ago);
 const opening = (p) => p.locator(".mark").getAttribute("data-opening");
 const outline = (p) => p.locator(".mark g > path").last().getAttribute("d");
+/** The real stars of this minute: from hour to hour there are many more or fewer of them. */
+const SKY = 50;
 /** How many pixels of the sky shine. */
 const lit = (p) => p.evaluate(() => {
   const canvas = document.querySelector("#stars");
@@ -41,7 +43,7 @@ before(async () => {
 after(() => b?.stop());
 
 test("stars shine behind the page, and nobody is asked for them", async () => {
-  await until(async () => await lit(page) > 300, "the stars are there");
+  await until(async () => await lit(page) > SKY, "the stars are there");
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#stars")).zIndex), "-1");
   assert.equal(await page.evaluate(() => document.activeElement.name), "q", "one can type at once");
   assert.deepEqual(asked, []);
@@ -130,7 +132,7 @@ test("with less movement the sky stands and the logo does not turn", async () =>
   const p = await b.context.newPage();
   await p.emulateMedia({ reducedMotion: "reduce" });
   await p.goto(url("newtab.html"));
-  await until(async () => await lit(p) > 200, "the stars are there");
+  await until(async () => await lit(p) > SKY, "the stars are there");
   const logo = await outline(p);
   await p.keyboard.type("почему");
   await p.waitForTimeout(200);
@@ -141,7 +143,7 @@ test("with less movement the sky stands and the logo does not turn", async () =>
 
 test("one switch turns it off and on in all tabs", async () => {
   const p = await fresh();
-  await until(async () => await lit(p) > 300, "the stars are there");
+  await until(async () => await lit(p) > SKY, "the stars are there");
   await options(p, "stars", flip);
   await until(async () => await lit(p) === -1 && await lit(page) === -1, "the sky is gone");
   await p.reload();
@@ -149,14 +151,14 @@ test("one switch turns it off and on in all tabs", async () => {
   assert.equal(await lit(p), -1);
   assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector(".mark")).opacity), "1");
   await options(p, "stars", flip);
-  await until(async () => await lit(p) > 200, "the sky is back");
+  await until(async () => await lit(p) > SKY, "the sky is back");
   await p.close();
 });
 
 test("south of the equator there are stars as well", async () => {
   await page.evaluate(() => chrome.storage.local.set({ skyOff: true, skyPlace: { name: "Sydney", region: "", country: "", latitude: -33.9, longitude: 151.2, zone: "Australia/Sydney" } }));
   const p = await fresh();
-  await until(async () => await lit(p) > 300, "the stars are there");
+  await until(async () => await lit(p) > SKY, "the stars are there");
   await p.close();
 });
 
@@ -171,7 +173,7 @@ test("the sky takes no clicks and a hidden tab draws nothing", async () => {
   assert.equal(await opening(p), null);
   const show = (away) => p.evaluate((v) => { window.away = v; document.dispatchEvent(new Event("visibilitychange")); }, away);
   await show(false);
-  await until(async () => await lit(p) > 300, "the stars come when somebody looks");
+  await until(async () => await lit(p) > SKY, "the stars come when somebody looks");
   await calm(p);
   await show(true);
   await p.waitForTimeout(300);
