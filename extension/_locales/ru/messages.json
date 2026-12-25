@@ -7069,5 +7069,275 @@
   },
   "error_reshape_file": {
     "message": "Это не файл с правилами fnq, или в нём есть недопустимое. Ничего не добавлено."
+  },
+  "filmTitle": {
+    "message": "Знакомство с браузером"
+  },
+  "filmWatch": {
+    "message": "Посмотреть"
+  },
+  "filmWatchText": {
+    "message": "Короткий фильм, который видят новые люди. В нём же переезд из другого браузера."
+  },
+  "filmSkip": {
+    "message": "Пропустить"
+  },
+  "filmNext": {
+    "message": "Дальше"
+  },
+  "filmOpen": {
+    "message": "Открыть браузер"
+  },
+  "filmThrow": {
+    "message": "Брось звезду"
+  },
+  "filmThrowText": {
+    "message": "Потяни её и отпусти. Пусть станет светло."
+  },
+  "filmThrown": {
+    "message": "Теперь видно"
+  },
+  "filmThrownText": {
+    "message": "Каждая точка на своём месте, как за окном."
+  },
+  "filmSky": {
+    "message": "Это небо над тобой сейчас"
+  },
+  "filmSkyText": {
+    "message": "Настоящее, на эту минуту. Проведи по нему: созвездия назовут себя. Такое же будет на каждой новой вкладке."
+  },
+  "filmTabs": {
+    "message": "Вкладки разбегаются"
+  },
+  "filmTabsText": {
+    "message": "Нажми и держи, чтобы собрать их."
+  },
+  "filmFolders": {
+    "message": "Папка держит их вместе"
+  },
+  "filmFoldersText": {
+    "message": "Одна на экране, остальные рядом. Закрываешь папку одним крестиком, и она ничего не забывает."
+  },
+  "filmThought": {
+    "message": "Мысль не теряется"
+  },
+  "filmThoughtText": {
+    "message": "Нажми на выделенную фразу."
+  },
+  "filmKept": {
+    "message": "Фраза уже на доске"
+  },
+  "filmKeptText": {
+    "message": "С адресом страницы, чтобы всегда было видно, откуда она."
+  },
+  "filmWatched": {
+    "message": "За тобой хотят следить"
+  },
+  "filmWatchedText": {
+    "message": "Проведи звездой по красным точкам."
+  },
+  "filmGuarded": {
+    "message": "Дальше она сама"
+  },
+  "filmGuardedText": {
+    "message": "Известная реклама и слежка просто не загружаются. Новая вкладка может их считать, если разрешишь."
+  },
+  "filmMove": {
+    "message": "Забирай своё"
+  },
+  "filmMoveText": {
+    "message": "Прежний браузер останется как был."
+  },
+  "filmMoved": {
+    "message": "Всё на месте"
+  },
+  "filmMovedText": {
+    "message": "Можно начинать с того же места."
+  },
+  "filmAlmost": {
+    "message": "Почти всё на месте"
+  },
+  "filmAlmostText": {
+    "message": "Что не поддалось, можно повторить сейчас или позже."
+  },
+  "filmStar": {
+    "message": "Звезда собрана"
+  },
+  "filmStarText": {
+    "message": "Шесть лучей, и каждый зажгли твои руки."
+  },
+  "filmFolderStudy": {
+    "message": "Учёба"
+  },
+  "filmFolderWork": {
+    "message": "Работа"
+  },
+  "filmFolderTrip": {
+    "message": "Поездка"
+  },
+  "filmArticle": {
+    "message": "Почему звёзды мерцают"
+  },
+  "filmArticleBefore": {
+    "message": "Воздух над нами всё время движется и ломает тонкий луч."
+  },
+  "filmArticleQuote": {
+    "message": "Свет Веги, который виден сегодня, вышел в путь двадцать пять лет назад."
+  },
+  "filmArticleAfter": {
+    "message": "Последние мгновения дороги проходят через атмосферу, и только там он начинает дрожать."
+  },
+  "filmNoteOne": {
+    "message": "Планеты почти не мерцают"
+  },
+  "filmNoteOneKind": {
+    "message": "Моя заметка"
+  },
+  "filmNoteTwo": {
+    "message": "Спросить: видно ли это с самолёта?"
+  },
+  "filmNoteTwoKind": {
+    "message": "Вопрос"
+  },
+  "filmLooks": {
+    "message": "Смотрю, какие браузеры есть на этом Mac."
+  },
+  "filmFrom": {
+    "message": "Откуда переехать"
+  },
+  "filmNowhere": {
+    "message": "Ниоткуда"
+  },
+  "filmWhat": {
+    "message": "Что взять"
+  },
+  "filmSearch": {
+    "message": "Чем искать"
+  },
+  "filmBookmarks": {
+    "message": "Закладки"
+  },
+  "filmHistory": {
+    "message": "История"
+  },
+  "filmPasswords": {
+    "message": "Пароли"
+  },
+  "filmCards": {
+    "message": "Банковские карты"
+  },
+  "filmExtensions": {
+    "message": "Расширения"
+  },
+  "filmBySafe": {
+    "message": "Пароли и карты лягут в хранилище fnq, а не в открытый файл. macOS спросит разрешения, нажми «Разрешить»."
+  },
+  "filmByFile": {
+    "message": "$1 отдаёт пароли только файлом. Покажем, где его взять, и потом поможем удалить."
+  },
+  "filmByShop": {
+    "message": "Расширения скачаются из магазина Chrome через сервер Helium. Возможно, прежний браузер попросят закрыть."
+  },
+  "filmTake": {
+    "message": "Перенести из $1"
+  },
+  "filmFresh": {
+    "message": "Начать с чистого листа"
+  },
+  "filmCode": {
+    "message": "Запасной код от хранилища"
+  },
+  "filmCodeText": {
+    "message": "Запиши его на бумагу: если Touch ID однажды подведёт, откроет только он."
+  },
+  "filmCodeKept": {
+    "message": "Код записан, переносить"
+  },
+  "filmFile": {
+    "message": "Файл с паролями"
+  },
+  "filmFileSafari": {
+    "message": "В Safari открой меню «Файл» и выбери экспорт данных.\nОтметь пароли и банковские карты, сохрани и раскрой архив.\nВыбери здесь файл с паролями, а потом файл с картами."
+  },
+  "filmFileFirefox": {
+    "message": "Открой в прежнем браузере адрес about:logins.\nНажми на три точки и выбери экспорт паролей.\nВыбери здесь сохранённый файл."
+  },
+  "filmFilePick": {
+    "message": "Выбрать файл"
+  },
+  "filmFileSkip": {
+    "message": "Без паролей"
+  },
+  "filmFileEnough": {
+    "message": "Больше файлов нет"
+  },
+  "filmFileMore": {
+    "message": "Уже в хранилище: $1. Можно добавить ещё файл."
+  },
+  "filmFileDelete": {
+    "message": "Удалить этот файл?"
+  },
+  "filmFileDeleteText": {
+    "message": "Всё в нём лежит открыто, и прочесть его может любая программа."
+  },
+  "filmFileLeft": {
+    "message": "Не подошло записей: $1, они есть только в файле."
+  },
+  "filmLeft": {
+    "message": "не взяты"
+  },
+  "filmWaits": {
+    "message": "в очереди"
+  },
+  "filmMoves": {
+    "message": "переносится"
+  },
+  "filmAdded": {
+    "message": "добавлено: $1"
+  },
+  "filmDone": {
+    "message": "готово"
+  },
+  "filmSame": {
+    "message": "уже здесь"
+  },
+  "filmNothing": {
+    "message": "пусто"
+  },
+  "filmSkipped": {
+    "message": "не подошло: $1"
+  },
+  "filmShut": {
+    "message": "Записей не удалось открыть: $1. Похоже, браузер зашифровал их другим ключом."
+  },
+  "filmNoCvc": {
+    "message": "Код с обратной стороны карты не переносится, браузеры обычно его не хранят."
+  },
+  "filmMasked": {
+    "message": "Карт, от которых браузер знает только последние цифры: $1. Их нужно вписать вручную."
+  },
+  "filmAgain": {
+    "message": "Ещё раз"
+  },
+  "filmSafariShut": {
+    "message": "macOS не пустила к данным Safari. Разреши этому браузеру полный доступ к диску в настройках конфиденциальности."
+  },
+  "filmNoData": {
+    "message": "$1 не отдал эти данные. Закрой его и попробуй ещё раз."
+  },
+  "filmNoExtensions": {
+    "message": "Расширения не перенеслись. Закрой прежний браузер и попробуй ещё раз."
+  },
+  "engineYandex": {
+    "message": "Яндекс"
+  },
+  "error_browser_key_denied": {
+    "message": "macOS не дала ключ от паролей. Попробуй ещё раз и нажми «Разрешить». «Всегда разрешать» не нужно."
+  },
+  "error_browser_key_missing": {
+    "message": "В связке ключей нет ключа этого браузера, без него пароли не открыть."
+  },
+  "error_browser_files": {
+    "message": "Файлы того браузера не читаются. Закрой его и попробуй ещё раз."
   }
 }

@@ -5,7 +5,7 @@ import { openMenu } from "./lib/menu.js";
 import { noteOf } from "./lib/note.js";
 import { countTime } from "./lib/goal.js";
 import { taskLine } from "./lib/tasks.js";
-import { bookAt, bookUrl, googleUrl } from "./lib/web.js";
+import { bookAt, bookUrl, searchUrl } from "./lib/web.js";
 import { askNote, removeBook, renameBook } from "./lib/book/dialogs.js";
 import { FlowView } from "./lib/book/flow.js";
 import { paint, placeUnder, selected } from "./lib/book/letters.js";
@@ -279,7 +279,7 @@ function showPop(what, box) {
         toast(t("helperStickerSaved"));
       }) },
       { label: t("findInBook"), icon: "search", run: attempt(() => { leave(); return openSearch(text.slice(0, 200)); }) },
-      { label: t("findOnWeb"), icon: "page", run: attempt(() => chrome.tabs.create({ windowId, url: googleUrl(text.slice(0, 500)) })) },
+      { label: t("findOnWeb"), icon: "page", run: attempt(() => chrome.tabs.create({ windowId, url: searchUrl(text.slice(0, 500)) })) },
     ])),
   );
   pop.hidden = false;

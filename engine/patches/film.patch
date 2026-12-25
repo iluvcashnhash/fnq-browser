@@ -1,0 +1,227 @@
+A film for new people instead of Helium's setup page. It is a page of fnq, extension/welcome.html, and
+the setup page works for it in the background: only fnq may open it with something after the #.
+
+--- a/chrome/browser/extensions/extension_tab_util.cc
++++ b/chrome/browser/extensions/extension_tab_util.cc
+@@ -64,6 +64,7 @@
+ #include "extensions/common/mojom/context_type.mojom.h"
+ #include "extensions/common/permissions/permissions_data.h"
+ #include "third_party/blink/public/common/chrome_debug_urls.h"
++#include "third_party/fnq/extension_id.h"
+ #include "ui/base/mojom/window_open_disposition.mojom.h"
+ #include "ui/base/page_transition_types.h"
+ #include "url/gurl.h"
+@@ -1185,6 +1186,14 @@ base::expected<GURL, std::string> ExtensionTabUtil::PrepareURLForNavigation(
+     return base::unexpected(kCannotNavigateToInternalPage);
+   }
+ 
++  // The setup page does what stands after the #: it brings over the data of
++  // another browser and chooses the search engine. Only fnq may ask for that.
++  if (extension && url.SchemeIs(content::kChromeUIScheme) &&
++      url.host() == chrome::kHeliumSetupHost && url.has_ref() &&
++      extension->id() != fnq::kExtensionId) {
++    return base::unexpected(kCannotNavigateToInternalPage);
++  }
++
+   // Don't let the extension navigate directly to file scheme pages, unless
+   // they have file access.
+   if (extension && IsFileUrl(url) &&
+--- a/chrome/browser/ui/startup/BUILD.gn
++++ b/chrome/browser/ui/startup/BUILD.gn
+@@ -195,6 +195,7 @@ source_set("impl") {
+     "//third_party/blink/public:runtime_features_for_public",
+     "//third_party/crashpad/crashpad/client",
+     "//third_party/crashpad/crashpad/util",
++    "//third_party/fnq:id",
+     "//ui/base",
+     "//ui/gfx:native_ui_types",
+     "//url",
+--- a/chrome/browser/ui/startup/startup_browser_creator_impl.cc
++++ b/chrome/browser/ui/startup/startup_browser_creator_impl.cc
+@@ -18,6 +18,7 @@
+ #include "base/files/file_path.h"
+ #include "base/functional/bind.h"
+ #include "base/not_fatal_until.h"
++#include "base/strings/strcat.h"
+ #include "base/time/time.h"
+ #include "base/types/optional_util.h"
+ #include "base/version.h"
+@@ -70,6 +71,8 @@
+ #include "components/prefs/pref_service.h"
+ #include "content/public/browser/storage_partition.h"
+ #include "content/public/common/content_switches.h"
++#include "extensions/common/constants.h"
++#include "third_party/fnq/extension_id.h"
+ #include "ui/base/mojom/window_open_disposition.mojom.h"
+ #include "ui/base/page_transition_types.h"
+ #include "url/gurl.h"
+@@ -657,7 +660,11 @@ StartupBrowserCreatorImpl::DetermineStartupTabs(
+       base::CommandLine::ForCurrentProcess()->HasSwitch(switches::kNoFirstRun);
+   if (!is_incognito_or_guest && !no_first_run) {
+     if (!profile_->GetPrefs()->GetBoolean(prefs::kHeliumDidOnboarding)) {
+-      UrlsToTabs({GURL(chrome::kHeliumSetupURL)}, &tabs);
++      // Shown once, also when somebody closes it halfway.
++      profile_->GetPrefs()->SetBoolean(prefs::kHeliumDidOnboarding, true);
++      UrlsToTabs({GURL(base::StrCat({extensions::kExtensionScheme, "://",
++                                     fnq::kExtensionId, "/welcome.html"}))},
++                 &tabs);
+       return {tabs, LaunchResult::kWithGivenUrls};
+     }
+   }
+--- a/chrome/browser/ui/webui/settings/import_data_handler.cc
++++ b/chrome/browser/ui/webui/settings/import_data_handler.cc
+@@ -245,6 +245,9 @@ void ImportDataHandler::SendBrowserProfileData(const std::string& callback_id) {
+     browser_profile.Set("name", source_profile.importer_name);
+     browser_profile.Set("index", static_cast<int>(i));
+     browser_profile.Set("profileName", source_profile.profile);
++    // Tells profiles with the same name apart.
++    browser_profile.Set("folder",
++                        source_profile.source_path.BaseName().AsUTF8Unsafe());
+     browser_profile.Set("history",
+                         (browser_services & user_data_importer::HISTORY) != 0);
+     browser_profile.Set(
+--- a/components/helium_onboarding/src/lib/cr/import_data_browser_proxy.ts
++++ b/components/helium_onboarding/src/lib/cr/import_data_browser_proxy.ts
+@@ -15,6 +15,7 @@ export interface BrowserProfile {
+   name: string;
+   index: number;
+   profileName: string;
++  folder?: string;
+   history: boolean;
+   favorites: boolean;
+   passwords: boolean;
+--- /dev/null
++++ b/components/helium_onboarding/src/lib/fnq.ts
+@@ -0,0 +1,107 @@
++/**
++ * What fnq's film for new people needs from the browser: which browsers are on this Mac, bringing their data over and
++ * the choice of a search engine. An extension can do none of this, so the film opens this page in a tab in the
++ * background and writes what it wants after the #. The answer appears in the same place. The browser lets only fnq
++ * open this page with something after the #.
++ */
++import { get } from "svelte/store";
++import * as cr from "./cr";
++import { importableProfiles, importProfile, loadImportableProfiles, type WhatToImport } from "./browser/importer";
++import { setPref, type PrefKey, type Preferences } from "./browser/prefs";
++
++type Task = {
++    /** Which question this answers. */
++    n: number;
++    profile?: number;
++    what?: WhatToImport;
++    search?: string;
++    /** Nothing comes after this, so the tab may be closed. */
++    last?: boolean;
++};
++
++const YANDEX = [
++    "Яндекс",
++    "yandex.ru",
++    "https://yandex.ru/search/?text=%s",
++    "https://suggest.yandex.ru/suggest-ff.cgi?part=%s",
++] as const;
++const ADDRESS: Record<string, string> = {
++    google: "www.google.",
++    duckduckgo: "duckduckgo.com",
++    yandex: "yandex.ru/search",
++};
++
++const answer = (name: string, value: unknown) =>
++    location.replace(`#fnq-${name}=${encodeURIComponent(JSON.stringify(value))}`);
++
++const profiles = async () => {
++    await loadImportableProfiles();
++    return get(importableProfiles);
++};
++
++const engineOf = (state: cr.SearchEnginesInfo, name: string) =>
++    [...state.defaults, ...state.actives, ...state.others].find(e => e.url.includes(ADDRESS[name]));
++
++const chooseSearch = async (name: string) => {
++    const browser = cr.SearchEnginesBrowserProxyImpl.getInstance();
++    let engine = engineOf(await browser.getSearchEnginesList(), name);
++    if (!engine && name === "yandex") {
++        chrome.send("searchEngineEditStarted", [null]);
++        browser.searchEngineEditCompleted(...YANDEX);
++        engine = engineOf(await browser.getSearchEnginesList(), name);
++    }
++    if (!engine) throw new Error(`no ${name}`);
++    if (!engine.default) browser.setDefaultSearchEngine(engine.id, cr.ChoiceMadeLocation.OTHER, null);
++};
++
++/** Extensions come through Helium's service. Whoever asks for them agrees to it, and to none of the other services. */
++const allowExtensions = async () => {
++    const now = await cr.sendWithPromise<Preferences>("getPrefs");
++    if (!now["services.user_consented"]) {
++        const others = Object.keys(now).filter(name =>
++            name.startsWith("services.") &&
++            typeof now[name as PrefKey] === "boolean" &&
++            !["services.enabled", "services.ext_proxy", "services.user_consented"].includes(name)
++        );
++        for (const name of others) await setPref(name as PrefKey, false);
++    }
++    await setPref("services.ext_proxy", true);
++    await setPref("services.enabled", true);
++    await setPref("services.user_consented", true);
++};
++
++const work = async ({ n, profile, what, search, last }: Task) => {
++    const failed: string[] = [];
++    if (search) await chooseSearch(search).catch(() => failed.push("search"));
++    if (profile !== undefined && what) {
++        try {
++            if (what.extensions) await allowExtensions();
++            const found = (await profiles()).find(p => p.id === profile);
++            if (!found) throw new Error("gone");
++            await importProfile(found.index, what);
++        } catch {
++            failed.push("import");
++        }
++    }
++    answer(last ? "end" : "done", { n, failed });
++};
++
++const listen = () => {
++    const [, name, value] = /^#fnq-(list|take)(?:=(.*))?$/.exec(location.hash) ?? [];
++    if (name === "list") {
++        profiles().then(
++            all => answer("found", all.map(({ id, name, profileName, folder, history, favorites, extensions }) =>
++                ({ id, name, profileName, folder, history, favorites, extensions }))),
++            () => answer("found", []),
++        );
++    }
++    if (name === "take") work(JSON.parse(decodeURIComponent(value)));
++};
++
++/** Whether fnq's film has opened this page. Then there is nothing to show. */
++export const servesFilm = () => {
++    if (!location.hash.startsWith("#fnq-")) return false;
++    addEventListener("hashchange", listen);
++    listen();
++    return true;
++};
+--- a/components/helium_onboarding/src/main.ts
++++ b/components/helium_onboarding/src/main.ts
+@@ -5,13 +5,14 @@ import "@fontsource-variable/instrument-sans/index.css";
+ import "@imput/helium-prism/styles.css";
+ import './app.css'
+ import { initStrings, s } from './lib/strings';
++import { servesFilm } from './lib/fnq';
+ 
+-await initStrings();
+-document.title = s.page.title;
+-const { default: App } = await import('./App.svelte');
++if (!servesFilm()) {
++    await initStrings();
++    document.title = s.page.title;
++    const { default: App } = await import('./App.svelte');
+ 
+-const app = mount(App, {
+-    target: document.getElementById('app')!,
+-})
+-
+-export default app
++    mount(App, {
++        target: document.getElementById('app')!,
++    });
++}
