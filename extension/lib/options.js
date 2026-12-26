@@ -8,6 +8,7 @@ import * as backup from "./backup-view.js";
 import * as blocked from "./blocked.js";
 import * as eyes from "./eyes.js";
 import * as helper from "./helper.js";
+import * as login from "./login.js";
 import { memoryPart } from "./memory-view.js";
 import * as mini from "./mini.js";
 import * as opening from "./opening.js";
@@ -21,9 +22,9 @@ const dialog = $("#options");
 const area = chrome.storage.local;
 const EYES = "eyes.html";
 
-const hiddenSites = (key) => ({ hidden }) => {
-  if (!hidden.length) return [];
-  return [el("p", {}, t(`${key}Hidden`, hidden.length)), el("div", { class: "row sites" }, ...hidden.map((site) =>
+const hiddenSites = (key) => ({ hidden, never = hidden }) => {
+  if (!never.length) return [];
+  return [el("p", {}, t(`${key}Hidden`, never.length)), el("div", { class: "row sites" }, ...never.map((site) =>
     el("button", { type: "button", class: "button", title: t(`${key}ShowAgain`, site), "aria-label": t(`${key}ShowAgain`, site), onclick: attempt(() => send({ action: `${key}_show`, site })) }, icon("undo"), site)))];
 };
 
@@ -39,6 +40,7 @@ function tableSites() {
 
 /** In the order in which they are offered. `state` tells what is `on`, and `more` what else to show then, or `always`. */
 const PARTS = [
+  { key: "login", access: login.PAGES, state: () => send({ action: "login" }), more: hiddenSites("login") },
   { key: "helper", access: helper.PAGES, state: () => send({ action: "helper" }), more: hiddenSites("helper") },
   { key: "video", access: helper.PAGES, state: () => send({ action: "video" }), more: videoStep },
   { key: "mini", access: helper.PAGES, state: () => send({ action: "mini" }), more: () => [] },
@@ -122,7 +124,7 @@ dialog.append(el("header", {}, el("h2", {}, t("options")), el("button", { class:
   ...PARTS.map(({ key }) => el("section", { data: { part: key } })), backup.section(dialog),
   el("section", {}, el("header", {}, el("h3", {}, t("filmTitle")), el("button", { type: "button", class: "button", onclick: attempt(() => chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") })) }, t("filmWatch"))), el("p", { class: "muted" }, t("filmWatchText"))));
 $("#options-open").addEventListener("click", () => dialog.showModal());
-for (const { onChange } of [memoryPart, helper, eyes, video, mini, upload, blocked, table, sky, opening]) onChange(draw);
+for (const { onChange } of [login, memoryPart, helper, eyes, video, mini, upload, blocked, table, sky, opening]) onChange(draw);
 area.onChanged.addListener((change) => { if (change.answered) draw(); });
 // Not awaited: the new tab runs only after this file, and must not stay empty while the worker is busy.
 draw().catch((e) => console.warn("fnq:", e.code, e.message));

@@ -4,6 +4,7 @@
  */
 import { PAGES } from "./helper.js";
 import { redact } from "./redact.js";
+import { say } from "./tab-badge.js";
 
 const SCRIPT = { id: "memory", js: ["page-parts.js", "page-read.js"], matches: PAGES.origins, runAt: "document_idle" };
 const local = chrome.storage.local;
@@ -53,13 +54,12 @@ async function put(tabId, news) {
   await session.set({ [keyOf(tabId)]: news });
   const count = news.found === "everything" ? "•" : news.found === "changes" ? String(news.changes.length + news.more) : "";
   // On the button of the browser, where no page can look.
-  await chrome.action.setBadgeBackgroundColor({ tabId, color: COLOR }).catch(() => {});
-  await chrome.action.setBadgeText({ tabId, text: count || null }).catch(() => {});
+  await say(tabId, "memory", count, COLOR);
   tell("news", { tab: tabId });
 }
 async function forgetTab(tabId) {
   await session.remove(keyOf(tabId));
-  await chrome.action.setBadgeText({ tabId, text: null }).catch(() => {});
+  await say(tabId, "memory", null);
 }
 
 const tidy = (blocks) => blocks.map(({ kind, text }) => ({ kind: String(kind), text: redact(String(text)) }));

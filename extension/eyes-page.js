@@ -20,7 +20,7 @@ const AT_ONCE = 12_000; // elements that are read in one go
 const FEW = 2500; // as many can be read with the rules on
 const HUGE = 10_000; // a page this large is not read again as a whole before a sample shows that it has changed
 const PLATE = "#e4e6ef"; // behind pictures with see-through parts that were made for a light page
-const SKIP = new Set(["HEAD", "SCRIPT", "STYLE", "LINK", "META", "TITLE", "BASE", "TEMPLATE", "NOSCRIPT", "BR", "WBR", "SOURCE", "TRACK", "PARAM", "AREA", "MAP", "IFRAME", "FRAME", "OBJECT", "EMBED", "VIDEO", "CANVAS", "AUDIO", "FNQ-HELPER", "FNQ-PLAYER", "FNQ-UPLOAD"]);
+const SKIP = new Set(["HEAD", "SCRIPT", "STYLE", "LINK", "META", "TITLE", "BASE", "TEMPLATE", "NOSCRIPT", "BR", "WBR", "SOURCE", "TRACK", "PARAM", "AREA", "MAP", "IFRAME", "FRAME", "OBJECT", "EMBED", "VIDEO", "CANVAS", "AUDIO", "FNQ-HELPER", "FNQ-LOGIN", "FNQ-PLAYER", "FNQ-UPLOAD"]);
 const FIELDS = new Set(["INPUT", "TEXTAREA", "SELECT", "BUTTON"]);
 const LINES = new Set(["P", "LI", "DD", "BLOCKQUOTE"]);
 /** Their letters are drawings, and gaps or another weight would break them. */

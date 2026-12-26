@@ -22,6 +22,7 @@ pub mod store;
 pub mod tables;
 pub mod vault;
 pub mod vault_api;
+mod vault_hold;
 pub mod vault_item;
 
 #[derive(Debug, thiserror::Error)]

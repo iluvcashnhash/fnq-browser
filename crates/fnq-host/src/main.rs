@@ -2,6 +2,9 @@
 //!
 //! The browser starts this program and talks to it over standard input and output.
 
+#[cfg(all(feature = "trial-data", feature = "insecure-test-key"))]
+compile_error!("a trial by hand needs the real key");
+
 mod agent;
 mod agent_setup;
 mod antivirus;
@@ -81,13 +84,16 @@ fn main() -> ExitCode {
     }
 }
 
+/// The name of the data folder. A trial must never reach the owner's real data.
+const NAME: &str = if cfg!(feature = "trial-data") { "fnq-trial" } else { "fnq" };
+
 /// Where fnq keeps its own data, apart from any browser profile.
 pub fn data_dir() -> io::Result<PathBuf> {
     #[cfg(feature = "insecure-test-key")]
     if let Some(dir) = std::env::var_os("FNQ_TEST_DIR") {
         return Ok(dir.into());
     }
-    Ok(home()?.join("Library/Application Support/fnq"))
+    Ok(home()?.join("Library/Application Support").join(NAME))
 }
 
 pub fn home() -> io::Result<PathBuf> {
@@ -274,4 +280,13 @@ pub(crate) fn notice(out: &Output, event: &Value) -> io::Result<()> {
 fn send(out: &Output, bytes: &[u8]) -> io::Result<()> {
     let mut out = out.lock().map_err(|_| io::Error::other("output lock"))?;
     wire::write(&mut *out, bytes)
+}
+
+#[cfg(all(test, not(feature = "insecure-test-key")))]
+mod tests {
+    #[test]
+    fn a_trial_has_its_own_data() {
+        let name = if cfg!(feature = "trial-data") { "fnq-trial" } else { "fnq" };
+        assert!(super::data_dir().unwrap().ends_with(name));
+    }
 }

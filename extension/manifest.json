@@ -39,6 +39,7 @@
     "chat": { "description": "__MSG_openChat__" },
     "recent-tab": { "description": "__MSG_recentTab__" },
     "read-aloud": { "description": "__MSG_readAloud__" },
+    "login-fill": { "description": "__MSG_loginStar__" },
     "clear": { "description": "__MSG_clearMenu__" },
     "eyes-site": { "description": "__MSG_eyesMenu__" },
     "windows": { "description": "__MSG_openWindows__" },

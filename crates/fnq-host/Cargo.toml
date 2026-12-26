@@ -8,6 +8,8 @@ repository.workspace = true
 [features]
 # For automated tests only: keeps the key in a file next to the data.
 insecure-test-key = []
+# For trying out by hand: real Touch ID, but a data folder and a key of their own. Never in a release.
+trial-data = []
 
 [dependencies]
 fnq-core = { path = "../fnq-core" }

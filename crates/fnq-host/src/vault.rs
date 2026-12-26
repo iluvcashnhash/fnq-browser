@@ -66,7 +66,7 @@ impl Service {
             };
             if let Some(lines) = child.stdout.take() {
                 for _ in BufReader::new(lines).lines().map_while(|l| l.ok()) {
-                    with(&session, &out, &Session::lock);
+                    with(&session, &out, &Session::shut);
                 }
             }
         });

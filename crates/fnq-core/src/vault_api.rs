@@ -13,8 +13,11 @@ use crate::api::{Desktop, MAX_NAME, Pick, clip, page, web_url};
 use crate::browsers::{Found, sources};
 use crate::store::Record;
 use crate::vault::{Key, Method, Slot, SlotKind, Vault, new_password, new_recovery, slots};
+use crate::vault_hold::{Held, Waiting, belongs, brief, has_password, logins_of, name, same_name};
 use crate::vault_item::{Secret, VaultData, VaultItem};
 use crate::{Error, Result, new_id, otp};
+
+pub use crate::vault_hold::HOLD_MS;
 
 /// Without use for this long, the vault locks itself.
 pub const IDLE_MS: i64 = 5 * 60 * 1000;
@@ -69,6 +72,17 @@ pub enum VaultRequest {
     VaultBrowsers {},
     /// `source` is an id from [`VaultRequest::VaultBrowsers`].
     VaultBrowserImport { source: String, passwords: bool, cards: bool },
+    /// Keeps a login that was typed on a site, in memory only, until the owner answers.
+    VaultHold { site: String, username: String, password: Secret, fresh: bool },
+    /// What to ask about it. Never tells the password.
+    VaultOffer { offer: String },
+    /// Saves it as a new login, or as the new password of `login`.
+    VaultKeep { offer: String, login: Option<String>, username: String },
+    /// Forgets one, or all.
+    VaultDrop { offer: Option<String> },
+    VaultForSite { site: String },
+    /// The current one-time code, for a site of this login.
+    VaultFillCode { id: String, origin: String },
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -87,6 +101,7 @@ pub struct Session {
     /// A shown recovery code that has not been typed back yet.
     pending: Option<(Zeroizing<String>, Method)>,
     imported: Option<PathBuf>,
+    waiting: Waiting,
     last_use: i64,
     /// Counts lock requests. An unlock that began before one must not win.
     locks: u64,
@@ -96,7 +111,7 @@ pub struct Session {
 
 impl Session {
     pub fn new(path: PathBuf) -> Self {
-        Session { path, open: None, pending: None, imported: None, last_use: 0, locks: 0, closed: false }
+        Session { path, open: None, pending: None, imported: None, waiting: Waiting::default(), last_use: 0, locks: 0, closed: false }
     }
 
     pub fn lock(&mut self) {
@@ -107,8 +122,15 @@ impl Session {
         }
     }
 
+    /// Locks and also forgets the logins that wait for an answer, for when the owner leaves.
+    pub fn shut(&mut self) {
+        self.lock();
+        self.waiting.clear();
+    }
+
     /// Locks after [`IDLE_MS`] of real time, asleep or awake.
     pub fn tick(&mut self, now: i64) {
+        self.waiting.tick(now);
         // The clock may also have been set back, which must not keep the vault open for long.
         if self.open.is_some() && now.saturating_sub(self.last_use).saturating_abs() >= IDLE_MS {
             self.lock();
@@ -190,7 +212,7 @@ pub fn handle(session: &Mutex<Session>, request: VaultRequest, desktop: &dyn Vau
             opened(session, Vault::unlock_with_code(&path, code.expose())?, locks, desktop)
         }
         VaultRequest::VaultLock {} => {
-            enter(session)?.lock();
+            enter(session)?.shut();
             Ok(Value::Null)
         }
         VaultRequest::VaultEnableTouch {} => {
@@ -286,11 +308,10 @@ pub fn handle(session: &Mutex<Session>, request: VaultRequest, desktop: &dyn Vau
         }
         VaultRequest::VaultFill { id, origin } => {
             let item = get(enter(session)?.vault(now())?, &id)?;
-            let VaultData::Login { sites, username, password, .. } = &item.data else {
+            let VaultData::Login { username, password, .. } = &item.data else {
                 return Err(Error::NotFound);
             };
-            let origin = site(&origin)?;
-            if item.trashed || !sites.iter().any(|s| same_site(s, &origin)) {
+            if !belongs(&item, &site(&origin)?) {
                 return Err(Error::WrongSite);
             }
             Ok(json!({ "username": username, "password": password }))
@@ -367,7 +388,125 @@ pub fn handle(session: &Mutex<Session>, request: VaultRequest, desktop: &dyn Vau
                 Ok(json!({ "passwords": passwords, "cards": cards }))
             })
         }
+
+        VaultRequest::VaultHold { site, username, password, fresh } => {
+            let mut s = enter(session)?;
+            let now = now();
+            s.tick(now);
+            Ok(json!({ "offer": s.waiting.add(&site, &username, password, fresh, now)? }))
+        }
+        VaultRequest::VaultOffer { offer } => {
+            let mut s = enter(session)?;
+            // fnq asks by itself, so this is not the person using the vault.
+            s.tick(now());
+            s.waiting.get(&offer)?.question(s.open.as_ref().map(|v| &v.store))
+        }
+        VaultRequest::VaultKeep { offer, login, username } => {
+            let mut s = enter(session)?;
+            let now = now();
+            s.tick(now);
+            let held = s.waiting.get(&offer)?;
+            let done = keep_held(s.vault(now)?, &held, login, &username, now)?;
+            if done.get("done").is_some() {
+                s.waiting.drop_one(&offer);
+            }
+            Ok(done)
+        }
+        VaultRequest::VaultDrop { offer } => {
+            let mut s = enter(session)?;
+            match offer {
+                Some(id) => s.waiting.drop_one(&id),
+                None => s.waiting.clear(),
+            }
+            Ok(Value::Null)
+        }
+        VaultRequest::VaultForSite { site: address } => {
+            let origin = site(&address)?;
+            let logins: Vec<Value> = logins_of(&enter(session)?.vault(now())?.store, &origin)?
+                .iter()
+                .map(|i| {
+                    let mut line = brief(i);
+                    line["otp"] = outline(i)["otp"].take();
+                    line
+                })
+                .collect();
+            Ok(json!({ "logins": logins }))
+        }
+        VaultRequest::VaultFillCode { id, origin } => {
+            let item = get(enter(session)?.vault(now())?, &id)?;
+            if !belongs(&item, &site(&origin)?) {
+                return Err(Error::WrongSite);
+            }
+            let VaultData::Login { otp, .. } = &item.data else { return Err(Error::NotFound) };
+            Ok(json!({ "code": &*otp::code(otp.expose(), now())?.text }))
+        }
     }
+}
+
+/// The name decides: a second login with a name that this site already has is never made silently.
+fn keep_held(vault: &Vault, held: &Held, login: Option<String>, username: &str, now: i64) -> Result<Value> {
+    vault.write(|store| {
+        let before = match login {
+            Some(id) => {
+                let item = get(vault, &id)?;
+                if !belongs(&item, &held.site) {
+                    return Err(Error::WrongSite);
+                }
+                // The owner agreed to replace the password of the name that was on the screen, and of no other.
+                if !same_name(name(&item), username) {
+                    return Ok(json!({ "exists": brief(&item) }));
+                }
+                Some(item)
+            }
+            None => {
+                let named: Vec<VaultItem> =
+                    logins_of(store, &held.site)?.into_iter().filter(|i| same_name(name(i), username)).collect();
+                if named.iter().any(|i| has_password(i, &held.password)) {
+                    return Ok(json!({ "done": "same" }));
+                }
+                if let Some(item) = named.first() {
+                    return Ok(json!({ "exists": brief(item) }));
+                }
+                None
+            }
+        };
+        if before.as_ref().is_some_and(|i| has_password(i, &held.password)) {
+            return Ok(json!({ "done": "same" }));
+        }
+        let updated = before.is_some();
+        let item = match before {
+            Some(mut item) => {
+                let mut data = item.data.clone();
+                if let VaultData::Login { password, .. } = &mut data {
+                    *password = held.password.clone();
+                }
+                item.data = checked(data, Some(&item.data))?;
+                item.updated = now;
+                item
+            }
+            None => {
+                let data = VaultData::Login {
+                    sites: vec![held.site.clone()],
+                    username: username.to_owned(),
+                    password: held.password.clone(),
+                    old: Vec::new(),
+                    otp: Secret::default(),
+                };
+                let data = checked(data, None)?;
+                VaultItem {
+                    id: new_id()?,
+                    title: clip(&default_title(&data), MAX_NAME),
+                    note: Secret::default(),
+                    trashed: false,
+                    created: now,
+                    updated: now,
+                    data,
+                }
+            }
+        };
+        put(vault, &item)?;
+        Ok(json!({ "done": if updated { "updated" } else { "saved" } }))
+    })
 }
 
 fn confirm(session: &Mutex<Session>, typed: &Secret, desktop: &dyn VaultDesktop) -> Result<Value> {
@@ -493,7 +632,7 @@ fn default_title(data: &VaultData) -> String {
     }
 }
 
-fn check_len(text: &str) -> Result<()> {
+pub(crate) fn check_len(text: &str) -> Result<()> {
     if text.len() > MAX_FIELD { Err(Error::Invalid("the text is too long")) } else { Ok(()) }
 }
 
@@ -549,7 +688,7 @@ fn checked(data: VaultData, before: Option<&VaultData>) -> Result<VaultData> {
 }
 
 /// Reduces an address to its origin. A bare name such as `example.com` means https.
-fn site(text: &str) -> Result<String> {
+pub(crate) fn site(text: &str) -> Result<String> {
     let text = text.trim();
     let url = if text.contains("://") { web_url(text)? } else { web_url(&format!("https://{text}"))? };
     Ok(url.origin().ascii_serialization())
@@ -557,7 +696,7 @@ fn site(text: &str) -> Result<String> {
 
 /// Same scheme, host and port. `www.` is the only difference allowed: anything
 /// looser would hand a login to whoever controls a neighbouring subdomain.
-fn same_site(a: &str, b: &str) -> bool {
+pub(crate) fn same_site(a: &str, b: &str) -> bool {
     let bare = |s: &str| s.replacen("://www.", "://", 1);
     bare(a) == bare(b)
 }

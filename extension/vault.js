@@ -37,6 +37,9 @@ async function allItems() {
   return out;
 }
 let tab = null;
+/** The window for signing in leads here, to a site that has no login yet. */
+let add = new URLSearchParams(location.search).get("add");
+$("#back").hidden = Boolean(add);
 
 async function refresh() {
   try {
@@ -57,7 +60,11 @@ async function refresh() {
   }
   $("#lock").hidden = $("#more").hidden = !status.unlocked;
   if (code) return; // the code, or the field to repeat it, stays on screen
-  if (status.unlocked) return showItems();
+  if (status.unlocked) {
+    showItems();
+    if (add) { const sites = [add]; add = null; await edit("login", null, { sites }); }
+    return;
+  }
   view.replaceChildren(status.exists ? locked() : welcome());
 }
 

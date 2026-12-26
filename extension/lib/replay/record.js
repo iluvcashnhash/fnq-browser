@@ -4,6 +4,7 @@
  * comes from the browser.
  */
 import { CUT, redact } from "../redact.js";
+import { say } from "../tab-badge.js";
 import { literal } from "./values.js";
 
 const t = chrome.i18n.getMessage;
@@ -68,10 +69,7 @@ const pillOf = (draft) => ({
 });
 const stateFor = (draft, tabId) => (active(draft) && draft.tab === tabId ? { on: true, paused: draft.paused, pill: pillOf(draft) } : { on: false });
 
-const badge = async (tabId, text) => {
-  await chrome.action.setBadgeBackgroundColor({ tabId, color: "#c9342f" });
-  await chrome.action.setBadgeText({ tabId, text });
-};
+const badge = (tabId, text) => say(tabId, "replay", text, "#c9342f");
 let shown = null;
 async function show(draft) {
   const tab = active(draft) ? draft.tab : null;

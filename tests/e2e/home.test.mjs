@@ -252,7 +252,9 @@ test("in a narrow window the column waits behind a button", async () => {
 
 test("the new tab asks one thing at a time, and an answer takes the question away for good", async () => {
   const ask = page.locator("#ask"), title = ask.locator("h2");
-  assert.equal(await title.innerText(), await msg("helperTitle"));
+  assert.equal(await title.innerText(), await msg("loginTitle"));
+  await ask.locator(".no").click();
+  await until(async () => await title.innerText() === await msg("helperTitle"), "the second question");
   assert.equal(await page.locator("#blocked").isVisible(), false, "no numbers before anything is counted");
   await ask.locator(".no").click();
   await until(async () => await title.innerText() === await msg("videoTitle"), "the next question");
@@ -263,11 +265,11 @@ test("the new tab asks one thing at a time, and an answer takes the question awa
   await page.locator("#options").waitFor();
   await page.locator("#options [data-part=video] code").waitFor(); // the step that only a person can do
   await page.keyboard.press("Escape");
-  await until(async () => await title.innerText() === await msg("miniTitle"), "the third question");
+  await until(async () => await title.innerText() === await msg("miniTitle"), "the fourth question");
   await options(page, "video", flip);
   await until(async () => !(await b.send(page, { action: "video" })).ok.on, "it is off");
   await ask.locator(".no").click();
-  await until(async () => await title.innerText() === await msg("uploadTitle"), "the fourth question, and not the one about videos again");
+  await until(async () => await title.innerText() === await msg("uploadTitle"), "the fifth question, and not the one about videos again");
   await ask.locator(".no").click();
   await until(async () => await title.innerText() === await msg("eyesTitle"), "the fifth question");
   await ask.locator(".no").click();

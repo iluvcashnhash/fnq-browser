@@ -21,13 +21,17 @@ pub trait KeyStore {
     fn delete(&self, name: &str) -> Result<(), String>;
 }
 
+/// Where the keys lie in the Keychain.
+#[cfg(not(feature = "insecure-test-key"))]
+const SERVICE: &str = if cfg!(feature = "trial-data") { "fnq-browser-trial" } else { "fnq-browser" };
+
 #[cfg(feature = "insecure-test-key")]
 pub fn keys(dir: &Path) -> impl KeyStore {
     TestFile(dir.join("insecure-test.key"))
 }
 #[cfg(not(feature = "insecure-test-key"))]
 pub fn keys(_: &Path) -> impl KeyStore {
-    Keychain("fnq-browser")
+    Keychain(SERVICE)
 }
 
 pub fn load(dir: &Path, data: &Path) -> Result<Key, Failure> {
