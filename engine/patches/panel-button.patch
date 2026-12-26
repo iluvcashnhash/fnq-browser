@@ -1,5 +1,6 @@
 fnq's button in the toolbar stands apart from the extensions, behind a line, with its name next to the icon. A click
-on it also closes the panel. New people have it from the start. The name is the title of the action in the manifest.
+on it also closes the panel, unless a small window of fnq waits behind it. New people have it from the start. The
+name is the title of the action in the manifest.
 
 --- a/chrome/browser/ui/views/extensions/BUILD.gn
 +++ b/chrome/browser/ui/views/extensions/BUILD.gn
@@ -21,7 +22,13 @@ on it also closes the panel. New people have it from the start. The name is the 
  #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
  #include "chrome/browser/user_education/user_education_service.h"
  #include "chrome/browser/user_education/user_education_service_factory.h"
-@@ -59,6 +60,7 @@
+@@ -56,9 +57,13 @@
+ #include "components/tabs/public/tab_interface.h"
+ #include "components/user_education/common/feature_promo/feature_promo_controller.h"
+ #include "content/public/browser/web_contents.h"
++#include "extensions/browser/extension_action.h"
++#include "extensions/browser/extension_action_manager.h"
++#include "extensions/browser/extension_registry.h"
  #include "extensions/browser/extension_util.h"
  #include "extensions/common/extension_features.h"
  #include "extensions/common/extension_id.h"
@@ -29,7 +36,7 @@ on it also closes the panel. New people have it from the start. The name is the 
  #include "ui/base/dragdrop/drag_drop_types.h"
  #include "ui/base/dragdrop/mojom/drag_drop_types.mojom.h"
  #include "ui/base/l10n/l10n_util.h"
-@@ -76,6 +78,27 @@
+@@ -76,6 +81,49 @@
  
  namespace {
  
@@ -42,8 +49,30 @@ on it also closes the panel. New people have it from the start. The name is the 
 +      .WithWeight(0);
 +}
 +
-+// Whether fnq's panel was open. Then it is closed now.
++// Whether a small window of fnq waits behind its button for the tab in front,
++// such as the question whether to save a login.
++bool HasFnqPopup(BrowserWindowInterface* browser) {
++  Profile* const profile = browser->GetProfile();
++  const extensions::Extension* const extension =
++      extensions::ExtensionRegistry::Get(profile)->enabled_extensions().GetByID(
++          fnq::kExtensionId);
++  tabs::TabInterface* const tab = browser->GetActiveTabInterface();
++  if (!extension || !tab || !tab->GetContents()) {
++    return false;
++  }
++  const extensions::ExtensionAction* const action =
++      extensions::ExtensionActionManager::Get(profile)->GetExtensionAction(
++          *extension);
++  return action && action->HasPopup(extensions::ExtensionTabUtil::GetTabId(
++                       tab->GetContents()));
++}
++
++// Whether fnq's panel was open. Then it is closed now. What waits behind the
++// button comes first, and the panel stays open for it.
 +bool CloseFnqPanel(BrowserWindowInterface* browser) {
++  if (HasFnqPopup(browser)) {
++    return false;
++  }
 +  SidePanelUI* const side_panel = SidePanelUI::From(browser);
 +  if (!side_panel ||
 +      !side_panel->IsSidePanelEntryShowing(SidePanelEntryKey(
@@ -57,7 +86,7 @@ on it also closes the panel. New people have it from the start. The name is the 
  class IphWidgetActivationObserver : public views::WidgetObserver {
   public:
    IphWidgetActivationObserver(views::Widget* widget,
-@@ -209,6 +232,14 @@ ExtensionsToolbarDesktop::ExtensionsToolbarDesktop(
+@@ -209,6 +257,14 @@ ExtensionsToolbarDesktop::ExtensionsToolbarDesktop(
                                         views::FlexSpecification());
    close_side_panel_button_ = AddChildView(std::move(close_side_panel_button));
    UpdateCloseSidePanelButtonIcon();
@@ -72,7 +101,7 @@ on it also closes the panel. New people have it from the start. The name is the 
    pref_change_registrar_.Init(browser_->GetProfile()->GetPrefs());
    pref_change_registrar_.Add(
        prefs::kSidePanelHorizontalAlignment,
-@@ -277,6 +308,7 @@ ExtensionsToolbarDesktop::~ExtensionsToolbarDesktop() {
+@@ -277,6 +333,7 @@ ExtensionsToolbarDesktop::~ExtensionsToolbarDesktop() {
    action_hover_card_controller_.reset();
  
    close_side_panel_button_ = nullptr;
@@ -80,7 +109,7 @@ on it also closes the panel. New people have it from the start. The name is the 
  
    // The child views hold pointers to the |actions_|, and thus need to be
    // destroyed before them.
-@@ -583,6 +615,8 @@ void ExtensionsToolbarDesktop::UpdateIconVisibility(
+@@ -583,6 +640,8 @@ void ExtensionsToolbarDesktop::UpdateIconVisibility(
                                 kFlexOrderActionView));
          break;
      }
@@ -89,7 +118,7 @@ on it also closes the panel. New people have it from the start. The name is the 
    } else {
      action_view->ClearProperty(views::kFlexBehaviorKey);
    }
-@@ -590,8 +624,14 @@ void ExtensionsToolbarDesktop::UpdateIconVisibility(
+@@ -590,8 +649,14 @@ void ExtensionsToolbarDesktop::UpdateIconVisibility(
    if (must_show || (ToolbarActionsModel::CanShowActionsInToolbar(*browser_) &&
                      model_->IsActionPinned(extension_id))) {
      GetAnimatingLayoutManager()->FadeIn(action_view);
@@ -104,7 +133,7 @@ on it also closes the panel. New people have it from the start. The name is the 
    }
  }
  
-@@ -705,8 +745,16 @@ void ExtensionsToolbarDesktop::ReorderAllChildViews() {
+@@ -705,8 +770,16 @@ void ExtensionsToolbarDesktop::ReorderAllChildViews() {
    // order they were triggered.
    int button_index = children().size() - 1;
  
@@ -122,7 +151,7 @@ on it also closes the panel. New people have it from the start. The name is the 
      ReorderChildView(close_side_panel_button_, button_index--);
    }
  
-@@ -732,6 +780,11 @@ void ExtensionsToolbarDesktop::CreateActionViewForId(
+@@ -732,6 +805,11 @@ void ExtensionsToolbarDesktop::CreateActionViewForId(
                     model_->IsActionPinned(action_id));
    views::FocusRing::Get(icon.get())->SetOutsetFocusRingDisabled(true);
    ObserveButton(icon.get());
@@ -134,7 +163,7 @@ on it also closes the panel. New people have it from the start. The name is the 
    icons_.insert({action_id, AddChildView(std::move(icon))});
  }
  
-@@ -755,6 +808,9 @@ gfx::Size ExtensionsToolbarDesktop::GetToolbarActionSize() {
+@@ -755,6 +833,9 @@ gfx::Size ExtensionsToolbarDesktop::GetToolbarActionSize() {
  
  void ExtensionsToolbarDesktop::MovePinnedActionBy(const std::string& action_id,
                                                    int move_by) {
@@ -144,7 +173,7 @@ on it also closes the panel. New people have it from the start. The name is the 
    toolbar_view_model_->MovePinnedActionBy(action_id, move_by);
  }
  
-@@ -843,7 +899,8 @@ bool ExtensionsToolbarDesktop::CanStartDragForView(View* sender,
+@@ -843,7 +924,8 @@ bool ExtensionsToolbarDesktop::CanStartDragForView(View* sender,
      return false;
    }
  
@@ -154,7 +183,7 @@ on it also closes the panel. New people have it from the start. The name is the 
  }
  
  std::unique_ptr<ExtensionActionViewModel>
-@@ -894,6 +951,9 @@ void ExtensionsToolbarDesktop::OnActionRemoved(
+@@ -894,6 +976,9 @@ void ExtensionsToolbarDesktop::OnActionRemoved(
    if (action_view) {
      RemoveChildViewT(action_view);
      icons_.erase(action_id);
@@ -164,7 +193,7 @@ on it also closes the panel. New people have it from the start. The name is the 
    }
  
    drop_weak_ptr_factory_.InvalidateWeakPtrs();
-@@ -1078,7 +1138,9 @@ int ExtensionsToolbarDesktop::OnDragUpdated(const ui::DropTargetEvent& event) {
+@@ -1078,7 +1163,9 @@ int ExtensionsToolbarDesktop::OnDragUpdated(const ui::DropTargetEvent& event) {
    const int offset_into_icon_area = GetMirroredXInView(event.x());
    const size_t before_icon_unclamped = WidthToIconCount(offset_into_icon_area);
  
@@ -175,7 +204,7 @@ on it also closes the panel. New people have it from the start. The name is the 
  
    // Because the user can drag outside the container bounds, we need to clamp
    // to the valid range. Note that the maximum allowable value is
-@@ -1087,6 +1149,13 @@ int ExtensionsToolbarDesktop::OnDragUpdated(const ui::DropTargetEvent& event) {
+@@ -1087,6 +1174,13 @@ int ExtensionsToolbarDesktop::OnDragUpdated(const ui::DropTargetEvent& event) {
    // icon".
    before_icon = std::min(before_icon_unclamped, visible_icons);
  

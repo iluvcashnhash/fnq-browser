@@ -35,7 +35,7 @@ Helium is a set of patches on Chromium, and it gets a new version about twice a 
 - **No crash reports.** They stay on the Mac.
 - **Google is the first search.** It can be changed in the settings.
 - **One folder in the tab strip.** The strip shows the tabs of one folder, and the others wait next to it as small signs with their names. A cross closes a folder, and for a moment it can be brought back.
-- **fnq's button stands apart.** It is behind a line at the end of the extensions and says "Tools". A second click closes the panel. Its name is the title of the action in the manifest. In a narrow window only the icon is left.
+- **fnq's button stands apart.** It is behind a line at the end of the extensions and says "Tools". A second click closes the panel. If fnq has a question about the tab, such as whether to save a login, the click shows that, and the panel stays. Its name is the title of the action in the manifest. In a narrow window only the icon is left.
 - **A splash of a second and a half** when the browser starts.
 - **A film instead of the setup page.** New people see fnq's own page (`extension/welcome.html`): six short scenes to play with, and in the last one they move in from another browser. Passwords and cards go straight into fnq's vault. Bookmarks, history and extensions are brought by Helium's setup page, which works for the film in a tab in the background; what is asked and what came of it stand after the `#` of its address (`patches/film.patch`). No other extension may open that address. Helium's services stay off, except that extensions are fetched through its server if somebody chooses to bring them. The setup page itself is still at `fnq://setup`.
 
