@@ -9,8 +9,6 @@ pub enum Error {
     Stranger,
     #[error("this is not a code of fnq")]
     BadCode,
-    #[error("the code is too old or was used by another phone")]
-    OldCode,
     #[error("the computer with this code is another one")]
     OtherComputer,
     #[error("the person at the computer has stopped the exchange")]
@@ -31,7 +29,6 @@ impl Error {
             Error::Broken(_) => "meet_broken",
             Error::Stranger => "meet_stranger",
             Error::BadCode => "meet_bad_code",
-            Error::OldCode => "meet_old_code",
             Error::OtherComputer => "meet_other_computer",
             Error::Stopped => "meet_stopped",
             Error::Rules(_) => "meet_rules",

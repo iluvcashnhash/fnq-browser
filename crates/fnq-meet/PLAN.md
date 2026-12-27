@@ -34,10 +34,10 @@
 
 ## Tasks
 
-- [ ] **1. `rows.rs`.** `Table`, `Row`, `all`, `strange`, `sound`, `put`, `remove`, `fields`, files (`files_of`, `has_file`, `begin_file`, `lay_aside`, `take_back`), the mark (`mark`, `set_mark`), `seal`, `unseal`, `beside`. Tests in the file.
-- [ ] **2. Lines** (`lines.rs`). Three texts joined line by line; both insertions at one place stay; a clash is told, never solved by dropping.
-- [ ] **3. Joining** (`state.rs`, `join.rs`). One test for every rule.
-- [ ] **4. The way** (`code.rs`, `channel.rs`). The code, pairing, known partners, strangers, broken frames.
-- [ ] **5. Memory and exchange** (`ledger.rs`, `exchange.rs`). Mark, agreed states, 30 days, undo, the question, files.
-- [ ] **6. Hard tests** (`tests/`). A break at every step; thousands of random changes; the fnq of `f463140` as the old side.
+- [x] **1. `rows.rs`.** `Table`, `Row`, `all`, `strange`, `sound`, `put`, `remove`, `fields`, files (`files_of`, `has_file`, `begin_file`, `lay_aside`, `take_back`), the mark (`mark`, `set_mark`), `seal`, `unseal`, `beside`. Tests in the file.
+- [x] **2. Lines** (`lines.rs`). Three texts joined line by line; both insertions at one place stay; a clash is told, never solved by dropping.
+- [x] **3. Joining** (`state.rs`, `join.rs`). One test for every rule.
+- [x] **4. The way** (`code.rs`, `channel.rs`). The code, pairing, known partners, strangers, broken frames.
+- [x] **5. Memory and exchange** (`ledger.rs`, `exchange.rs`). Mark, agreed states, 30 days, undo, the question, files.
+- [x] **6. Hard tests** (`tests/`). A break at every step; thousands of random changes; the fnq of `f463140` as the old side.
 - [ ] **7. README**, a review by fresh eyes, push, a note for the other sessions.

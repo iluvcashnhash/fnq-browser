@@ -18,7 +18,7 @@ let report = link.serve(stream, &store, now, |question| ask_the_person(question)
 
 - `now` is the time in milliseconds since 1970, like everywhere in fnq.
 - Listen only while the page is open or a phone is connected. Whoever has neither a valid code nor a known key gets not a single byte; `serve` answers `Error::Stranger`.
-- `serve` reads until the other side says something. **Set timeouts on the socket**, a short one for the first bytes (a stranger may say nothing), and take the next connection only when this one has ended.
+- `serve` reads until the other side says something. **Set timeouts on the socket** (about 30 seconds: a stranger may connect and say nothing, while a phone always goes on at once), and take the next connection only when this one has ended.
 - The closure is called when an exchange would remove more than 20 things, or more than half (and more than 5) of what is in a folder or on a board, here or on the phone. It may wait for the person as long as it likes. It answers `Remove`, `Keep` (nothing gets removed, all the rest is exchanged) or `Stop` (nothing changes anywhere). The page can go away meanwhile: then answer `Stop`.
 - After an exchange with `added + changed + removed > 0`, tell the open pages to read their lists again. An open card that has changed has a new `rev`, so saving the old text gives `conflict`, as with two windows.
 - `Report::finished == false`: the computer has written, and the phone has not said that it has too. Nothing has to be done. The next exchange makes up for it.
@@ -34,7 +34,7 @@ let report = link.exchange(stream, &store, now)?;
 
 - After an error, connect and call `exchange` again on the same `Link`. **While a code is being used, try at least twice:** if the connection broke in the middle of pairing, the phone cannot know whether the computer has heard its name, so it tries with the code and without it in turn. If both fail, a new code has to be read.
 - The read timeout must be long (10 minutes) once `exchange` runs, because the person at the computer may be thinking about a question. Connecting may have a short one.
-- `Error::Stopped`: the person at the computer has said no.
+- `Error::Stopped`: the person at the computer has said no. An old or used code shows as `Error::Broken`, because the computer says nothing at all.
 - Right after the phone's data came out of a backup, call `took_copy(&store, &head.source, head.made)` with the numbers from the head of that backup. If it is a backup of the computer that gets paired, the first exchange also knows what was removed since. Without it, the first exchange adds everything of both sides and removes nothing.
 
 ## Both
@@ -49,7 +49,7 @@ let report = link.exchange(stream, &store, now)?;
 
 **Undoing is only for this device.** It never removes anything on the other one, so the next exchange brings back what the other one still has. Tell the person, and offer to remove the pair.
 
-`Error::code()` gives a name for a translated message: `meet_broken`, `meet_stranger`, `meet_bad_code`, `meet_old_code`, `meet_other_computer`, `meet_stopped`, `meet_rules`, `meet_they_are_old`, `meet_we_are_old`, or one of the core.
+`Error::code()` gives a name for a translated message: `meet_broken`, `meet_stranger`, `meet_bad_code`, `meet_other_computer`, `meet_stopped`, `meet_rules`, `meet_they_are_old`, `meet_we_are_old`, or one of the core.
 
 There is no progress yet: with many files the first exchange takes long and says nothing. Files that have arrived stay after an error, and the rest goes on from the last whole half-megabyte.
 
