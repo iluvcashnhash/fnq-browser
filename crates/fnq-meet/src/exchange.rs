@@ -696,6 +696,13 @@ pub fn undo(store: &Store, now: i64) -> Result<Report> {
             change(s, &ledger, &ours, &joined.state, Kept { id: new_id()?, peer: String::new(), name: kept.name.clone(), when: now, before: Vec::new(), after: Vec::new() })?;
             mark.last = None;
             mark.forget.extend(keys);
+            // If the phone never heard the result, its own state counts as agreed. What the exchange had made
+            // of that is taken back here, so the phone's version is news again.
+            let place = format!("{}/{}", kept.peer, mark.agreed.as_deref().unwrap_or_default());
+            if let (Some((_, sent)), Some(agreed)) = (ledger.get::<(String, Vec<Row>)>(SENT, &place)?, ledger.get::<Vec<Row>>(AGREED, &place)?) {
+                let (put, gone) = State::new(sent).way_to(&State::new(agreed));
+                mark.forget.extend(put.into_iter().map(|r| (r.table, r.id)).chain(gone));
+            }
             mark.save(s, &kept.peer)?;
             return Ok(report);
         }

@@ -219,6 +219,25 @@ fn the_last_exchange_can_be_undone_once() {
     }
 }
 
+#[test]
+fn undoing_half_an_exchange_does_not_cost_the_phone_its_text() {
+    let (mut pair, _, _, cards) = agreed();
+    pair.phone.write(&cards[0], "from the phone");
+    // Written twice, so the computer's card is newer in every way and stays exactly as it is.
+    pair.computer.write(&cards[0], "from the");
+    pair.computer.write(&cards[0], "from the computer");
+    // The computer has written, and the phone does not hear it.
+    let done = pair.run(9, remove);
+    assert!(!done.0.unwrap().finished && done.1.is_err());
+    undo(&pair.computer.store, pair.computer.now()).unwrap();
+    pair.meet();
+    pair.equal();
+    let all: Vec<String> = pair.phone.store.cards().unwrap().into_iter().map(|c| c.body).collect();
+    for text in ["from the phone", "from the computer"] {
+        assert!(all.iter().any(|b| b == text), "{text}: {all:?}");
+    }
+}
+
 /* ---------- files ---------- */
 
 #[test]
