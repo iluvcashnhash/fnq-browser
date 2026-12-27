@@ -81,6 +81,7 @@ test("tasks are added, ticked, changed, removed and brought back", async () => {
   await until(async () => (await body()) === "- [x] milk\n- [ ] bread and salt\n- [ ] call Ann", "back in its place");
   await page.locator("#tasks-clear").click();
   await until(async () => (await body()) === "- [ ] bread and salt\n- [ ] call Ann", "done ones are gone");
+  await until(async () => (await texts()).join() === "bread and salt,call Ann", "also from the page");
 });
 
 test("a task gets a day, waits under Later, and comes up when its day is there", async () => {
