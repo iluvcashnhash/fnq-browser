@@ -1,0 +1,24 @@
+[package]
+name = "fnq-phone"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "fnq's data for the apps on iPhone and Android"
+
+[lib]
+# For tests, for the iPhone, for Android.
+crate-type = ["lib", "staticlib", "cdylib"]
+
+[dependencies]
+fnq-core = { path = "../fnq-core" }
+serde_json.workspace = true
+thiserror.workspace = true
+getrandom.workspace = true
+zeroize = "1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true
