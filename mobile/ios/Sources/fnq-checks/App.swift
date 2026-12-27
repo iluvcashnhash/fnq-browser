@@ -184,6 +184,24 @@ final class KeyList: Keys, @unchecked Sendable {
     }
 }
 
+/// The board's page as the app shows it: made out of the extension, with the core behind the bridge.
+@MainActor func pageChecks() async {
+    let pages = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../pages").standardizedFileURL
+    guard FileManager.default.fileExists(atPath: pages.appending(path: "board.html").path) else { print("--    board: its page is not here (mobile/pages/build.mjs)"); return }
+    await Checks.check("board: the page shows the cards, and hears of new ones") {
+        try await inFolder { dir in
+            let hub = try await hub(in: dir, pages: pages)
+            let maths = hub.folders[0].id, own = hub.board(maths)!
+            own.load("board.html", ["folder": maths])
+            func text() async -> String { (try? await own.view.callAsyncJavaScript("return document.body.innerText", contentWorld: .defaultClient)) as? String ?? "" }
+            try await until("the cards are drawn") { await text().contains("Площадь под кривой") }
+            yes(await text().contains("Определённый интеграл равен"))
+            await hub.addCard(on: maths) { try await $0.addCard(on: maths, title: "Только что") }
+            try await until("a new card comes") { await text().contains("Только что") }
+        }
+    }
+}
+
 /// Draws every screen the way it will look on an iPhone. Good for a first look: the system's own parts look different there.
 @MainActor func drawPictures(into dir: URL) async throws {
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
