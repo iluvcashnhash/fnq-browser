@@ -25,7 +25,7 @@ if (a[0] === "api") {
 } else {
   const dir = path.join(at, "releases", a[2]);
   if (a[1] === "download") fs.copyFileSync(path.join(dir, opt("-p")), opt("-O"));
-  if (a[1] === "create") { fs.mkdirSync(dir); if (fs.existsSync(a[3])) fs.copyFileSync(a[3], path.join(dir, path.basename(a[3]))); log("create " + a[2]); }
+  if (a[1] === "create") { fs.mkdirSync(dir); if (fs.existsSync(a[3])) fs.copyFileSync(a[3], path.join(dir, path.basename(a[3]))); log("create " + a[2]); fs.writeFileSync(path.join(at, "target-" + a[2]), opt("--target")); }
   if (a[1] === "upload") { fs.copyFileSync(a[3], path.join(dir, path.basename(a[3]))); log("upload " + path.basename(a[3])); }
 }
 `;
@@ -56,12 +56,13 @@ function world(t) {
     commit(text) { writeFileSync(join(repo, "file"), text); git("add", "-A"); git("commit", "-qm", text); return git("rev-parse", "HEAD"); },
     log: () => existsSync(join(github, "log")) ? readFileSync(join(github, "log"), "utf8").trim().split("\n") : [],
     now: () => existsSync(feed) ? versionIn(readFileSync(feed, "utf8")) : null,
-    publish(version, env = {}) {
+    target: (tag) => readFileSync(join(github, `target-${tag}`), "utf8"),
+    publish(version, env = {}, ...built) {
       const result = mkdtempSync(join(at, "result-")), image = Buffer.from(`the image of ${version}`);
       writeFileSync(join(result, "FnQ-arm64.dmg"), image);
       writeFileSync(join(result, "sha256.txt"), `${createHash("sha256").update(image).digest("hex")}  FnQ-arm64.dmg\n`);
       writeFileSync(join(result, "version.txt"), version + "\n"); writeFileSync(join(result, "system.txt"), "13.0\n");
-      const run = spawnSync("bash", [join(repo, "engine/publish.sh"), result], {
+      const run = spawnSync("bash", [join(repo, "engine/publish.sh"), result, ...built], {
         encoding: "utf8", cwd: repo,
         env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, FAKE_GITHUB: github, GITHUB_REF_NAME: "stable", GITHUB_REPOSITORY: "someone/fnq", FNQ_UPDATE_SECRET: secret, ...env },
       });
@@ -128,4 +129,17 @@ test("an image that changed on its way, a wrong secret and another branch leave 
 test("the same version once more is no failure", (t) => {
   const w = world(t); assert(w.publish("0.23.5.60").ok); const before = w.log();
   assert(w.publish("0.23.5.60").ok); assert.deepEqual(w.log(), before);
+});
+
+test("a build from before the last words about it: the release stands at the commit that was built", (t) => {
+  const w = world(t), built = w.git("rev-parse", "HEAD"), now = w.commit("notes"); w.git("push", "-q", "origin", "stable");
+  const run = w.publish("0.23.4.8", {}, built);
+  assert(run.ok, run.said); assert.notEqual(built, now); assert.equal(w.target("mac-0.23.4.8"), built);
+  assert(w.publish("0.23.4.9").ok); assert.equal(w.target("mac-0.23.4.9"), now);
+});
+
+test("a commit that is not a part of `stable` is not published", (t) => {
+  const w = world(t); w.git("checkout", "-qb", "aside"); const aside = w.commit("aside"); w.git("checkout", "-q", "stable");
+  for (const built of [aside, "0".repeat(40), "nonsense"]) assert(!w.publish("0.23.4.8", {}, built).ok, built);
+  assert.deepEqual(w.log(), []);
 });

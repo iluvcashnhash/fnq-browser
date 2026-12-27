@@ -1,0 +1,48 @@
+name: Give a finished FnQ to people
+
+# Takes a build that is ready and was tried, by the number of its run, and publishes exactly that file (engine/README.md).
+# Start it by hand on `stable`. GitHub offers it only while this file is on `main` too.
+on:
+  workflow_dispatch:
+    inputs:
+      run: { description: "Number of the finished run of `FnQ, the browser`, from its address", type: string, required: true }
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  publish:
+    name: Give it to people
+    if: ${{ github.ref == 'refs/heads/stable' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The secret half of the key lies here, and GitHub gives it to `stable` and `engine/*` only.
+    environment: updates
+    # The same as in fnq-engine.yml: one at a time, or two versions could both think that they are the newest.
+    concurrency: { group: fnq-publish, cancel-in-progress: false }
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with: { node-version: 24 }
+      - id: finished
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
+        run: |
+          commit=$(node engine/tools/finished.mjs "$RUN")
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: FnQ-arm64, path: result, run-id: "${{ inputs.run }}", github-token: "${{ github.token }}" }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          FNQ_UPDATE_SECRET: ${{ secrets.FNQ_UPDATE_SECRET }}
+          BUILT: ${{ steps.finished.outputs.commit }}
+        run: engine/publish.sh result "$BUILT"

@@ -1,16 +1,17 @@
 #!/bin/bash
-# Gives a finished build to everybody who has FnQ:  engine/publish.sh <folder with the result of package.sh>
+# Gives a finished build to everybody who has FnQ:  engine/publish.sh <folder with the result of package.sh> [<commit that was built>]
 # Runs at GitHub only, on `stable` or `engine/*`. Needs gh with GH_TOKEN, FNQ_UPDATE_SECRET and a checkout with all of `stable`.
 # The order matters. The feed changes last but one, when the image can be downloaded and is proven to be the signed one.
 # Every step can be done again after a failure in the middle.
 set -euo pipefail
 result=$(cd "$1" && pwd); cd "$(dirname "$0")/.."
-branch=${GITHUB_REF_NAME:?}; repo=${GITHUB_REPOSITORY:?}; commit=$(git rev-parse HEAD)
+branch=${GITHUB_REF_NAME:?}; repo=${GITHUB_REPOSITORY:?}; commit=$(git rev-parse HEAD); built=${2:-$commit}
 case "$branch" in stable|engine/*) ;; *) echo "nothing is published from $branch" >&2; exit 1;; esac
 
 # What people have must be a part of what they get. An engine built on yesterday's `stable` would take away today's fixes.
 git fetch -q origin stable
 git merge-base --is-ancestor FETCH_HEAD "$commit" || { echo "stable has moved on since this build began" >&2; exit 1; }
+git merge-base --is-ancestor "$built" "$commit" || { echo "$built is not a part of $branch" >&2; exit 1; }
 
 (cd "$result" && sha256sum -c sha256.txt)
 version=$(cat "$result/version.txt"); system=$(cat "$result/system.txt")
@@ -46,7 +47,7 @@ else
   node engine/tools/feed.mjs add "$work/$name" "$version" "$url" "$system" "$work/notes.txt" "$before" "$work/$feed"
 
   if ! there "$tag"; then
-    gh release create "$tag" "$work/$name" -R "$repo" --target "$commit" --title "FnQ $version for Mac" --notes-file "$work/notes.txt"
+    gh release create "$tag" "$work/$name" -R "$repo" --target "$built" --title "FnQ $version for Mac" --notes-file "$work/notes.txt"
   fi
   # As people will get it: over the public address, without any rights.
   curl -fsSL --retry 5 --retry-all-errors -o "$work/public.dmg" "$url"
