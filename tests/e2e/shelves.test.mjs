@@ -153,6 +153,7 @@ test("bookmarks go from group to group by mouse, keys and menu", async () => {
   await until(async () => await inside("Instruments") === "One", "dropped on the other group");
   await undo();
   await until(async () => await inside("Articles") === "One,Two", "and back");
+  await group("Articles").locator(".thing", { hasText: "One" }).waitFor(); // the page shows it a moment later
   await mark("One").locator(".main").focus();
   await page.keyboard.press("Alt+ArrowRight");
   await until(async () => await inside("Articles") === "Two,One", "moved by keyboard");

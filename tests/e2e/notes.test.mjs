@@ -92,6 +92,7 @@ test("a note shows its look while it is written", async () => {
 test("the buttons change what is selected", async () => {
   const { page, field, value, press, close } = await note("Buttons", "one two three\nfour");
   await field.locator(".line").first().dblclick({ position: { x: 6, y: 10 } });
+  if (process.platform !== "win32") await page.keyboard.press("Shift+ArrowRight"); // Windows takes the space by itself
   await press("bold");
   await press("marker");
   assert.equal(await value(), "**==one==** two three\nfour");

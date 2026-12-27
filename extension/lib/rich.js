@@ -400,6 +400,12 @@ export function richText(root, bar, { onInput }) {
     for (let i = a.i; i <= b.i; i++) {
       if (isWhole(lines[i]) || lines[i].type === "code") continue;
       let [from, to] = [i === a.i ? a.at : 0, i === b.i ? b.at : lengthOf(lines[i])];
+      // On Windows a double click takes the space after the word too. A link does not begin or end with one.
+      if (name === "a" && value) {
+        const text = plain(lines[i]);
+        while (from < to && /\s/.test(text[to - 1])) to--;
+        while (from < to && /\s/.test(text[from])) from++;
+      }
       // Markdown has no way to slant a part of a word.
       if (name === "em") {
         const text = plain(lines[i]);
