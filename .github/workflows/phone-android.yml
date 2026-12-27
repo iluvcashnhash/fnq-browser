@@ -46,6 +46,19 @@ jobs:
           tools/gradle.sh --write-verification-metadata sha256 --no-configuration-cache :logic:test :madeup:test :app:assembleDebug :app:assembleX64DebugAndroidTest :app:lintArm64Debug --continue || true
           python3 -I tools/compare-checksums.py gradle/verification-metadata.xml ~/.gradle/caches/modules-2/files-2.1 | tee gradle/compared.txt
           exit 1
+      - name: Apps
+        run: tools/gradle.sh :app:assembleArm64Debug :app:assembleX64Debug :app:assembleX64DebugAndroidTest :app:lintArm64Debug --continue
+      - name: Size, alignment and rights
+        run: |
+          mkdir -p out/arm64 out/x64
+          cp app/build/outputs/apk/arm64/debug/*.apk out/arm64/FnQ-arm64-debug.apk
+          cp app/build/outputs/apk/x64/debug/*.apk app/build/outputs/apk/androidTest/x64/debug/*.apk out/x64/
+          for apk in out/arm64/*.apk out/x64/app-x64-debug.apk; do tools/look-at-apk.sh "$apk"; done | tee -a "$GITHUB_STEP_SUMMARY"
+          (cd out/arm64 && sha256sum *.apk | tee SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: FnQ-android-arm64, path: mobile/android/out/arm64, if-no-files-found: error, retention-days: 14 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: for-the-emulator, path: mobile/android/out/x64, if-no-files-found: error, retention-days: 1 }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -56,3 +69,38 @@ jobs:
             mobile/android/*/build/reports
             mobile/android/*/build/test-results
           retention-days: 3
+
+  emulator:
+    name: Emulator, ${{ matrix.name }}
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: tasks, android: 36, still: true, runs: "TasksTest;KeyTest;AccessTest" }
+          - { name: sites, android: 36, still: true, runs: "SitesTest;QuietTest;RestartTest" }
+          - { name: pictures, android: 36, still: false, runs: "PicturesTest words=ru;PicturesTest words=en;PicturesTest words=ru big=yes" }
+          - { name: memory, android: 36, still: true, runs: "MemoryTest isolation=nothing;MemoryTest isolation=high;MemoryTest isolation=everything" }
+          - { name: oldest Android, android: 26, still: true, runs: "TasksTest;KeyTest;RestartTest" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: for-the-emulator, path: mobile/android/out/x64 }
+      - name: Start the phone
+        run: FNQ_LOG="$RUNNER_TEMP/emulator.log" tools/emulator.sh ${{ matrix.android }}
+      - name: No movement
+        if: matrix.still
+        run: for one in window_animation_scale transition_animation_scale animator_duration_scale; do "$ANDROID_HOME/platform-tools/adb" shell settings put global $one 0; done
+      - name: Tests
+        env: { RUNS: "${{ matrix.runs }}" }
+        run: |
+          IFS=';' read -ra runs <<< "$RUNS"
+          tools/tests.sh out/x64 out/seen "${runs[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: cat "$RUNNER_TEMP/emulator.log" | tail -50
+        if: failure()
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: "seen-${{ matrix.name }}", path: mobile/android/out/seen, if-no-files-found: ignore, retention-days: 14 }

@@ -27,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
@@ -90,9 +92,10 @@ fun AskDialog(ask: Ask, onDone: () -> Unit) = key(ask) {
     }
 }
 
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 private fun Box(title: String?, text: String?, onClose: () -> Unit, yes: Pair<Int, () -> Unit>?, no: Pair<Int, () -> Unit>?, content: (@Composable () -> Unit)? = null) = AlertDialog(
-    onClose, { yes?.let { (word, act) -> TextButton(act, Modifier.heightIn(min = 48.dp).testTag("yes")) { Text(stringResource(word)) } } }, Modifier.testTag("ask"),
+    onClose, { yes?.let { (word, act) -> TextButton(act, Modifier.heightIn(min = 48.dp).testTag("yes")) { Text(stringResource(word)) } } }, Modifier.semantics { testTagsAsResourceId = true }.testTag("ask"),
     { no?.let { (word, act) -> TextButton(act, Modifier.heightIn(min = 48.dp).testTag("no")) { Text(stringResource(word)) } } },
     title = title?.let { { Text(it, fontSize = androidx.compose.ui.unit.TextUnit(19f, androidx.compose.ui.unit.TextUnitType.Sp)) } },
     text = { Column { if (content == null) Column(Modifier.verticalScroll(rememberScrollState())) { text?.let { Words(it, color = Ink.soft) } } else { text?.let { Words(it, Modifier.padding(bottom = 10.dp), color = Ink.soft) }; content() } } },
