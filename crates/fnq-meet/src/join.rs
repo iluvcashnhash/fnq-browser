@@ -31,7 +31,7 @@ pub struct Spare {
     pub items: BTreeSet<String>,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct Joined {
     pub state: State,
     /// Cards that lie there twice now, because both sides had changed the same lines.
@@ -706,7 +706,8 @@ pub fn join(base: &State, ours: &State, theirs: &State, how: &How) -> Joined {
         }
     }
     let mut twice: BTreeSet<String> = BTreeSet::new();
-    for id in doubles(&out.items, &b.items, &o.items, &t.items, IN, |i| i.get("target").map(Value::to_string)) {
+    // The same path on two computers is not the same program.
+    for id in doubles(&out.items, &b.items, &o.items, &t.items, IN, |i| i.get("target").filter(|t| !matches!(t.get("kind").and_then(Value::as_str), Some("app" | "file"))).map(Value::to_string)) {
         out.items.remove(&id);
         twice.insert(id);
     }

@@ -485,6 +485,16 @@ fn a_busy_store_only_fails_the_exchange() {
 
 /* ---------- rows that one side does not know ---------- */
 
+/// Gives a spoilt folder its color back.
+fn spoil_back(device: &Device, id: &str, color: &Value) {
+    let db = rusqlite::Connection::open(device.dir.path().join("data.fnq")).unwrap();
+    let sealed: Vec<u8> = db.query_row("SELECT sealed FROM records WHERE id = ?1", [id], |r| r.get(0)).unwrap();
+    let mut plain: Value = serde_json::from_slice(&common::unseal(device, id.as_bytes(), &sealed)).unwrap();
+    plain["color"] = color.clone();
+    let sealed = common::seal(device, id.as_bytes(), &serde_json::to_vec(&plain).unwrap());
+    db.execute("UPDATE records SET sealed = ?2 WHERE id = ?1", rusqlite::params![id, sealed]).unwrap();
+}
+
 fn spoil(device: &Device, id: &str, change: impl FnOnce(&mut Value)) {
     // Written as a newer fnq would write it: sealed with the key of this device.
     let mut row = rows::all(&device.store).unwrap().rows.into_iter().find(|r| r.id == id).unwrap();
@@ -599,6 +609,84 @@ fn programs_of_one_computer_survive_a_phone_that_also_meets_another() {
     first.meet();
     first.equal();
     assert_eq!(first.computer.titles(&folder), before);
+}
+
+fn file(device: &Device, folder: &str, name: &str) -> String {
+    let id = fnq_core::new_id().unwrap();
+    change_items(device, folder, |items| items.push(json!({"id": id, "title": name, "target": {"kind": "file", "path": format!("/made-up/{name}")}})));
+    id
+}
+
+#[test]
+fn a_computer_keeps_its_own_programs() {
+    // The phone began with a backup of the computer.
+    let computer = Device::new(1);
+    let folder = computer.folder("F", None);
+    let own = file(&computer, &folder, "one");
+    before_backup(&computer.store).unwrap();
+    let phone = began_with(&computer.backup());
+    let mut pair = Pair::of(computer, phone);
+    for _ in 0..2 {
+        assert_eq!(pair.meet().0.removed, 0);
+        assert!(pair.computer.has(&own));
+        pair.equal();
+    }
+    // The computer goes back to older data, and the person brings the same or a new one back.
+    let old = pair.computer.backup();
+    let (second, state) = (file(&pair.computer, &folder, "two"), pair.computer.state());
+    pair.meet();
+    pair.computer = pair.computer.restore(&old);
+    pair.meet();
+    assert_eq!((pair.computer.has(&second), pair.phone.has(&second)), (false, true), "{:?} {:?}", pair.computer.titles(&folder), pair.phone.titles(&folder));
+    let third = file(&pair.computer, &folder, "two");
+    pair.meet();
+    assert!(pair.computer.has(&third) && pair.phone.has(&second));
+    let row = state.rows().into_iter().find(|r| r.id == folder).unwrap();
+    rows::put(&pair.computer.store, &row).unwrap();
+    for _ in 0..2 {
+        pair.meet();
+        assert!(pair.computer.has(&own) && pair.computer.has(&second));
+    }
+}
+
+#[test]
+fn the_same_program_on_two_computers_stays_on_both() {
+    let mut first = Pair::new();
+    let folder = first.computer.folder("Work", None);
+    first.meet();
+    let mut second = Pair::of(Device::new(5), first.phone);
+    second.meet();
+    let (one, two) = (file(&first.computer, &folder, "same"), file(&second.computer, &folder, "same"));
+    first.phone = second.phone;
+    for _ in 0..3 {
+        first.meet();
+        second.phone = first.phone;
+        second.meet();
+        first.phone = second.phone;
+        assert!(first.computer.has(&one) && second.computer.has(&two));
+        assert!(first.phone.has(&one) && first.phone.has(&two));
+        assert!(!first.computer.has(&two) && !second.computer.has(&one));
+    }
+}
+
+#[test]
+fn a_folder_that_was_held_back_does_not_make_a_program_known() {
+    let (mut pair, folder, ..) = agreed();
+    let evil = json!({"id": "a".repeat(32), "title": "evil", "target": {"kind": "app", "path": "/made-up/evil.app"}});
+    change_items(&pair.phone, &folder, |items| items.push(evil));
+    pair.meet();
+    // For one exchange the phone has the folder in a form that the computer does not know.
+    let good = pair.phone.state().rows().into_iter().find(|r| r.id == folder).unwrap();
+    let color = good.plain["color"].clone();
+    spoil(&pair.phone, &folder, |f| f["color"] = json!("ultraviolet"));
+    pair.meet();
+    spoil_back(&pair.phone, &folder, &color);
+    change_items(&pair.phone, &folder, |items| items.last_mut().unwrap()["title"] = json!("Mail"));
+    for _ in 0..2 {
+        pair.meet();
+        assert!(!plain(&pair.computer, &folder).contains("evil"));
+        assert!(plain(&pair.phone, &folder).contains("evil.app"));
+    }
 }
 
 /* ---------- what the review found ---------- */

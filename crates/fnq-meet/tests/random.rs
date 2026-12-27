@@ -8,8 +8,9 @@ mod common;
 use std::collections::{BTreeMap, BTreeSet};
 
 use common::{Device, Pair, remove};
-use fnq_core::model::Card;
-use fnq_meet::{Error, undo};
+use fnq_core::model::{Card, Target};
+use fnq_core::rows;
+use fnq_meet::{Error, State, undo};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
@@ -63,6 +64,21 @@ fn count(device: &Device) -> BTreeMap<String, usize> {
     out
 }
 
+/// Files that open with a click, by their ids: those of the computer begin with `c`, those of the phone with `p`. With the folder of each.
+fn programs(device: &Device) -> BTreeMap<String, String> {
+    let all = device.folders().into_iter().flat_map(|f| f.items.into_iter().map(move |i| (i, f.id.clone())));
+    all.filter(|(i, _)| matches!(i.target, Target::File { .. })).map(|(i, folder)| (i.id, folder)).collect()
+}
+
+/// Everything but these.
+fn others(device: &Device) -> State {
+    let mut state = device.state();
+    for items in state.0.values_mut().filter_map(|r| r.get_mut("items")?.as_array_mut()) {
+        items.retain(|i| i["target"]["kind"] != "file");
+    }
+    state
+}
+
 /// The bookmarks: the folder and the title.
 fn entries(device: &Device) -> Vec<(String, String)> {
     let all = device.state();
@@ -103,8 +119,11 @@ impl World {
         self.counts[0] += 1;
         let removes = ["delete", "remove", "trash", "erase", "save", "arrange"].iter().any(|w| request["op"].as_str().unwrap().contains(w));
         let before = if removes { count(self.device(on_phone)) } else { BTreeMap::new() };
+        let own = programs(self.device(on_phone));
         let done = self.device(on_phone).ask(request.clone());
         self.log.push(format!("{} {request} {}", if on_phone { "phone" } else { "computer" }, done.as_ref().map_or_else(ToString::to_string, |_| "ok".into())));
+        let left = programs(self.device(on_phone));
+        self.removed.extend(own.into_keys().filter(|id| !left.contains_key(id)));
         if removes {
             // Of a line that lies there twice, each side can remove another one.
             let after = count(self.device(on_phone));
@@ -128,6 +147,9 @@ impl World {
         let boards: Vec<String> = self.device(phone).store.boards().unwrap().into_iter().map(|b| b.id).collect();
         let (trash, cards): (Vec<Card>, Vec<Card>) = self.device(phone).store.cards().unwrap().into_iter().partition(|c| c.trashed);
         let color = (*self.chance.one(&["red", "blue", "green"]).unwrap()).to_owned();
+        if self.chance.below(12) == 0 {
+            return self.program(phone);
+        }
         let n = self.chance.below(100);
         let request = match n {
             0..=3 => json!({"op": "folder_create", "name": format!("F{n}"), "parent": self.chance.maybe(&ids)}),
@@ -283,6 +305,25 @@ impl World {
         self.gone(phone, before);
     }
 
+    /// A new file in a folder, or another name for one that is there.
+    fn program(&mut self, phone: bool) {
+        let all = self.device(phone).state().rows();
+        let folders: Vec<_> = all.into_iter().filter(|r| r.table == rows::Table::Folders).collect();
+        let Some(mut row) = self.chance.one(&folders).cloned() else { return };
+        self.names += 1;
+        let (new, n) = (self.chance.below(3) > 0, self.names);
+        let items = row.plain["items"].as_array_mut().unwrap();
+        if new {
+            // The same few paths again and again, on both.
+            let id = format!("{}{n:031}", if phone { 'p' } else { 'c' });
+            items.push(json!({"id": id, "title": "program", "target": {"kind": "file", "path": format!("/made-up/{}", n % 3)}}));
+        } else if let Some(item) = items.iter_mut().find(|i| i["target"]["kind"] == "file") {
+            item["title"] = json!(format!("program {n}"));
+        }
+        rows::put(&self.device(phone).store, &row).unwrap();
+        self.log.push(format!("program on the phone: {phone} {}", json!(row.plain)));
+    }
+
     /// What was only on this device and is not any more was given up on purpose.
     fn gone(&mut self, phone: bool, before: BTreeSet<String>) {
         let (here, there) = (names(self.device(phone)), names(self.device(!phone)));
@@ -297,6 +338,7 @@ impl World {
             _ => self.chance.below(16),
         };
         let before = (self.pair.computer.state(), self.pair.phone.state());
+        let own = (programs(&self.pair.computer), programs(&self.pair.phone));
         let (mut pc, mut phone) = self.pair.run(pieces, remove);
         if whole && matches!(pc, Err(Error::Stranger)) {
             // The phone does not know whether the computer has heard its name. The second try tells.
@@ -309,8 +351,20 @@ impl World {
         }
         assert!(pc.is_ok() || self.pair.computer.state() == before.0);
         assert!(phone.is_ok() || self.pair.phone.state() == before.1);
+        let now = (programs(&self.pair.computer), programs(&self.pair.phone));
+        assert!(now.0.keys().all(|id| id.starts_with('c')), "a program from the phone: {now:?}");
+        for id in own.0.keys().filter(|id| !self.removed.contains(*id)) {
+            assert!(now.0.contains_key(id), "the computer has lost its {id}");
+        }
+        let folders: BTreeSet<String> = self.pair.phone.folders().into_iter().map(|f| f.id).collect();
+        for (id, folder) in own.1.iter().filter(|(id, folder)| !self.removed.contains(*id) && folders.contains(*folder)) {
+            assert!(now.1.contains_key(id), "the phone has lost its {id} in {folder}");
+        }
         match (&pc, &phone) {
-            (Ok(_), Ok(_)) => self.pair.equal(),
+            (Ok(_), Ok(_)) => {
+                let (put, gone) = others(&self.pair.computer).way_to(&others(&self.pair.phone));
+                assert!(put.is_empty() && gone.is_empty(), "{put:#?} {gone:?}");
+            }
             (Ok(_), Err(_)) => self.counts[2] += 1,
             _ => {}
         }

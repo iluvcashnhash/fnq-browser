@@ -373,7 +373,9 @@ fn set_apart(base: &Past, ours: &mut State, theirs: &mut State) -> BTreeSet<Stri
         }
     }
     let here: HashSet<String> = items(ours).map(|(.., i)| item_id(i).to_owned()).collect();
-    for (key, n, item) in items(&before).filter(|(.., i)| apart.contains(item_id(i)) && !here.contains(item_id(i))) {
+    // What lies here is from here, however it has come.
+    apart.retain(|id| !here.contains(id));
+    for (key, n, item) in items(&before).filter(|(.., i)| apart.contains(item_id(i))) {
         let Some(list) = ours.0.get_mut(key).and_then(|row| row.get_mut("items")?.as_array_mut()) else { continue };
         let ahead: HashSet<&str> = before.0[key]["items"].as_array().into_iter().flatten().take(n).map(item_id).collect();
         let place = list.iter().rposition(|i| ahead.contains(item_id(i))).map_or(0, |at| at + 1);
@@ -553,7 +555,10 @@ impl Turn<'_> {
         let mut tries = 0;
         let (joined, want, their_want) = loop {
             let mut joined = settle(&mut how)?;
-            let losses = |joined: &Joined, how: &How| (loss(&ours.clone().without(&how.held), joined), loss(&theirs.clone().without(&how.held), joined));
+            let losses = |joined: &Joined, how: &How| {
+                let here = Joined { state: strip(joined.state.clone(), &apart), ..joined.clone() };
+                (loss(&ours.clone().without(&how.held), &here), loss(&theirs.clone().without(&how.held), joined))
+            };
             let (here, there) = losses(&joined, &how);
             if (here.is_large() || there.is_large()) && allowed.as_ref() != Some(&(here.clone(), there.clone())) {
                 match ask(&Question { name: self.peer.name.clone(), here: here.clone(), there: there.clone() }) {
@@ -585,8 +590,8 @@ impl Turn<'_> {
             }
         };
 
-        // One that the phone has sent stays in the list even if the result does not have it: it is still not from here.
-        let there: HashSet<&str> = items(&joined.state).chain(items(&its)).map(|(.., i)| item_id(i)).collect();
+        // One that the phone has sent, or that lies in a row which stays apart, is still not from here.
+        let there: HashSet<&str> = items(&joined.state).chain(items(&its)).chain(items(&base)).map(|(.., i)| item_id(i)).collect();
         apart.retain(|id| there.contains(id.as_str()));
         let mut report = Report { kept_both: joined.kept_both, left_alone: apart.len() + how.held.iter().filter(|k| ours.0.contains_key(*k) || theirs.0.contains_key(*k)).count(), ..self.report() };
         report.missing_files = talk.receive_files(self.store, &want)?;

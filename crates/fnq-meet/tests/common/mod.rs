@@ -263,3 +263,9 @@ pub fn seal(device: &Device, tie: &[u8], plain: &[u8]) -> Vec<u8> {
     let nonce = [7; 24];
     [&nonce[..], &cipher.encrypt(&nonce.into(), Payload { msg: plain, aad: tie }).unwrap()].concat()
 }
+
+pub fn unseal(device: &Device, tie: &[u8], sealed: &[u8]) -> Vec<u8> {
+    use chacha20poly1305::aead::{Aead, KeyInit, Payload};
+    let cipher = chacha20poly1305::XChaCha20Poly1305::new(&[device.key; 32].into());
+    cipher.decrypt(sealed[..24].into(), Payload { msg: &sealed[24..], aad: tie }).unwrap()
+}

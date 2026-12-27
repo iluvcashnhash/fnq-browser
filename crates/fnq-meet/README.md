@@ -89,7 +89,7 @@ What one side has changed is taken over. What one side has removed goes, unless 
 - **Cards** are joined by text, place, size and lines apart from each other. A text that both have changed is joined line by line. Where both have changed the same lines, there are two cards. Cards thrown away count as removed.
 - **Both have changed the same small thing** (a name, a color, a place): the computer's stays. If the computer's data came back from a backup and the phone goes on from a later exchange, the phone's stays.
 - **Home tasks** of two devices that have never met become one list.
-- **The same page** saved in the same folder by both is there once.
+- **The same page** saved in the same folder by both is there once. Programs and files are not compared: the same path on two computers can be something else.
 - **Rows of a newer fnq** that one side cannot read, broken rows, and ids that belong to a book or something else on the other side stay on each side as they are. `Report::left_alone` counts them.
 - **Programs and files** open with a click. The computer never takes one from a phone, and the phone cannot make one lead elsewhere; it can rename, move and remove them. One that the phone has from another computer stays on the phone, and `left_alone` counts it. The computer remembers which these are, so they count as removed on neither side.
 - Addresses other than `http` and `https` are not taken from the other side.
