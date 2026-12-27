@@ -44,9 +44,18 @@ pub fn trouble(e: io::Error) -> Failure {
         io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded | io::ErrorKind::FileTooLarge => "backup_full",
         io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem => "backup_denied",
         io::ErrorKind::NotFound => "backup_missing",
+        _ if away(&e) => "backup_missing",
         _ => "backup_failed",
     };
     fail(code, e)
+}
+
+/// A drive without its disk, one that was pulled out, and a folder of a network that is gone. Windows has a number for each.
+fn away(e: &io::Error) -> bool {
+    const NOT_READY: i32 = 21;
+    const NO_DEVICE: [i32; 3] = [55, 433, 1167];
+    const NO_NETWORK: [i32; 4] = [59, 64, 1231, 1232];
+    cfg!(windows) && e.raw_os_error().is_some_and(|n| n == NOT_READY || NO_DEVICE.contains(&n) || NO_NETWORK.contains(&n))
 }
 
 /// Only what fnq has written there itself counts.

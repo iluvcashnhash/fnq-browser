@@ -113,7 +113,7 @@ test("a folder gets a whole sealed copy, and next time only what is new", async 
 
 test("a disk that is away is told, and does no harm", async () => {
   rmSync(data("pick"));
-  symlinkSync(join(b.tmp, "gone"), data("pick"));
+  symlinkSync(join(b.tmp, "gone"), data("pick"), "dir");
   await copyNow();
   assert.equal((await state()).folder.error, "backup_missing");
   await place("folder").locator(".problem").waitFor();
