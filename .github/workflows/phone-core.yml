@@ -43,7 +43,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with: { persist-credentials: false }
       - run: rustup toolchain install "$RUST" --profile minimal --target aarch64-linux-android,x86_64-linux-android && rustup default "$RUST"
-      - run: ls "$ANDROID_HOME/ndk" "$ANDROID_HOME/system-images" 2>&1; env | grep -i android
+      - run: ls "$ANDROID_HOME/ndk"; env | grep -i android; cat "$ANDROID_NDK_LATEST_HOME/source.properties"
       - run: |
           bin=$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin
           for t in aarch64 x86_64; do
