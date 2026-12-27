@@ -186,11 +186,16 @@ pub fn start(name: &str, program: &Path, words: &[&OsStr], most_kb: u64) -> io::
     let one = STARTING.lock().unwrap_or_else(PoisonError::into_inner);
     let sid = Sid::new(name)?;
     let job = job(most_kb)?;
-    let system = std::env::var_os("SystemRoot").ok_or(io::ErrorKind::NotFound)?;
-    // The system folder is all that it needs to know of this computer. The list ends with two 0.
-    let mut knows = OsString::from("SystemRoot=");
-    knows.push(&system);
-    let mut knows = wide(&knows)?;
+    let known = |name: &str| std::env::var_os(name).ok_or(io::ErrorKind::NotFound);
+    let system = known("SystemRoot")?;
+    // The system folder is all that it needs to know of this computer. Windows itself asks for the other one, to put
+    // the program's own empty folder in its place. The names go by the alphabet, and the list ends with two 0.
+    let mut knows = Vec::new();
+    for (name, value) in [("LOCALAPPDATA=", &known("LOCALAPPDATA")?), ("SystemRoot=", &system)] {
+        let mut line = OsString::from(name);
+        line.push(value);
+        knows.extend(wide(&line)?);
+    }
     knows.push(0);
     let (program_text, mut line, folder) = (wide(program.as_os_str())?, line(program, words)?, wide(&system)?);
 

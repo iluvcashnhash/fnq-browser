@@ -74,3 +74,25 @@ A workflow of its own, on Linux and Windows at every change: tests of all progra
 ## Left to the builder
 
 Names of files and codes, the exact list of calls, versions of libraries (none younger than two weeks except for security fixes, checked before use).
+
+## What nobody has tried on a real computer
+GitHub's machines have no person at them, so these have never been seen working:
+- **The windows for choosing** files and folders: the portal on Linux (GNOME, KDE, wlroots), the system's window on Windows.
+- **Opening** a site, file or program from a folder in the person's own apps.
+- **A real screen lock and real sleep** closing the vault. On Linux only a made-up signal of GNOME's screen saver was tried; KDE and
+  the signals of `logind` not. On Windows fnq looks once a second whether the screen is locked; nobody has locked one.
+- **KWallet and KeePassXC** as the store of keys. Only GNOME Keyring was tried. The question of a closed keyring for its password
+  has never been answered by a person.
+- **The clipboard under Wayland**, and whether Klipper and the clipboard history of Windows really leave passwords out.
+- **Another Linux** than Ubuntu 24.04: an older kernel, musl, a Flatpak or Snap browser (a Snap cannot start programs outside itself).
+- **Windows 10**, Windows on ARM, a computer of a company with AppLocker, and what Defender and SmartScreen say about unsigned
+  programs.
+- **FnQ or Helium itself.** Everything ran in Playwright's Chromium with the extension loaded from a folder.
+- **A backup carried from a Mac to one of these systems and back.** The format is the same and tested, the trip was not made.
+- How big books behave, and the look of the pages with the fonts of these systems on a real screen.
+
+## Known limits
+- The key is protected less than on a Mac: any program that runs as the person can ask the Secret Service or DPAPI for it. The vault
+  is not opened by that key; its password goes through Argon2id (64 MiB, 3 rounds).
+- An older fnq on a Mac that gets a vault with a password takes that password for Touch ID, which fails there; the recovery code opens it.
+- Fonts, icons and installers for the two systems belong to the next step.
