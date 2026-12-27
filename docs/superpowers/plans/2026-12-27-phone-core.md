@@ -21,11 +21,13 @@ Those of `2026-12-27-phones.md`, and:
 ## Decided here
 
 - **Codes of errors.** Those of `fnq_core::Error::code`, and from the core for phones: `only_computer` (files and apps of a computer), `key_missing` (data, but no key was given), `data_missing` (files without the database), `not_empty` (the folder for a backup has something in it), `backup_broken`, `backup_incomplete`, `invalid` (a request that does not read).
-- **`Failure`** has one variant in Rust and in both languages: `Failed { code, message }`.
+- **`Failure`** has one variant in Rust and in both languages: `Failed { code, reason }`. The plan of all phones says `message`, but every error of Kotlin has a `message` already, and the file of UniFFI does not compile with a second one.
 - **`ask` never throws.** A panic inside is caught and answered as `storage`, and the core goes on.
 - **`data_missing`.** `Store::open` would make an empty database next to old files, and the next upload would sweep these files away. So `Core.open` refuses.
 - **The page's addresses.** `chrome.runtime.getURL` answers the addresses of the computer's extension. So links to books and films in cards are known on both sides, and a card made on the phone holds nothing that the computer cannot read.
 - **One more thing over the transport:** `{"op":"phone_copy","text":…}`, for WebKit gives a page of an own scheme no clipboard.
+- **Fingers.** `touch.js` holds a finger back until it moves 8 points or leaves, so a second finger can join it to zoom. It also makes the long press and the double tap that an iPhone does not tell the page of.
+- **The vault does not work on Android yet.** `Vault::create` makes a hard link (`crates/fnq-core/src/vault.rs:131`), which Android forbids. The apps have no requests for the vault, so its tests do not run in the emulator.
 - **Not on the phone:** `mini.js` (the player of read-aloud books) is left out of the page. Agents, export and the list of keys are hidden.
 
 ## Review focus
@@ -49,13 +51,13 @@ Those of `2026-12-27-phones.md`, and:
 
 **Produces:**
 ```rust
-pub enum Failure { Failed { code: String, message: String } }
+pub enum Failure { Failed { code: String, reason: String } }
 pub fn new_key() -> Vec<u8>;
 pub fn version() -> String;
 impl Core { pub fn open(dir: String, key: Vec<u8>) -> Result<Arc<Core>, Failure>; pub fn ask(&self, request: String) -> String; }
 ```
 
-- [ ] Tests, each seen failing first:
+- [x] Tests, each seen failing first:
   - a folder and a card made with `ask` are there after opening again
   - every op that needs a computer (`item_pick_app`, `item_pick_file`, `export`, `item_open` of a file, `shelf_open` of a vault) answers `only_computer`, and `item_open` of a site does not
   - errors keep the core's code (`not_found`, `conflict`); text that is no JSON, an unknown op and an unknown field answer `invalid`
@@ -64,7 +66,7 @@ impl Core { pub fn open(dir: String, key: Vec<u8>) -> Result<Arc<Core>, Failure>
   - many threads ask at once
   - two keys differ and have 32 bytes
   - the tree of dependencies has no `fnq-book` and no `fnq-shut`
-- [ ] Commit, push: the first working `ask`.
+- [x] Commit, push: the first working `ask`.
 
 ### Task 2: `copies` and `take_copy`
 
@@ -78,32 +80,32 @@ pub fn copies(dir: String) -> Result<Vec<Copy>, Failure>;           // the lates
 pub fn take_copy(snapshot: String, parts: String, code: String, into: String) -> Result<Taken, Failure>;
 ```
 
-- [ ] Tests: a backup with folders, cards, a picture and a book, taken over, opens with the key that comes back and has all of it; other files in the folder are not named; the backup itself stays as it was.
-- [ ] Tests of refusal: cut off at many places; one byte changed at many places; a part missing, cut off, changed, swapped with another; a wrong code (`wrong_code`), a mistyped one (`bad_code`); `into` not empty (`not_empty`, and what lies there is untouched). After each, `into` is empty.
-- [ ] Commit.
+- [x] Tests: a backup with folders, cards, a picture and a book, taken over, opens with the key that comes back and has all of it; other files in the folder are not named; the backup itself stays as it was.
+- [x] Tests of refusal: cut off at many places; one byte changed at many places; a part missing, cut off, changed, swapped with another; a wrong code (`wrong_code`), a mistyped one (`bad_code`); `into` not empty (`not_empty`, and what lies there is untouched). After each, `into` is empty.
+- [x] Commit.
 
 ### Task 3: both languages, both systems
 
-**Files:** `crates/fnq-phone/{uniffi.toml,src/bin/uniffi-bindgen.rs}`, `mobile/core/{build-ios.sh,build-android.sh}`, `mobile/core/try/{ios.swift,android.kt}`, `.github/workflows/phone-core.yml`, `Cargo.lock`.
+**Files:** `crates/fnq-phone/{uniffi.toml,src/bin/uniffi-bindgen.rs}`, `mobile/core/{build-ios.sh,build-android.sh}`, `mobile/core/try/{main.swift,Try.kt}`, `.github/workflows/phone-core.yml`, `Cargo.lock`.
 
 **Produces:** `mobile/core/out/ios/{FnqCore.xcframework,FnqCore.swift}`, `mobile/core/out/android/{jniLibs/<abi>/libfnq_phone.so,kotlin/browser/fnq/core/*.kt}`.
 
 - [ ] The packages that UniFFI brings are pinned in `Cargo.lock`.
-- [ ] `ios.swift` and `android.kt` open data, ask, catch a `Failure` and take its code. They are compiled against the finished artifacts and run: in the simulator, and on the JVM with the same Kotlin file.
+- [ ] `main.swift` and `Try.kt` open data, ask, catch a `Failure` and take its code. They are compiled against the finished artifacts and run: in the simulator, and on the JVM with the same Kotlin file.
 - [ ] The Rust tests run in the simulator and in the emulator (with 16 KB pages, if it starts).
 - [ ] `llvm-readelf` shows an alignment of 16384 for every part of every library.
 - [ ] Commit.
 
 ### Task 4: the board's page
 
-**Files:** `mobile/pages/{build.mjs,phone.js,phone.css,words.json,pages.test.mjs}`, `crates/fnq-phone/examples/talk.rs`, a line in `.gitignore`.
+**Files:** `mobile/pages/{build.mjs,phone.js,touch.js,phone.css,words.json,pages.test.mjs}`, `crates/fnq-phone/examples/talk.rs`, a line in `.gitignore`.
 
 **Contract of the transport:** `globalThis.fnqTransport = { send(text) -> Promise<text>, onEvent(fn) }`.
 
-- [ ] `build.mjs [out]` follows the imports from `board.html`, copies what it finds, writes `messages.js` from `_locales` and `words.json`, puts a content security policy, `phone.css`, `messages.js` and `phone.js` before the scripts of the page, and fails if the page no longer looks as expected.
-- [ ] `examples/talk.rs` answers lines on stdin with a real core in a temporary folder. The tests in Chromium talk to it, and to a made-up transport for what a core does not do.
-- [ ] Tests: a card is made, written, dragged and there after a reload; a picture is put on the board and shown; a change from outside (`onEvent`) shows up; a link, a file, a book of the computer; copying without a clipboard; the review focus points 3 to 5; Russian and English; nothing is asked of any network; the page without `Uint8Array.fromBase64` and `Map.groupBy` (iOS 17).
-- [ ] Look at pictures of 390 × 844 points.
-- [ ] Commit.
+- [x] `build.mjs [out]` follows the imports from `board.html`, copies what it finds, writes `messages.js` from `_locales` and `words.json`, puts a content security policy, `phone.css`, `messages.js` and `phone.js` before the scripts of the page, and fails if the page no longer looks as expected.
+- [x] `examples/talk.rs` answers lines on stdin with a real core in a temporary folder. The tests in Chromium talk to it, and to a made-up transport for what a core does not do.
+- [x] Tests: a card is made, written, dragged and there after a reload; a picture is put on the board and shown; a change from outside (`onEvent`) shows up; a link, a file, a book of the computer; copying without a clipboard; the review focus points 3 to 5; Russian and English; nothing is asked of any network; the page without `Uint8Array.fromBase64` and `Map.groupBy` (iOS 17).
+- [x] Look at pictures of 390 × 844 points.
+- [x] Commit.
 
 ### Task 5: `crates/fnq-phone/README.md`, everything once more, and the report
