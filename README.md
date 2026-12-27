@@ -4,7 +4,7 @@
 
 **fnq** stands for *fast and cute*: a private, secure, open-source desktop browser. macOS comes first.
 
-> Status: early preview. The fnq layer works on top of [Helium](https://github.com/imputnet/helium), a private Chromium browser. fnq's own browser, **FnQ**, grows in [`engine/`](engine/README.md): Helium with fnq built in.
+> Status: early preview. **FnQ** is the browser: [Helium](https://github.com/imputnet/helium), a private Chromium browser, with fnq built in ([`engine/`](engine/README.md)). It is there for Macs with Apple silicon. Linux and Windows are being prepared.
 
 ## Goals
 
@@ -158,9 +158,11 @@ Not there yet: unlocking the vault with a hardware security key, passkeys, separ
 
 ## Download
 
-[Releases](https://github.com/iluvcashnhash/fnq-browser/releases) have a ready package for Macs with Apple silicon, with the voice engine inside. `INSTALL.md` in the package lists the steps. You need macOS 13 or later and [Helium](https://github.com/imputnet/helium-macos/releases).
+**[Download FnQ](https://github.com/iluvcashnhash/fnq-browser/releases/latest)** for a Mac with Apple silicon and macOS 13 or later: take the file that ends with `arm64.dmg`, open it and drag FnQ to Applications.
 
-GitHub builds the package from this repository. It has no Apple certificate, so macOS blocks it until you allow it once, as `INSTALL.md` describes. On an Intel Mac, build fnq yourself.
+FnQ has no Apple certificate, so macOS stops it the first time. Open *System Settings → Privacy & Security*, scroll down and press *Open Anyway* next to FnQ. After that FnQ looks for new versions by itself, and you can turn that off on the page *About FnQ*. GitHub builds it from this repository.
+
+For [Helium](https://github.com/imputnet/helium-macos/releases) without FnQ there is an older package, [fnq 0.1.0](https://github.com/iluvcashnhash/fnq-browser/releases/tag/v0.1.0). Its `INSTALL.md` lists the steps. On an Intel Mac, build fnq yourself.
 
 ## Build it yourself
 

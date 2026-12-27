@@ -2,7 +2,7 @@
 
 *Fast and Cute FnQ*, in the Dock just **FnQ**, is [Helium](https://github.com/imputnet/helium) with fnq built in. Nothing has to be installed on top.
 
-> Status: the first build starts and works in tests. There is no download yet.
+> Status: ready for Macs with Apple silicon, see [Download](../README.md#download). Linux and Windows are being prepared ([design](../docs/superpowers/specs/2026-12-27-releases-design.md)).
 
 ## How it is made
 
@@ -19,6 +19,7 @@ Helium is a set of patches on Chromium, and it gets a new version about twice a 
 | `tools/try-app.mjs` | starts the finished app with empty data and looks at what is ours in it |
 | `updates.pub` | the public half of the key that signs updates |
 | `publish.sh` | gives a finished build to everybody who has FnQ |
+| `tools/finished.mjs` | decides whether a finished build may be given to people as it is |
 | `tools/feed.mjs` | keys, signatures and the list from which FnQ learns of a new version |
 | `tools/watch.mjs` | looks once a day for a new Helium and has FnQ built on it |
 | `tools/try-update.mjs` | lets copies of the finished app update themselves, also with a forged and a broken update |
@@ -50,9 +51,11 @@ The app has no Apple certificate. macOS asks before its first start.
 A copy of FnQ looks at every start and once a day at `appcast-mac-arm64.xml` in our release `updates`. If there is a newer version, it downloads the image, checks its signature (Ed25519) and offers a restart. GitHub sees the address on the network, as with every download, and nothing else is sent.
 
 - **`stable` is what people have.** Only builds of `stable` and `engine/*` can be published, and only if they contain all of `stable`.
-- **A new version of fnq:** move `stable`, then start the workflow "FnQ, the browser" on it with `publish`. Text for people can lie in `docs/releases/browser/<version>.md`.
+- **A new version of fnq:** push it to `build/*`, and try the app that comes out. Then move `stable` to it and start the workflow "Give a finished FnQ to people" on `stable` with the number of that run. People get the very file that was tried. After the build only texts, tests and the tools for publishing may change on `stable`, or the workflow refuses. Text for people lies in `docs/releases/browser/<version>.md`.
+- **Without a trial by hand:** start the workflow "FnQ, the browser" on `stable` with `publish`. It builds everything anew.
+- **If GitHub refuses to make the release** because the commit has other workflows than `main`, push the tag `mac-<version>` to the built commit first and start it again.
 - **A new Helium:** `.github/workflows/engine-watch.yml` makes a branch `engine/<version>-<stable>` once a day if there is one, has it built, tried and published, and then `stable` moves. After four failures the run itself fails, and GitHub writes a mail. A fix goes to `stable`, and the next day there is a new try.
-- **Both workflows must also be on `main`.** GitHub does not start them by the clock or by hand otherwise. After 60 days without any commit GitHub stops the clock.
+- **All these workflows must also be on `main`.** GitHub does not start them by the clock or by hand otherwise. After 60 days without any commit GitHub stops the clock.
 - **The key.** `node engine/tools/feed.mjs new-key <file>` makes it once. The public half goes to `updates.pub`. The secret half goes to GitHub as `FNQ_UPDATE_SECRET` in the environment `updates`, open to `stable` and `engine/*` only, and a copy stays in a safe place. If it is lost, no copy of FnQ can be updated any more. If somebody else gets it, they can sign updates.
 - **The number.** The last part of a version is the number of the run at GitHub, so it always grows, and the list never goes back.
 - Without an Apple certificate macOS takes every version for a new program and can ask again for the Keychain, the camera and the like.
