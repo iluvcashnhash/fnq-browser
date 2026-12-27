@@ -37,10 +37,31 @@ jobs:
           cp gv.pom aar/AndroidManifest.xml ../out/
           unzip -l aar/classes.jar | grep -oE 'org/mozilla/geckoview/[^ ]+\.class' | sed 's/\.class$//' | sort > names
           "$JAVA_HOME_21_X64/bin/javap" -public -cp aar/classes.jar $(cat names) > ../out/geckoview-api.txt || true
-          mkdir omni && (unzip -q aar/assets/omni.ja -d omni || true)
-          find omni -name '*.js' -path '*pref*' -exec cp --parents {} ../out/ \; ; cp omni/greprefs.js ../out/ || true
-          grep -rhoE 'https?://[a-zA-Z0-9./%_-]*(mozilla|firefox|google|detectportal)[a-zA-Z0-9./%_-]*' ../out/omni ../out/greprefs.js | sort | uniq -c | sort -rn > ../out/addresses.txt
+          # The engine's archive has its directory in front, which unzip does not understand.
+          python3 -I - aar/assets/omni.ja ../out/omni <<'PY'
+          import pathlib, re, struct, sys, zlib
+          data = open(sys.argv[1], "rb").read()
+          end = data.rindex(b"PK\x05\x06")
+          count, _, at = struct.unpack("<HII", data[end + 10:end + 20])
+          names = []
+          for _ in range(count):
+              how, size = struct.unpack("<H", data[at + 10:at + 12])[0], struct.unpack("<I", data[at + 20:at + 24])[0]
+              n, extra, comment = struct.unpack("<HHH", data[at + 28:at + 34])
+              local = struct.unpack("<I", data[at + 42:at + 46])[0]
+              name = data[at + 46:at + 46 + n].decode()
+              at += 46 + n + extra + comment
+              names.append(name)
+              if ".." in name or not re.search(r"(pref[^/]*\.js|greprefs\.js|geckoview|GeckoView|settings/dumps|AppConstants)", name) or name.endswith("/"): continue
+              ln, le = struct.unpack("<HH", data[local + 26:local + 30])
+              body = data[local + 30 + ln + le:][:size]
+              to = pathlib.Path(sys.argv[2], name.lstrip("/"))
+              to.parent.mkdir(parents=True, exist_ok=True)
+              to.write_bytes(zlib.decompress(body, -15) if how == 8 else body)
+          pathlib.Path(sys.argv[2], "names.txt").write_text("\n".join(names))
+          PY
+          grep -rhoE 'https?://[a-zA-Z0-9./%_-]+' ../out/omni --include='*.js' | sort | uniq -c | sort -rn > ../out/addresses.txt
       - name: Blocker
+        if: always()
         run: |
           curl -fsSL --retry 3 -o ublock.xpi "https://github.com/gorhill/uBlock/releases/download/$UBLOCK/uBlock0_$UBLOCK.firefox.signed.xpi"
           echo "$UBLOCK_SHA256  ublock.xpi" | sha256sum -c -
@@ -49,4 +70,5 @@ jobs:
           cp ublock/manifest.json out/ublock-manifest.json
           cp ublock/js/background.js ublock/js/start.js ublock/js/tab.js ublock/js/ublock.js ublock/js/assets.js ublock/assets/assets.json out/ || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
         with: { name: look, path: out, retention-days: 3 }
