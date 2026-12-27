@@ -4,6 +4,10 @@
 //! [`fnq_core::api`], the same that the extension on a computer speaks. Calls block, so the apps make them away
 //! from their interface.
 
+mod copy;
+
+pub use copy::{Copy, Taken, copies, take_copy};
+
 use std::cell::Cell;
 use std::fs;
 use std::panic::{AssertUnwindSafe, catch_unwind};
