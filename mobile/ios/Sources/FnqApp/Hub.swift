@@ -72,6 +72,8 @@ struct Typing: Equatable {
     var typing: Typing?
     private(set) var questions: [Question] = []
     var asList = false
+    /// The card that a board shows first.
+    var card: String?
     private(set) var linkAnswered: Bool
 
     let shield = Shield()
@@ -380,18 +382,25 @@ struct Typing: Equatable {
     private func take(_ gift: OwnPage.Gift) {
         switch gift {
         case .link(let url): open(url, folder: here)
+        case .other(let url): Self.leave(to: url)
         case .file(let data, let name): downloads.keep(data, name: name)
         case .text(let text): copyToClipboard(text)
         }
+    }
+    private static func leave(to url: URL) {
+        #if os(iOS)
+        UIApplication.shared.open(url)
+        #endif
     }
     /// Puts selected text on the board of the folder, with the page it comes from.
     func toBoard(_ quote: String, from page: WebPage) async {
         let board = tabs[page.id]?.folder
         let url = page.view.url?.absoluteString ?? "", title = page.title.isEmpty ? Address.shown(page.view.url) : page.title
         guard Address.isWeb(page.view.url) else { return }
-        guard await act({ try await $0.addCard(on: board, title: title, source: Source(url: url, title: String(title.prefix(300)), quote: quote)) }) else { return }
+        var made: Card?
+        guard await act({ made = try await $0.addCard(on: board, title: title, source: Source(url: url, title: String(title.prefix(300)), quote: quote)) }) else { return }
         tellCards()
-        say(words("onBoard", wholeName(ofBoard: board)), words("openIt")) { [weak self] in self?.go(.board(board)) }
+        say(words("onBoard", wholeName(ofBoard: board)), words("openIt")) { [weak self] in self?.card = made?.id; self?.go(.board(board)) }
     }
     /// Saves a card. If it was changed elsewhere, the other text stays and this one becomes a card next to it.
     func save(_ card: Card, title: String, body: String) async {

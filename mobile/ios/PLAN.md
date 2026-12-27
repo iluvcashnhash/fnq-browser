@@ -28,17 +28,7 @@ Built with 26.6; the code stays within what 26.3 knows, the newest Xcode for mac
 
 ## Files
 
-```
-Package.swift
-Sources/FnqKit/      Core, StandIn, Fnq (typed requests), Model, Address, Tabs, Sealed, History, Rules, Tasks, Words, Opening, Door, Sky
-Sources/FnqApp/      Look, Icons, Sky, Bar, Home, Page, TabsView, FolderView, BoardView, CardsView, ConnectView, sheets, Browser (WebKit), Bridge, State
-Sources/fnq-rules/   lists of EasyList -> rules of WebKit
-Sources/fnq-checks/  tests, and with --pictures the screens as PNG
-App/ Share/          the app and the extension: a few lines each, Info.plist, texts of the system's questions
-UITests/             the list of tasks in the simulator, with pictures; site/ is the made-up site
-tools/               shared.sh, lists.sh
-project.yml          for XcodeGen
-```
+See the table in [README.md](README.md). The lists are turned into rules inside the app and not by a program beforehand: WebKit has to make its own form of them on the phone anyway.
 
 ## Interfaces
 

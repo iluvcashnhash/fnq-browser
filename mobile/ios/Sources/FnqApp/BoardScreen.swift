@@ -8,7 +8,12 @@ import SwiftUI
         let own = hub.board(board), list = hub.asList || own == nil
         ZStack(alignment: .top) {
             if list { CardsList(hub: hub, board: board).padding(.top, 58) } else if let own {
-                WebBox(view: own.view).padding(.top, 58).onChange(of: board, initial: true) { own.load("board.html", board.map { ["folder": $0] } ?? [:]) }
+                WebBox(view: own.view).padding(.top, 58).onChange(of: board, initial: true) {
+                    var query = board.map { ["folder": $0] } ?? [:]
+                    query["card"] = hub.card
+                    own.load("board.html", query)
+                    hub.card = nil
+                }
             }
             HStack {
                 Button { hub.sheet = .boards } label: { pill { Icon("board"); Text(hub.name(ofBoard: board)).font(.subheadline.weight(.medium)).lineLimit(1) } }
@@ -31,7 +36,7 @@ import SwiftUI
     let board: String?
     @State private var cards: [Card]?
     var body: some View {
-        ScrollView {
+        ScrollViewReader { reader in ScrollView {
             LazyVStack(spacing: 10) {
                 if cards?.isEmpty == true { Text(hub.words("noCards")).font(.subheadline).foregroundStyle(Color.soft).padding(.top, 60) }
                 ForEach(cards ?? []) { card in
@@ -42,6 +47,9 @@ import SwiftUI
                         }
                 }
             }.padding(.horizontal, 16).padding(.vertical, 10)
+        }
+        // The same list again with another card in front.
+        .onChange(of: cards?.count, initial: true) { if let card = hub.card, cards?.contains(where: { $0.id == card }) == true { reader.scrollTo(card, anchor: .center); hub.card = nil } }
         }
         .task(id: "\(board ?? "") \(hub.cardsChanged)") {
             // Drawings without words are only on the canvas.

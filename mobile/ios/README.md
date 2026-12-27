@@ -1,0 +1,83 @@
+# FnQ for iPhone
+
+A browser with fnq's folders, tabs and boards, for iOS 17 and later. Bundle id `browser.fnq.FnQ`. Pages are drawn by WebKit, because Apple allows nothing else outside the European Union and Japan. The look is that of [docs/mockups/phone.html](../../docs/mockups/phone.html), the plan of this piece is [PLAN.md](PLAN.md).
+
+## What is where
+
+| | |
+|---|---|
+| `Sources/FnqKit` | Everything without a screen: requests to the core, tabs, history, addresses, sealed files, keys, words, EasyList's rules in the form of WebKit |
+| `Sources/FnqApp` | The screens, the web views, the shield, downloads, the bridge for fnq's own page |
+| `Sources/fnq-checks` | The tests of both, as a program, because Apple's command line tools have neither XCTest nor Testing |
+| `App/Main` | The app: it puts the real core, the Keychain and the places on the disk together |
+| `App/Share` | "Share" in other apps |
+| `App/UITests` | The app in a simulator, used like a person does it, and the site for it |
+| `App/project.yml` | The Xcode project is made from it and is not in git |
+
+## Building
+
+GitHub does all of it with `.github/workflows/phone-ios.yml` at every push to `feat/phone-ios`. It keeps the pictures of all screens (`pictures`) and the app (`FnQ-unsigned`) for 14 days, signs nothing and publishes nothing.
+
+Without Xcode, with the command line tools only:
+
+```sh
+tools/check.sh                      # builds and tests; `tools/check.sh board` only what has "board" in its name
+tools/check.sh --pictures pictures  # draws the screens, roughly: the system's own parts look different on a Mac
+```
+
+With Xcode 26, [XcodeGen](https://github.com/yonaskolb/XcodeGen) 2.49.1, Rust 1.96.0 and Node, from the top of the repository:
+
+```sh
+mobile/core/build-ios.sh                    # the core in Rust, 13 minutes the first time
+node mobile/pages/build.mjs mobile/ios/pages  # the board's page
+mobile/ios/tools/lists.sh                   # EasyList and EasyPrivacy, from their repository at one commit
+mobile/ios/tools/project.sh && open mobile/ios/App/FnQ.xcodeproj
+```
+
+The launch argument `-fnq-trial` starts a debug build with made-up data in a new folder. A release build does not know it.
+
+## Onto a real iPhone without the paid program
+
+**Nobody has done any of this yet.** Every way needs an Apple Account, and the last step has to be done by the owner of the phone. Apple's limits for a free account: the app runs for 7 days and then has to be signed and installed again, and a phone takes three such apps at most. The data stays if the app is installed over the old one with the same account.
+
+| Way | What it needs | What speaks for or against it |
+|---|---|---|
+| **Xcode** on any Mac | Xcode 26 (about 12 GB to load, 40 GB on the disk), a cable once, developer mode switched on in the iPhone (Settings, Privacy & Security). In Xcode: sign in, choose the "Personal Team" for `FnQ` and `Share`, change both bundle ids and the group `group.browser.fnq.FnQ` to names of your own (also in `Shelf` in `Keychain.swift`), run | Nobody but Apple in between. Best way for a first try, also on a borrowed Mac |
+| **Sideloadly** or **AltStore Classic** on a Mac or a PC | The file `FnQ-unsigned.ipa` from GitHub, the program, developer mode on the iPhone. AltStore signs anew by itself while the computer is on in the same Wi-Fi | No Xcode and little room on the disk. But a program of somebody else gets the Apple Account: better a separate one made for it. It also decides whether the group for sharing works |
+| **SideStore** | As above for the first time, afterwards the phone signs anew without a computer | The same trust, and it leads the phone's own connection through a small VPN |
+
+The app group is allowed for free accounts ([Apple's table](https://developer.apple.com/help/account/reference/supported-capabilities-ios)). If it is missing all the same, everything works except "Share": it says that fnq has to be opened first.
+
+With the paid program (99 dollars a year) come TestFlight, installs for a year, the App Store, and the question to Apple whether fnq may be the phone's default browser.
+
+## How it keeps things
+
+- **Data** lie in Application Support, encrypted by the core. The key lies in the Keychain: only while the phone is unlocked, only on this phone. Data, tabs, history and what sites keep stay out of the phone's backup. Whoever moves to another iPhone opens a backup of the computer there. Downloads lie in Documents, are seen in the Files app and do go into the phone's backup.
+- **A key that is missing is never replaced** while there is data. The app says so and offers a backup.
+- **Private tabs** share a store that is only in memory. It goes with the last of them. Neither history nor the list of tabs nor the picture that iOS takes of the app knows them.
+- **Only fnq's own page reaches the core.** It has a web view of its own and the scheme `fnq-page:`, which no other web view knows. The bridge asks besides who calls: the page itself, not one inside it. Tests: "bridge: …".
+- **"Share" cannot open fnq's data.** It has a key of its own, seals what it got, and the app fetches it.
+- **`fnq://open?url=…`** opens a page of the web and nothing else, because any site or app can call it.
+- **No connection of its own.** Even Apple's question to Google whether a site is known for fraud is off, because it would send parts of addresses. So fnq does not warn of such sites. The address bar shows the real host, and that is all.
+
+## Blocking
+
+`tools/lists.sh` puts EasyList and EasyPrivacy together from their sources. © [The EasyList authors](https://easylist.to/), taken under CC BY-SA 3.0. The app names them, and the lists with their license lie in the app. The phone turns them into rules of WebKit at the first start and keeps the result.
+
+- What WebKit cannot do is left out: popups, scriptlets, `:has-text` and the like. The test prints how many.
+- **The count shows only what surely was blocked:** a picture, script, style or film that failed to load and that a rule of the lists names. Requests of scripts, frames and fonts are blocked but not counted, because WebKit tells nobody about them.
+- New lists come only with a new version of the app.
+
+## What is missing
+
+- Exchange with the computer. The screen for connecting is only a picture, and says so.
+- Books, music, passwords, reader, translation, `.onion`. Books and other things of the computer are shown in a folder, but do not open.
+- "Default browser": only Apple can allow it, for members of the paid program. Until then links come through "Share".
+- The licenses of the Rust crates are not listed in the app. That has to be done before anybody else gets it.
+- iPad: it runs, but nobody has looked at it.
+
+## What is tried and what is not
+
+- **By tests on a Mac:** all of `FnqKit`, and the web views, the shield and the bridge with the WebKit of macOS.
+- **Only in a simulator with the newest iOS:** the app as a whole. There is no simulator with iOS 17 at GitHub, so the oldest system that it is built for is untried.
+- **By nobody:** a real iPhone. So nobody knows how fast the lists are made there, how much memory many tabs take, how it feels under a finger, whether the camera and the microphone work for sites, how a backup out of iCloud Drive arrives, and what VoiceOver really says.

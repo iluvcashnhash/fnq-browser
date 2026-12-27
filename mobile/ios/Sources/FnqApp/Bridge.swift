@@ -63,8 +63,8 @@ import WebKit
 /// A web view for a page of fnq itself, such as the board.
 @MainActor public final class OwnPage: NSObject, WKNavigationDelegate, WKUIDelegate {
     public let view: WKWebView
-    /// What the page hands to the app: links, files that it has made or got from the core, and texts for the clipboard.
-    public enum Gift: Equatable { case link(URL), file(Data, name: String), text(String) }
+    /// What the page hands to the app: links of the web, addresses of letters and telephones, files that it has made or got from the core, and texts for the clipboard.
+    public enum Gift: Equatable { case link(URL), other(URL), file(Data, name: String), text(String) }
     private let gives: (Gift) -> Void
     private let changed: () -> Void
 
@@ -107,7 +107,8 @@ import WebKit
             let kind = url[..<comma].dropFirst(5).prefix { $0 != ";" }
             return .file(data, name: name ?? "fnq." + (UTType(mimeType: String(kind))?.preferredFilenameExtension ?? "bin"))
         }
-        return URL(string: url).flatMap { Address.isWeb($0) ? .link($0) : nil }
+        guard let to = URL(string: url) else { return nil }
+        return Address.isWeb(to) ? .link(to) : ["mailto", "tel"].contains(to.scheme?.lowercased()) ? .other(to) : nil
     }
     private static let reads: Set = ["ping", "folder_list", "board_list", "card_list", "search", "file_get", "shelf_list", "shelf_find", "book_list", "home"]
 

@@ -92,6 +92,7 @@ final class KeyList: Keys, @unchecked Sendable {
                 try await until("it says so") { hub.toast?.text == "На доске «Космос»" }
                 hub.toast?.run?()
                 same(hub.place, .board(space.id))
+                same(hub.card, card.id)
             }
         }
     }
@@ -162,7 +163,8 @@ final class KeyList: Keys, @unchecked Sendable {
         same(OwnPage.gift("https://example.com/", nil), .link(URL(string: "https://example.com/")!))
         same(OwnPage.gift("data:text/plain;base64,YQ==", "a.txt"), .file(Data("a".utf8), name: "a.txt"))
         same(OwnPage.gift("data:image/png;base64,YQ==", nil), .file(Data("a".utf8), name: "fnq.png"))
-        for bad in ["javascript:alert(1)", "file:///etc/passwd", "data:text/html,hi", "fnq-page://app/board.html"] { same(OwnPage.gift(bad, nil), nil) }
+        same(OwnPage.gift("mailto:a@example.com", nil), .other(URL(string: "mailto:a@example.com")!))
+        for bad in ["javascript:alert(1)", "sms:1", "file:///etc/passwd", "data:text/html,hi", "fnq-page://app/board.html"] { same(OwnPage.gift(bad, nil), nil) }
     }
     await Checks.check("a card's text reads well in the list") {
         same(String(CardRow.readable("# Ряды\n- [ ] один\n- [x] два\n- три\n**жирно**\n![схема](fnq-file:1)").characters), "Ряды\n☐ один\n☑ два\n• три\nжирно\nсхема")
