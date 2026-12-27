@@ -165,7 +165,7 @@ import XCTest
     }
 
     /// Not the trial: the app as a person has it, with the Keychain and data on the disk. The simulator is a new one.
-    func testKeepsWhatWasMadeAndTakesWhatOthersShare() {
+    func testKeepsWhatWasMade() {
         launch(trial: false)
         tap("new-folder")
         wait(app.descendants(matching: .any)["folder-name"].firstMatch).tap()
@@ -182,6 +182,36 @@ import XCTest
         tap("tabs")
         wait(text("Интеграл"))
         picture("after-restart")
+    }
+
+    /// Through the system's own window for sharing, into the extension and back into the app.
+    func testTakesWhatIsSharedIntoAFolder() {
+        launch(trial: false)
+        wait(app.descendants(matching: .any)["star"].firstMatch)
+        if !text("Подарки").waitForExistence(timeout: 3) {
+            tap("key-more"); tap("make-folder")
+            wait(app.descendants(matching: .any)["folder-name"].firstMatch).tap()
+            app.descendants(matching: .any)["folder-name"].firstMatch.typeText("Подарки")
+            tap("save-folder")
+        }
+        visit("two.html")
+        wait(app.webViews.staticTexts["Это вторая страница"])
+        tap("key-more")
+        tap("share-page")
+        Thread.sleep(forTimeInterval: 3)
+        picture("share-sheet")
+        let ours = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'FnQ'")).allElementsBoundByIndex.last { $0.isHittable }
+        XCTAssertNotNil(ours, "FnQ is not among the apps to share with")
+        ours?.tap()
+        let room = app.descendants(matching: .any)["room Подарки"].firstMatch
+        wait(room)
+        picture("share-into")
+        room.tap()
+        // The app fetches it when it comes to the front again.
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 1)
+        app.activate()
+        wait(text("Добавлено из других приложений: 1"))
     }
 
     func testEnglishAndLargeLetters() {

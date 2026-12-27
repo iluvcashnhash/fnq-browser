@@ -114,7 +114,7 @@ struct Between: View { var body: some View { Color.line.frame(height: 1).padding
             }
             ShareLink(item: url) {
                 HStack(spacing: 13) { Icon("export").foregroundStyle(Color.soft).frame(width: 30); Text(words("share")).font(.body).frame(maxWidth: .infinity, alignment: .leading) }.padding(.horizontal, 20).frame(minHeight: 50)
-            }.buttonStyle(Press())
+            }.buttonStyle(Press()).accessibilityIdentifier("share-page")
         }
     }
     @ViewBuilder private func about(_ folder: Folder) -> some View {
