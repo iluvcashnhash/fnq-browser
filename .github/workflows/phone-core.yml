@@ -143,8 +143,8 @@ jobs:
           image=system-images/${{ matrix.api }}/${{ matrix.tag }}/x86_64
           mkdir -p ~/.android/avd/fnq.avd
           printf 'path=%s\n' "$HOME/.android/avd/fnq.avd" > ~/.android/avd/fnq.ini
-          printf '%s\n' abi.type=x86_64 hw.cpu.arch=x86_64 hw.cpu.ncore=4 hw.ramSize=3072 disk.dataPartition.size=4G "image.sysdir.1=$image/" "tag.id=${{ matrix.tag }}" > ~/.android/avd/fnq.avd/config.ini
+          printf '%s\n' abi.type=x86_64 hw.cpu.arch=x86_64 hw.cpu.ncore=4 hw.ramSize=3072 disk.dataPartition.size=16G "image.sysdir.1=$image/" "tag.id=${{ matrix.tag }}" > ~/.android/avd/fnq.avd/config.ini
           "$ANDROID_HOME/emulator/emulator" -avd fnq -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect > emulator.log 2>&1 &
           timeout 600 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { cat emulator.log; exit 1; }
-          "$ANDROID_HOME/platform-tools/adb" shell 'getprop ro.build.version.release; getconf PAGE_SIZE'
+          "$ANDROID_HOME/platform-tools/adb" shell 'getprop ro.build.version.release; getconf PAGE_SIZE; df /data/local/tmp' || true
       - run: PATH=$ANDROID_HOME/platform-tools:$PATH mobile/core/on-android.sh tests-android
