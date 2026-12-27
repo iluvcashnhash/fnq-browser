@@ -41,7 +41,7 @@ Those of `2026-12-27-phones.md`, and:
 ### Task 0: does `fnq-core` compile for phones
 
 - [x] A workflow with `cargo build` for the devices and `cargo test --no-run` for the simulator and the emulator. Android: yes, as it is.
-- [ ] iPhone: read the run. If a file of `crates/` stands in the way, tell the session of the port what and where.
+- [x] iPhone: yes, as it is. No file of `crates/` has to change.
 
 ### Task 1: `Core.open` and `ask`
 
