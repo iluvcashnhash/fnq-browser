@@ -81,6 +81,11 @@ fn memory_kb(pid: u32) -> u64 {
     pages.unwrap_or(0).saturating_mul(rustix::param::page_size() as u64 / 1024)
 }
 
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+fn memory_kb(_: u32) -> u64 {
+    0
+}
+
 #[cfg(target_os = "macos")]
 fn command(program: &Path) -> Command {
     let mut command = Command::new("/usr/bin/sandbox-exec");
@@ -88,8 +93,8 @@ fn command(program: &Path) -> Command {
     command
 }
 
-/// The program calls [`super::enter`] itself.
-#[cfg(target_os = "linux")]
+/// The program calls [`super::enter`] itself, which refuses where there is no way to shut it in.
+#[cfg(not(target_os = "macos"))]
 fn command(program: &Path) -> Command {
     Command::new(program)
 }

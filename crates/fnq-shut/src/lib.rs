@@ -33,10 +33,12 @@ pub fn start(program: &Path, words: &[&str], most_kb: u64) -> io::Result<(Shut, 
 }
 
 /// The first thing that such a program does, before it reads and before it starts a thread.
-/// On macOS and Windows it is shut in from outside already.
+/// On macOS and Windows it is shut in from outside already. On a system that nobody has thought of it refuses.
 pub fn enter() -> io::Result<()> {
     #[cfg(target_os = "linux")]
     return linux::enter();
-    #[cfg(not(target_os = "linux"))]
-    Ok(())
+    #[cfg(any(target_os = "macos", windows))]
+    return Ok(());
+    #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
+    Err(io::ErrorKind::Unsupported.into())
 }
