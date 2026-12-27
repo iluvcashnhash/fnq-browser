@@ -170,7 +170,7 @@ test("Google Drive: the key, the sign-in, a line that breaks", onlyMac, async ()
 });
 
 test("what Google does wrong or refuses is told in words", onlyMac, async () => {
-  const fails = async (error) => { await copyNow(); assert.equal((await state()).drive.error, error); await place("drive").locator(".problem").waitFor(); assert.equal(await place("drive").locator(".problem").textContent(), await t(`error_${error}`)); };
+  const fails = async (error) => { await copyNow(); assert.equal((await state()).drive.error, error); const words = await t(`error_${error}`); await until(async () => await place("drive").locator(".problem").textContent() === words, `told about ${error}`); };
   const good = g.names();
   g.trouble.alters = 1;
   await fails("backup_altered");

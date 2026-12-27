@@ -56,7 +56,7 @@ test("a folder is made inside another one, and the way back is above its name", 
   await spaceOf(maths).locator("#path button", { hasText: "Study" }).click();
   await until(async () => home.evaluate(async (id) => (await chrome.tabs.query({ active: true, currentWindow: true }))[0].url.includes(id), study), "one step is enough to the top");
   const top = spaceOf(study);
-  assert.deepEqual(await top.locator("#inside .inside b").allInnerTexts(), ["Uni"]);
+  await until(async () => (await top.locator("#inside .inside b").allInnerTexts()).join() === "Uni", "only what lies right inside");
   await top.locator("#go textarea").fill("uni");
   await top.locator("#inside .inside").waitFor();
   await top.locator("#go textarea").fill("nothing like this");
