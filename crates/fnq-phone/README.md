@@ -103,4 +103,4 @@ cargo build -p fnq-phone --example talk && node --test mobile/pages/pages.test.m
 
 The second needs `npm ci` in `tests/e2e` and a browser of Playwright. `FNQ_ENGINE=webkit` or `firefox` takes another engine, `FNQ_BROWSER` a browser of your own, `FNQ_SHOTS` a folder for pictures.
 
-At GitHub the Rust tests of `fnq-core` and `fnq-phone` also run in the simulator of an iPhone and in emulators with Android 8 and with pages of 16 KB. **Nobody has tried any of this on a real phone yet.**
+At GitHub the Rust tests of `fnq-core` and `fnq-phone` also run in the simulator of an iPhone and in emulators with Android 8 and with pages of 16 KB. The tests of the vault are left out on Android, which forbids the hard link that the vault is made with; no request of the apps reaches the vault. **Nobody has tried any of this on a real phone yet.**
