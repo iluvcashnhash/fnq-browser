@@ -8,7 +8,7 @@ import XCTest
     var unnamed: [String] = []
 
     override func setUp() async throws { continueAfterFailure = false }
-    override func tearDown() async throws { if testRun?.hasSucceeded == false { picture("failed-\(name.split(separator: " ").last?.dropLast() ?? "")") } }
+    override func tearDown() async throws { if testRun?.failureCount ?? 0 > 0 { picture("failed-\(name.split(separator: " ").last?.dropLast() ?? "")") } }
 
     /* ---------- helpers ---------- */
 
@@ -23,6 +23,21 @@ import XCTest
         Thread.sleep(forTimeInterval: 0.6)
         guard let dir = ProcessInfo.processInfo.environment["PICTURES"] else { return }
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(filePath: dir).appending(path: "\(name).png"))
+    }
+    /// Not only there but drawn: bright letters on the dark board.
+    func see(_ e: XCUIElement, _ line: UInt = #line) {
+        wait(e, 30, line)
+        for _ in 0..<20 {
+            if let image = e.screenshot().image.cgImage, let bright = brightest(image), bright > 0.7 { return }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        XCTFail("\(e) is not to be seen", line: line)
+    }
+    func brightest(_ image: CGImage) -> Double? {
+        var bytes = [UInt8](repeating: 0, count: 4 * image.width * image.height)
+        guard let c = CGContext(data: &bytes, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 4 * image.width, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        c.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        return stride(from: 0, to: bytes.count, by: 4).map { Int(bytes[$0]) + Int(bytes[$0 + 1]) + Int(bytes[$0 + 2]) }.max().map { Double($0) / 765 }
     }
     /// How bright the screen is at one point, from 0 to 1.
     func brightness(_ x: Double, _ y: Double) -> Double {
@@ -84,7 +99,7 @@ import XCTest
         picture("3-folder")
         try audit("folder")
         tap("key-board")
-        wait(app.webViews.staticTexts["К экзамену"])
+        see(app.webViews.staticTexts["К экзамену"])
         picture("4-board")
         if app.descendants(matching: .any)["as-list"].firstMatch.exists { tap("as-list"); wait(text("К экзамену")); picture("4-board-list"); try audit("board"); tap("as-list") }
         tap("star")
@@ -107,7 +122,7 @@ import XCTest
         tap("open-copy")
         picture("copies")
         tap("close-sheet")
-        tap("star")
+        tap("close-link")
         for (key, name) in [("open-history", "history"), ("open-downloads", "downloads"), ("make-folder", "new-folder")] {
             tap("key-more"); tap(key); picture(name); try audit(name); tap("close-sheet")
         }

@@ -2,34 +2,35 @@ import FnqKit
 import SwiftUI
 import WebKit
 
-/// A web view in the hands of SwiftUI. The same place shows one page after another.
-struct WebBox {
-    let view: WKWebView
-    private func put(into box: PlatformView) {
-        guard view.superview !== box else { return }
-        box.subviews.forEach { $0.removeFromSuperview() }
-        view.frame = box.bounds
-        #if os(iOS)
-        view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        #else
-        view.autoresizingMask = [.width, .height]
-        #endif
-        box.addSubview(view)
-    }
-}
+/// A web view in the hands of SwiftUI. The same place shows one page after another. A page keeps its size until the place knows its own:
+/// one that is nothing wide for a moment would lay itself out for that.
+struct WebBox { let view: WKWebView }
 #if os(iOS)
-typealias PlatformView = UIView
+final class PageBox: UIView {
+    override func layoutSubviews() { super.layoutSubviews(); fit() }
+}
 extension WebBox: UIViewRepresentable {
-    func makeUIView(context: Context) -> UIView { UIView() }
-    func updateUIView(_ box: UIView, context: Context) { put(into: box) }
+    func makeUIView(context: Context) -> PageBox { PageBox() }
+    func updateUIView(_ box: PageBox, context: Context) { box.show(view) }
 }
 #else
-typealias PlatformView = NSView
+final class PageBox: NSView {
+    override func layout() { super.layout(); fit() }
+}
 extension WebBox: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSView { NSView() }
-    func updateNSView(_ box: NSView, context: Context) { put(into: box) }
+    func makeNSView(context: Context) -> PageBox { PageBox() }
+    func updateNSView(_ box: PageBox, context: Context) { box.show(view) }
 }
 #endif
+extension PageBox {
+    func show(_ view: WKWebView) {
+        guard view.superview !== self else { return }
+        subviews.forEach { $0.removeFromSuperview() }
+        addSubview(view)
+        fit()
+    }
+    fileprivate func fit() { if !bounds.isEmpty { for view in subviews where view.frame != bounds { view.frame = bounds } } }
+}
 
 @MainActor struct PageScreen: View {
     let hub: Hub

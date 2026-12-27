@@ -63,9 +63,9 @@ With the paid program (99 dollars a year) come TestFlight, installs for a year, 
 
 ## Blocking
 
-`tools/lists.sh` puts EasyList and EasyPrivacy together from their sources. © [The EasyList authors](https://easylist.to/), taken under CC BY-SA 3.0. The app names them, and the lists with their license lie in the app. The phone turns them into rules of WebKit at the first start and keeps the result.
+`tools/lists.sh` puts EasyList and EasyPrivacy together from their sources. © [The EasyList authors](https://easylist.to/), taken under CC BY-SA 3.0. The app names them, and the lists with their license lie in the app. The phone turns them into rules of WebKit at the first start and keeps the result. On GitHub's Macs that took 36 to 74 seconds; until then nothing is blocked, and the shield is pale.
 
-- What WebKit cannot do is left out: popups, scriptlets, `:has-text` and the like. The test prints how many.
+- What WebKit cannot do is left out: popups, scriptlets, `:has-text` and the like. Of the lists taken now, 113,380 rules block, 1,416 allow, 24,038 hide something, and 3,970 lines are left out.
 - **The count shows only what surely was blocked:** a picture, script, style or film that failed to load and that a rule of the lists names. Requests of scripts, frames and fonts are blocked but not counted, because WebKit tells nobody about them.
 - New lists come only with a new version of the app.
 
@@ -81,5 +81,5 @@ With the paid program (99 dollars a year) come TestFlight, installs for a year, 
 ## What is tried and what is not
 
 - **By tests on a Mac:** all of `FnqKit`, its requests also with the real core, and the web views, the shield and the bridge with the WebKit of macOS.
-- **Only in a simulator with the newest iOS:** the app as a whole. There is no simulator with iOS 17 at GitHub, so the oldest system that it is built for is untried.
+- **Only in a simulator (iPhone 17, iOS 26):** the app as a whole, with the real core: opening a site, saving it in a folder, selecting text and finding it on the board; private tabs, downloads, blocking, sharing into a folder, and what is still there after a restart. There is no simulator with iOS 17 at GitHub, so the oldest system that it is built for is untried.
 - **By nobody:** a real iPhone. So nobody knows how fast the lists are made there, how much memory many tabs take, how it feels under a finger, whether the camera and the microphone work for sites, how a backup out of iCloud Drive arrives, and what VoiceOver really says.

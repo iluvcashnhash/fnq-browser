@@ -112,7 +112,13 @@ import WebKit
     }
     private static let reads: Set = ["ping", "folder_list", "board_list", "card_list", "search", "file_get", "shelf_list", "shelf_find", "book_list", "home"]
 
-    public func load(_ path: String, _ query: [String: String] = [:]) { view.load(URLRequest(url: Pages.address(path, query))) }
+    /// A page that is open already stays as it is: it hears of every change, and nobody waits for it again.
+    public func load(_ path: String, _ query: [String: String] = [:]) {
+        let url = Pages.address(path, query)
+        // The page writes into its address which board it shows, also after the person chose another one inside it.
+        guard view.url != url else { return }
+        view.load(URLRequest(url: url))
+    }
     /// Tells the page that something happened outside of it.
     public func tell(_ event: [String: Any]) {
         guard let text = try? String(decoding: JSONSerialization.data(withJSONObject: event), as: UTF8.self) else { return }

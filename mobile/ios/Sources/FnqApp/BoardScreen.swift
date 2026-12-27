@@ -103,7 +103,7 @@ import SwiftUI
         let words = hub.words
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                HStack { Spacer(); Button { hub.back() } label: { Icon("close").foregroundStyle(Color.soft).frame(width: 44, height: 44) }.buttonStyle(Press()).accessibilityLabel(words("close")) }.padding(.trailing, -12)
+                HStack { Spacer(); Button { hub.back() } label: { Icon("close").foregroundStyle(Color.soft).frame(width: 44, height: 44) }.buttonStyle(Press()).accessibilityLabel(words("close")).accessibilityIdentifier("close-link") }.padding(.trailing, -12)
                 Text(words("connectComputer")).font(.title.weight(.semibold)).accessibilityAddTraits(.isHeader)
                 Text(words("connectHow")).foregroundStyle(Color.soft).padding(.top, 10)
                 ZStack {
@@ -121,7 +121,7 @@ import SwiftUI
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 8) {
                 Button(words("openCopy")) { hub.sheet = .copies }.buttonStyle(Wide()).accessibilityIdentifier("open-copy")
-                if !hub.linkAnswered { Button(words("notNow")) { hub.answerLink() }.font(.subheadline).foregroundStyle(Color.soft).frame(minHeight: 44) }
+                if !hub.linkAnswered { Button { hub.answerLink() } label: { Text(words("notNow")).font(.subheadline).foregroundStyle(Color.soft).frame(minWidth: 120, minHeight: 44).contentShape(Rectangle()) }.buttonStyle(Press()) }
             }.padding(.horizontal, 20).padding(.bottom, 8).background(Color.bg)
         }
     }

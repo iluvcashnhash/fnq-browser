@@ -52,7 +52,7 @@ import SwiftUI
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 Text(tab.name).font(.footnote.weight(.medium)).lineLimit(1).frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
-                    .accessibilityAddTraits(.isButton).accessibilityAction { hub.go(.page(tab.id)) }
+                    .contentShape(.accessibility, Rectangle()).accessibilityAddTraits(.isButton).accessibilityAction { hub.go(.page(tab.id)) }
                 Button { hub.close([tab.id]) } label: { Icon("close", 15).foregroundStyle(Color.soft).frame(width: 44, height: 40) }.buttonStyle(Press()).accessibilityLabel(hub.words("closeTab", tab.name))
             }.padding(.leading, 11)
             Color.raised
@@ -92,6 +92,7 @@ import SwiftUI
     let hub: Hub
     let folder: Folder
     @State private var whole: Set<String> = []
+    @Environment(\.dynamicTypeSize) private var size
     private static let few = 5
     /// The folder's own board has the folder's id and no name.
     private struct Named: Identifiable { let id: String; let name: String }
@@ -159,7 +160,7 @@ import SwiftUI
             HStack(spacing: 12) {
                 face
                 if dot { Circle().fill(folder.color.paint.color).frame(width: 7, height: 7).padding(.trailing, -4) }
-                Text(title).font(.subheadline.weight(.medium)).lineLimit(1).foregroundStyle(quiet ? Color.soft : .ink).frame(maxWidth: .infinity, alignment: .leading)
+                Text(title).font(.subheadline.weight(.medium)).lineLimit(size.isAccessibilitySize ? 3 : 1).foregroundStyle(quiet ? Color.soft : .ink).frame(maxWidth: .infinity, alignment: .leading)
                 if let more { Text(more).font(.footnote).foregroundStyle(Color.soft).lineLimit(1) }
             }.frame(minHeight: 50)
         }.buttonStyle(Press()).accessibilityElement(children: .combine)

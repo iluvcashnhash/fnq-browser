@@ -196,6 +196,14 @@ final class KeyList: Keys, @unchecked Sendable {
             func text() async -> String { (try? await own.view.callAsyncJavaScript("return document.body.innerText", contentWorld: .defaultClient)) as? String ?? "" }
             try await until("the cards are drawn") { await text().contains("Площадь под кривой") }
             yes(await text().contains("Определённый интеграл равен"))
+            // They are there to be read, and not only somewhere on the canvas.
+            func away() async -> Int { (try? await own.view.callAsyncJavaScript("return [...document.querySelectorAll('#plane .card')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight || r.width < 120; }).length", contentWorld: .defaultClient)) as? Int ?? -1 }
+            same(await away(), 0)
+            // The same board again is not loaded again.
+            _ = try? await own.view.callAsyncJavaScript("globalThis.stays = true; return 1", contentWorld: .defaultClient)
+            own.load("board.html", ["folder": maths])
+            try await Task.sleep(for: .milliseconds(300))
+            same((try? await own.view.callAsyncJavaScript("return globalThis.stays === true", contentWorld: .defaultClient)) as? Bool, true)
             await hub.addCard(on: maths) { try await $0.addCard(on: maths, title: "Только что") }
             try await until("a new card comes") { await text().contains("Только что") }
         }
