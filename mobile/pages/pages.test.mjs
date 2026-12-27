@@ -411,13 +411,16 @@ test("a long press opens the menu once, and chooses nothing in it", only("chromi
 });
 
 test("two quick taps on an empty place make one card", only("chromium"), async () => {
-  const { page, context } = await phone();
-  await page.locator("#hint:not([hidden])").waitFor();
-  const touch = await hand(context, page);
-  for (let i = 0; i < 2; i++) { await touch.down([200, 400]); await touch.up(); await page.waitForTimeout(60); }
-  await until(async () => (await all()).length === 1, "a card is made");
-  await page.waitForTimeout(500);
-  assert.equal((await all()).length, 1);
+  let made = 0;
+  for (const told of [true, false]) { // not every system tells the page of a double click by itself
+    const { page, context } = await phone(told ? {} : { prepare: () => addEventListener("dblclick", (e) => { if (e.isTrusted) e.stopImmediatePropagation(); }, true) });
+    await page.locator(made ? ".item" : "#hint:not([hidden])").waitFor();
+    const touch = await hand(context, page);
+    for (let i = 0; i < 2; i++) { await touch.down([200, 650]); await touch.up(); await page.waitForTimeout(60); }
+    await until(async () => (await all()).length === made + 1, "a card is made");
+    await page.waitForTimeout(400);
+    assert.equal((await all()).length, ++made, `told: ${told}`);
+  }
 });
 
 /* ---------- pictures to look at ---------- */

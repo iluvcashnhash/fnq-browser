@@ -86,6 +86,28 @@ jobs:
         if: always()
         with: { name: tests-android, path: tests-android, retention-days: 3 }
 
+  pages:
+    name: Pages, ${{ matrix.engine }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit, firefox] # the relatives of what the apps have: WKWebView and GeckoView
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with: { node-version: 24 }
+      - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST" && cargo build --locked -p fnq-phone --example talk
+      - run: npm ci && npx playwright-core install --with-deps ${{ matrix.engine }}
+        working-directory: tests/e2e
+      - run: mkdir shots && node --test --test-timeout=120000 mobile/pages/pages.test.mjs
+        env: { FNQ_ENGINE: "${{ matrix.engine }}", FNQ_SHOTS: "${{ github.workspace }}/shots" }
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        if: always()
+        with: { name: "pages-${{ matrix.engine }}", path: shots, retention-days: 7 }
+
   emulator:
     name: Emulator, ${{ matrix.name }}
     needs: android
