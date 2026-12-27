@@ -49,7 +49,8 @@ button { touch-action: manipulation; }
 #tools { bottom: 10px; max-width: calc(100% - 16px); }
 #look { bottom: 74px; max-width: calc(100% - 16px); }
 #look .square, #look :is(.font, .size) { min-width: 44px; min-height: 44px; }
-#look .colors { gap: 22px; padding: 12px 14px; }
+#look .colors { gap: 14px; padding: 12px 8px; }
+#look .part { max-width: 100%; }
 body > .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
 
 /* All of its buttons stay in one row that a finger moves. */

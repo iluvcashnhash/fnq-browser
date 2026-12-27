@@ -501,5 +501,16 @@ test("everything fits on the screen of a phone, and fingers can hit it", async (
   await page.locator(".menu").waitFor();
   await page.waitForTimeout(300); // for its icons
   await shot("menu");
+  await page.keyboard.press("Escape");
+  // The looks of what is drawn: every button is on the screen and large enough.
+  for (const tool of ["pen", "text"]) {
+    await take(page, tool);
+    await page.locator("#look:not([hidden])").waitFor();
+    const off = await page.evaluate(() => [...document.querySelectorAll("#look button")].filter((b) => b.offsetParent).map((b) => ({ id: b.title || b.textContent || b.className, r: b.getBoundingClientRect(), swatch: b.classList.contains("swatch") }))
+      .filter(({ r, swatch }) => r.left < 0 || r.right > innerWidth || r.top < 110 || (!swatch && (r.width < 43.5 || r.height < 43.5))).map(({ id, r }) => `${id} ${Math.round(r.left)} ${Math.round(r.top)} ${Math.round(r.width)}×${Math.round(r.height)}`));
+    await page.waitForTimeout(200);
+    await shot(`look-${tool}`);
+    assert.deepEqual(off, [], tool);
+  }
   assert.deepEqual(errors, []);
 });
