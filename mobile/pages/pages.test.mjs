@@ -310,7 +310,11 @@ test("an older system (iOS 17)", async () => {
 /** Real touches, as the system gives them to the page. */
 async function hand(context, page) {
   const cdp = await context.newCDPSession(page);
-  const send = (type, ...points) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+  // The browser tells the page of a move only with the next picture.
+  const send = async (type, ...points) => {
+    await cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  };
   return { down: (...p) => send("touchStart", ...p), move: (...p) => send("touchMove", ...p), up: (...p) => send("touchEnd", ...p), cancel: () => send("touchCancel") };
 }
 const take = (page, tool) => page.locator(`#tools button:has(use[href$="#${{ pen: "pencil" }[tool] ?? tool}"])`).click();
