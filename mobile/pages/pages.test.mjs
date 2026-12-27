@@ -470,7 +470,13 @@ test("everything fits on the screen of a phone, and fingers can hit it", async (
   await core.made("card_create", { ...fields, title: "Пчёлы", body: "Собирают **мёд** и $E = mc^2$", x: 0, y: 220 });
   const { page, errors } = await phone();
   await card(page, "Пчёлы").waitFor();
-  const shot = (name) => process.env.FNQ_SHOTS && page.screenshot({ path: join(process.env.FNQ_SHOTS, `${ENGINE}-${name}.png`) });
+  const shot = async (name) => {
+    if (!process.env.FNQ_SHOTS) return;
+    const before = errors.length;
+    await page.screenshot({ path: join(process.env.FNQ_SHOTS, `${ENGINE}-${name}.png`) });
+    // For a picture Playwright puts a style of its own into the page, which our policy refuses in WebKit.
+    errors.push(...errors.splice(before).filter((e) => !e.startsWith("Refused to apply a stylesheet")));
+  };
   const small = () => page.evaluate(() => [...document.querySelectorAll("header button, header input, #tools button, #editor:not([hidden]) :is(button, input)")].filter((b) => b.checkVisibility?.() ?? b.offsetParent).map((b) => ({ id: b.id || b.title, r: b.getBoundingClientRect() }))
     .filter(({ r }) => r.width < 43.5 || r.height < 43.5 || r.left < 0 || r.top < 0 || r.bottom > innerHeight).map(({ id, r }) => `${id} ${Math.round(r.left)} ${Math.round(r.top)} ${Math.round(r.width)}×${Math.round(r.height)}`));
   const wide = () => page.evaluate(() => [document.documentElement.scrollWidth, document.body.scrollWidth].filter((w) => w > innerWidth));
