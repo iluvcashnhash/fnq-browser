@@ -2,6 +2,9 @@ import FnqKit
 import SwiftUI
 
 /// The colors of `extension/ui.css`.
+// SwiftUI has a `Tab` of its own since iOS 18.
+public typealias Tab = FnqKit.Tab
+
 struct Paint: Equatable, Sendable {
     let r, g, b: Double
     init(_ hex: UInt32) { (r, g, b) = (Double(hex >> 16 & 255) / 255, Double(hex >> 8 & 255) / 255, Double(hex & 255) / 255) }

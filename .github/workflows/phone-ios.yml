@@ -46,11 +46,15 @@ jobs:
       - name: Test without a phone
         run: tools/shared.sh && tools/check.sh
       - name: Build the app
+        # Also after a failed test, so that one run says everything.
+        if: "!cancelled()"
+        id: build
         run: |
           tools/project.sh
           set -o pipefail
           xcodebuild build-for-testing -project App/FnQ.xcodeproj -scheme FnQ -destination "id=$UDID" -derivedDataPath build | xcbeautify --quiet
       - name: Use it in the simulator
+        if: "!cancelled() && steps.build.outcome == 'success'"
         run: |
           mkdir -p pictures
           python3 -m http.server 8123 --bind 127.0.0.1 --directory App/UITests/site > site.log 2>&1 &
