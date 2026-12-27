@@ -22,6 +22,8 @@ public struct History: Codable, Equatable, Sendable {
         next += 1
         if visits.count > Self.most { visits.removeFirst(visits.count - Self.most) }
     }
+    /// The title of the page that was opened last, which may come later than the page.
+    public mutating func name(_ url: String, _ title: String) { if !title.isEmpty, let last = visits.last, last.url == url { visits[visits.count - 1].title = title } }
     public mutating func remove(_ ids: Set<Int>) { visits.removeAll { ids.contains($0.id) } }
     public mutating func clear(since: Date = .distantPast) { visits.removeAll { $0.when >= since } }
 

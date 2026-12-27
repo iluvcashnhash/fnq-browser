@@ -500,7 +500,10 @@ extension Hub: WebHost {
     public func pageChanged(_ page: SitePage) {
         guard let tab = tabs[page.id], let url = page.url?.absoluteString, tab.url != url || tab.title != page.title else { return }
         tabs.shows(page.id, url: url, title: page.title)
-        if !page.isPrivate { keep() }
+        if !page.isPrivate {
+            if !page.isLoading { history.name(url, page.title) }
+            keep()
+        }
     }
     public func pageVisited(_ page: SitePage) {
         guard !page.isPrivate, let url = page.view.url else { return }

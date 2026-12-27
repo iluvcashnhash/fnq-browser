@@ -151,6 +151,12 @@ final class Says: Core, @unchecked Sendable {
         }
     }
     await Checks.check("history: finds, forgets, takes only pages") {
+        var late = History()
+        late.add("https://a.example/", title: "")
+        late.add("https://b.example/", title: "B")
+        late.name("https://b.example/", "Better") // the title of a page often comes after the page
+        late.name("https://a.example/", "Of another page")
+        same(late.visits.map(\.title), ["", "Better"])
         var h = History()
         let start = Date(timeIntervalSince1970: 0)
         h.add("https://a.example/", title: "", at: start); h.add("https://a.example/", title: "Alpha", at: start)

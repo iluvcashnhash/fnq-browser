@@ -199,6 +199,9 @@ final class KeyList: Keys, @unchecked Sendable {
             // They are there to be read, and not only somewhere on the canvas.
             func away() async -> Int { (try? await own.view.callAsyncJavaScript("return [...document.querySelectorAll('#plane .card')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight || r.width < 120; }).length", contentWorld: .defaultClient)) as? Int ?? -1 }
             same(await away(), 0)
+            // One name of the board and one row of keys: the app has the name already.
+            let rows = (try? await own.view.callAsyncJavaScript("return new Set([...document.querySelectorAll('header button, #find')].filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().top))).size + ' ' + document.querySelector('#where').getClientRects().length + ' ' + (document.documentElement.scrollWidth <= innerWidth)", contentWorld: .defaultClient)) as? String
+            same(rows, "1 0 true")
             // The same board again is not loaded again.
             _ = try? await own.view.callAsyncJavaScript("globalThis.stays = true; return 1", contentWorld: .defaultClient)
             own.load("board.html", ["folder": maths])

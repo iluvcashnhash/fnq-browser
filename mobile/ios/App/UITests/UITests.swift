@@ -126,7 +126,9 @@ import XCTest
         tap("close-sheet")
         tap("close-link")
         for (key, name) in [("open-history", "history"), ("open-downloads", "downloads"), ("make-folder", "new-folder")] {
-            tap("key-more"); tap(key); picture(name); try audit(name); tap("close-sheet")
+            tap("key-more"); tap(key)
+            if name == "history" { wait(text("Интеграл")) }
+            picture(name); try audit(name); tap("close-sheet")
         }
         tap("address")
         picture("7-typing")

@@ -46,6 +46,14 @@ import WebKit
       Object.defineProperty(globalThis, "fnqEvent", { value: (text) => { for (const fn of listeners) fn(text); } });
     })();
     """
+    /// The app shows the board's name and the way to other boards itself, so the page's keys fit into one row.
+    static let look = """
+    {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync("@media (max-width: 700px) { #where, #zoom { display: none !important; } header:not(:has(#find:focus-within)):not(:has(#find input:not(:placeholder-shown))) { flex-wrap: nowrap !important; } header .square { min-width: 0; } }");
+      document.adoptedStyleSheets.push(sheet);
+    }
+    """
     private let answer: (String) async -> String
     init(_ answer: @escaping (String) async -> String) { self.answer = answer }
 
@@ -76,6 +84,7 @@ import WebKit
         c.websiteDataStore = .nonPersistent()
         c.setURLSchemeHandler(Pages(root), forURLScheme: Pages.scheme)
         c.userContentController.addUserScript(WKUserScript(source: Bridge.script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        c.userContentController.addUserScript(WKUserScript(source: Bridge.look, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         view = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 700), configuration: c)
         super.init()
         c.userContentController.addScriptMessageHandler(Bridge { [weak self] in await self?.answer($0, fnq) ?? "" }, contentWorld: .page, name: Bridge.name)
