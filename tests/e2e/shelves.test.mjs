@@ -8,7 +8,7 @@ import { start, until, url } from "./browser.mjs";
 
 const problems = [];
 let b, home, page, work, other;
-const msg = (key, ...v) => home.evaluate(([k, a]) => chrome.i18n.getMessage(k, a), [key, v.map(String)]);
+const msg = (key, ...v) => home.evaluate(([k, a, pc]) => (pc && chrome.i18n.getMessage(`${k}_pc`, a)) || chrome.i18n.getMessage(k, a), [key, v.map(String), process.platform !== "darwin"]);
 async function shelf(folder = work) {
   const { entries } = await b.host(home, "shelf_list", { folder, offset: 0 });
   const groups = entries.filter((e) => e.type === "group");

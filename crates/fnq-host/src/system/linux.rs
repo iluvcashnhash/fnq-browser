@@ -293,4 +293,22 @@ mod tests {
         assert!(!cloud("Documents"));
         assert!(same_disk(home.path(), &home.path().join("Documents")));
     }
+
+    /// Needs a session bus of its own, or a real screen saver would be taken for the one here.
+    #[test]
+    #[ignore = "needs a session bus; run with --ignored under dbus-run-session"]
+    fn hears_that_the_screen_is_locked() {
+        let (tell, heard) = std::sync::mpsc::channel();
+        std::thread::spawn(move || watch(move || { let _ = tell.send(()); }));
+        let bus = block_on(Connection::session()).unwrap();
+        let say = |on: bool| block_on(bus.emit_signal(None::<&str>, "/org/gnome/ScreenSaver", "org.gnome.ScreenSaver", "ActiveChanged", &on)).unwrap();
+        // The listener takes a moment to begin, and a screen that opens again is no reason.
+        let locked = (0..100).any(|_| {
+            say(false);
+            assert!(heard.try_recv().is_err());
+            say(true);
+            heard.recv_timeout(std::time::Duration::from_millis(100)).is_ok()
+        });
+        assert!(locked);
+    }
 }

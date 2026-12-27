@@ -15,7 +15,7 @@ pub const NOW: &str = "storage-key";
 pub const NEXT: &str = "storage-key-next";
 
 /// Belongs to the password of the vault, and to this computer alone.
-#[cfg(not(target_os = "macos"))]
+#[cfg(any(not(target_os = "macos"), feature = "insecure-test-key"))]
 const COMPUTER: &str = "vault-computer";
 
 /// Keys by their names.
@@ -73,7 +73,7 @@ fn fresh() -> Result<Key, Failure> {
 }
 
 /// What the password of the vault needs besides the password. `make` makes one if there is none.
-#[cfg(not(target_os = "macos"))]
+#[cfg(any(not(target_os = "macos"), feature = "insecure-test-key"))]
 pub fn computer(dir: &Path, make: bool) -> Result<Option<Zeroizing<Vec<u8>>>, Failure> {
     let lock = File::create(dir.join("key.lock")).map_err(storage)?;
     lock.lock().map_err(storage)?;

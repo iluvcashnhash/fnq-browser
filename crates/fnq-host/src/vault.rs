@@ -10,7 +10,7 @@ use std::time::Duration;
 use fnq_core::api::Desktop;
 #[cfg(all(target_os = "macos", feature = "insecure-test-key"))]
 use fnq_core::vault::{Key, Method};
-#[cfg(not(target_os = "macos"))]
+#[cfg(any(not(target_os = "macos"), feature = "insecure-test-key"))]
 use fnq_core::vault_api::Way;
 #[cfg(any(not(target_os = "macos"), feature = "insecure-test-key"))]
 use fnq_core::vault_api::VaultDesktop;
@@ -112,6 +112,13 @@ impl VaultDesktop for System {
 /// Software stand-ins, so tests need neither a finger nor the real clipboard.
 #[cfg(all(target_os = "macos", feature = "insecure-test-key"))]
 impl VaultDesktop for System {
+    /// So that the way of Linux and Windows can be tried on a Mac too.
+    fn way(&self) -> Way {
+        if std::env::var_os("FNQ_TEST_WAY").is_some_and(|w| w == "password") { Way::Password } else { Way::Touch }
+    }
+    fn computer_secret(&self, make: bool) -> Result<Option<Zeroizing<Vec<u8>>>> {
+        crate::key::computer(&data_dir().map_err(desktop)?, make).map_err(|e| desktop(e.message))
+    }
     fn enclave_create(&self) -> Result<Method> {
         Ok(fnq_core::vault::testing::software_method())
     }

@@ -1,0 +1,3 @@
+# The programs for Windows bring Microsoft's runtime with them. Shut in, they could not look for it anyway.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

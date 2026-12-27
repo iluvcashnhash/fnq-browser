@@ -17,7 +17,7 @@ async function note(title, body = "") {
   await page.locator("#editor").waitFor();
   const field = page.locator("#body");
   return { page, id, field, value: () => field.evaluate((e) => e.value), saved: async () => (await cardsOf(page)).find((c) => c.id === id), press: (name) => page.locator(`#format [data-do=${name}]`).click(),
-    end: async () => { await field.click(); await page.keyboard.press("Meta+ArrowDown"); }, close: async () => { await host(page, "card_trash", { id }); await page.close(); } };
+    end: async () => { await field.click(); await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowDown" : "Control+End"); }, close: async () => { await host(page, "card_trash", { id }); await page.close(); } };
 }
 /** Gives the field something as the clipboard or a drag would. */
 const give = (field, type, texts, files = []) => field.evaluate((node, [kind, all, list]) => {
@@ -82,9 +82,9 @@ test("a note shows its look while it is written", async () => {
   assert.deepEqual([await card.locator("h3").textContent(), await card.locator("strong").textContent(), await card.locator("input:checked").count()], ["Trip", "red", 1]);
   await press("check");
   assert.equal((await value()).split("\n").at(-1), "call");
-  for (let n = 0; n < 40 && await value() !== ""; n++) await page.keyboard.press("Meta+z");
+  for (let n = 0; n < 40 && await value() !== ""; n++) await page.keyboard.press("ControlOrMeta+z");
   assert.equal(await value(), "", "every step can be taken back");
-  for (let n = 0; n < 40; n++) await page.keyboard.press("Meta+Shift+z");
+  for (let n = 0; n < 40; n++) await page.keyboard.press("ControlOrMeta+Shift+z");
   assert.equal((await value()).split("\n").at(-1), "call");
   await close();
 });
@@ -96,7 +96,7 @@ test("the buttons change what is selected", async () => {
   await press("marker");
   assert.equal(await value(), "**==one==** two three\nfour");
   assert.equal(await page.locator("#format [data-do=bold]").getAttribute("aria-pressed"), "true");
-  await page.keyboard.press("Meta+b");
+  await page.keyboard.press("ControlOrMeta+b");
   assert.equal(await value(), "==one== two three\nfour");
   await press("link");
   await page.locator("#edit input").fill("not a site");
@@ -105,7 +105,7 @@ test("the buttons change what is selected", async () => {
   await page.locator("#edit input").fill("example.com/a(b)");
   await page.locator("#save").click();
   await until(async () => (await value()).startsWith("[==one==](https://example.com/a%28b%29)") || (await value()).startsWith("==[one](https://example.com/a%28b%29)=="), "linked");
-  await page.keyboard.press("Meta+a");
+  await page.keyboard.press("ControlOrMeta+a");
   await press("list");
   assert.match(await value(), /^- .* two three\n- four$/);
   await press("numbers");
@@ -146,10 +146,10 @@ test("photos, sound and other files stand between the lines", async () => {
   await field.locator(".media").first().hover();
   await field.locator(".media .remove").first().click();
   await until(async () => !/red/.test((await saved()).body), "taken out");
-  await page.keyboard.press("Meta+z");
+  await page.keyboard.press("ControlOrMeta+z");
   await until(async () => /red/.test((await saved()).body), "and brought back");
   // A copied note takes its pictures along.
-  await page.keyboard.press("Meta+a");
+  await page.keyboard.press("ControlOrMeta+a");
   const copied = await field.evaluate((node) => { const data = new DataTransfer(); node.dispatchEvent(new ClipboardEvent("copy", { bubbles: true, cancelable: true, clipboardData: data })); return [data.getData("text/plain"), data.getData("application/x-fnq-note")]; });
   assert.ok(!copied[0].includes("fnq-file") && copied[0].includes("plan.txt"));
   assert.equal(copied[1].match(/fnq-file/g).length, 4);
@@ -173,10 +173,10 @@ test("text from a page keeps its look and brings nothing else", async () => {
   assert.equal(await page.evaluate(() => window.bad), undefined);
   assert.equal(await field.locator("img, script").count(), 0);
   // An address over selected words becomes a link.
-  await page.keyboard.press("Meta+a");
+  await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.press("Backspace");
   await page.keyboard.type("here");
-  await page.keyboard.press("Meta+a");
+  await page.keyboard.press("ControlOrMeta+a");
   await give(field, "paste", { "text/plain": "https://a.example/y" });
   assert.equal(await value(), "[here](https://a.example/y)");
   await close();
