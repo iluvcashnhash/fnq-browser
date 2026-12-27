@@ -3,7 +3,7 @@ import FnqKit
 import SwiftUI
 import WebKit
 
-@main struct FnQ: App {
+@main struct Main: App {
     @State private var hub = Hub(Self.setup())
     var body: some Scene { WindowGroup { RootView(hub).task { await start() } } }
 
@@ -25,7 +25,7 @@ import WebKit
         }
         return Setup(maker: core, keys: Keychain(), root: .applicationSupportDirectory.appending(path: "fnq"), downloads: .documentsDirectory, door: { try Shelf.door(making: true) }, pages: pages, lists: lists)
     }
-    static let core: CoreMaker = StandInMaker()
+    static let core: CoreMaker = RealMaker()
     static var pages: URL? { Bundle.main.url(forResource: "board", withExtension: "html", subdirectory: "pages")?.deletingLastPathComponent() }
     static var lists: (texts: @Sendable () throws -> [String], version: String)? {
         guard let dir = Bundle.main.url(forResource: "lists", withExtension: nil), let version = try? String(contentsOf: dir.appending(path: "version.txt"), encoding: .utf8) else { return nil }
@@ -39,7 +39,7 @@ import WebKit
     static let on = ProcessInfo.processInfo.arguments.contains("-fnq-trial")
     static func setup() -> Setup {
         let dir = URL.temporaryDirectory.appending(path: "trial-\(UUID().uuidString)")
-        return Setup(maker: FnQ.core, keys: Pocket(), root: dir.appending(path: "data"), downloads: dir.appending(path: "files"), pages: FnQ.pages, lists: FnQ.lists, store: .nonPersistent())
+        return Setup(maker: Main.core, keys: Pocket(), root: dir.appending(path: "data"), downloads: dir.appending(path: "files"), pages: Main.pages, lists: Main.lists, store: .nonPersistent())
     }
     final class Pocket: Keys, @unchecked Sendable {
         private let lock = NSLock()

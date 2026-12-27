@@ -21,12 +21,16 @@ targets:
     platform: iOS
     sources:
       - Main
+      # mobile/core/build-ios.sh makes it, and the library below.
+      - ../../core/out/ios/FnqCore.swift
       # Not in git: tools/lists.sh and mobile/pages/build.mjs make them.
       - { path: ../lists, type: folder, buildPhase: resources }
       - { path: ../pages, type: folder, buildPhase: resources }
     dependencies:
       - package: FnqPhone
         products: [FnqKit, FnqApp]
+      - framework: ../../core/out/ios/FnqCore.xcframework
+        embed: false
       - target: Share
     settings:
       base:

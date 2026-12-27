@@ -4,7 +4,7 @@ name: iPhone app
 on:
   push:
     branches: [feat/phone-ios]
-    paths: ["mobile/ios/**", "extension/icons/**", "extension/_locales/**", ".github/workflows/phone-ios.yml"]
+    paths: ["mobile/**", "!mobile/android/**", "crates/fnq-core/**", "crates/fnq-phone/**", "extension/**", "Cargo.*", ".github/workflows/phone-ios.yml"]
   workflow_dispatch:
 
 permissions:
@@ -20,6 +20,8 @@ defaults:
     working-directory: mobile/ios
 
 env:
+  RUST: "1.96.0"
+  CARGO_TERM_COLOR: never
   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
   PHONE: iPhone 17
   XCODEGEN: "2.49.1"
@@ -29,7 +31,7 @@ jobs:
   app:
     name: App
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with: { persist-credentials: false }
@@ -43,8 +45,20 @@ jobs:
           phone=$(xcrun simctl list devices available -j | jq -r --arg name "$PHONE" '[.devices | to_entries[] | select(.key | contains("iOS")) | .key as $os | .value[] | select(.name == $name) | {os: $os, udid}] | sort_by(.os) | last | .udid')
           echo "UDID=$phone" >> "$GITHUB_ENV"
           xcrun simctl boot "$phone"
+          node ../pages/build.mjs "$PWD/pages"
       - name: Test without a phone
         run: tools/shared.sh && tools/check.sh
+      # The core takes long and seldom changes.
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        id: core
+        with:
+          path: mobile/core/out/ios
+          key: core-ios-${{ env.RUST }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'crates/**', 'mobile/core/build-ios.sh') }}
+      - name: Build the core
+        if: "!cancelled() && steps.core.outputs.cache-hit != 'true'"
+        run: |
+          rustup toolchain install "$RUST" --profile minimal --target aarch64-apple-ios,aarch64-apple-ios-sim && rustup default "$RUST"
+          ../core/build-ios.sh
       - name: Build the app
         # Also after a failed test, so that one run says everything.
         if: "!cancelled()"
@@ -61,6 +75,19 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b > /dev/null
           set -o pipefail
           TEST_RUNNER_PICTURES="$PWD/pictures" xcodebuild test-without-building -project App/FnQ.xcodeproj -scheme FnQ -destination "id=$UDID" -derivedDataPath build -resultBundlePath build/tests.xcresult 2>&1 | tee tests.log | grep -E "AUDIT|error:|Test (Case|case)|\*\*"
+      - name: Build it for a real phone, without a signature
+        if: "!cancelled() && steps.build.outcome == 'success'"
+        run: |
+          set -o pipefail
+          xcodebuild build -project App/FnQ.xcodeproj -scheme FnQ -configuration Release -destination "generic/platform=iOS" -derivedDataPath build CODE_SIGNING_ALLOWED=NO | xcbeautify --quiet
+          # What signs it later reads from these files what the app may do.
+          mkdir -p unsigned/Payload && cp -R build/Build/Products/Release-iphoneos/FnQ.app unsigned/Payload/
+          codesign -f -s - --entitlements App/Share/Share.entitlements unsigned/Payload/FnQ.app/PlugIns/Share.appex
+          codesign -f -s - --entitlements App/Main/FnQ.entitlements unsigned/Payload/FnQ.app
+          (cd unsigned && zip -qry FnQ-unsigned.ipa Payload && rm -r Payload && ls -lh)
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        if: "!cancelled()"
+        with: { name: FnQ-unsigned, path: mobile/ios/unsigned/FnQ-unsigned.ipa, retention-days: 14, if-no-files-found: ignore }
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: always()
         with:
