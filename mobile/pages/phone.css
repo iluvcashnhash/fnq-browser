@@ -31,7 +31,7 @@ button { touch-action: manipulation; }
   header > img, header > .space { display: none; }
   #where { order: 1; min-height: 44px; flex: 1 1 calc(100% - 96px); min-width: 0; max-width: none; }
   #where b { flex: 1; text-align: left; }
-  #new { order: 2; width: 44px; min-height: 44px; }
+  #new { order: 2; position: relative; overflow: hidden; width: 44px; min-height: 44px; } /* its hidden word would make the page wider */
   /* The search is a button until somebody writes in it. */
   #find { order: 1; flex: 0 0 44px; min-width: 44px; }
   #find input { min-height: 44px; padding-right: 0; }

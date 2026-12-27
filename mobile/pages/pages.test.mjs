@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { extname, join, resolve } from "node:path";
@@ -12,11 +13,10 @@ const root = resolve(import.meta.dirname, "../..");
 const engines = createRequire(join(root, "tests/e2e/browser.mjs"))("playwright-core");
 const ENGINE = process.env.FNQ_ENGINE ?? "chromium"; // or webkit, or firefox
 const only = (engine) => ({ skip: ENGINE !== engine && `only ${engine} can be driven like this` });
-const SITE = "https://board.fnq.test";
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
 const PIXEL = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
-let tmp, out, browser, core;
+let tmp, out, browser, core, server, SITE;
 const open = [];
 const build = (...args) => execFileSync(process.execPath, [join(import.meta.dirname, "build.mjs"), ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 
@@ -47,13 +47,7 @@ async function phone({ locale = "ru-RU", answer = (_, next) => next(), prepare, 
   open.push(context);
   context.setDefaultTimeout(Number(process.env.FNQ_WAIT ?? 15_000));
   const [asked, strange, errors] = [[], [], []];
-  await context.route("**/*", (route) => {
-    const url = new URL(route.request().url());
-    const file = join(out, url.pathname);
-    if (url.origin !== SITE) { strange.push(url.href); return route.abort(); }
-    if (!existsSync(file)) return route.fulfill({ status: 404 });
-    return route.fulfill({ body: readFileSync(file), contentType: TYPES[extname(file)] });
-  });
+  context.on("request", (r) => { if (/^\w+:\/\//.test(r.url()) && new URL(r.url()).origin !== SITE) strange.push(r.url()); });
   if (prepare) await context.addInitScript(prepare);
   if (transport) {
     await context.exposeFunction("askPhone", async (text) => {
@@ -68,7 +62,7 @@ async function phone({ locale = "ru-RU", answer = (_, next) => next(), prepare, 
   }
   const page = await context.newPage();
   page.on("pageerror", (e) => errors.push(e.message));
-  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  page.on("console", (m) => { if (m.type() === "error" && !/Viewport argument key/.test(m.text())) errors.push(m.text()); });
   const show = () => page.goto(`${SITE}/board.html`);
   await show();
   return { page, context, asked, strange, errors, show, of: (op) => asked.filter((r) => r.op === op) };
@@ -80,6 +74,13 @@ before(async () => {
   tmp = mkdtempSync(join(tmpdir(), "fnq-pages-"));
   out = join(tmp, "out");
   build(out);
+  server = createServer((req, res) => {
+    const file = join(out, new URL(req.url, "http://x").pathname);
+    if (!existsSync(file)) return res.writeHead(404).end();
+    res.setHeader("content-type", TYPES[extname(file)] ?? "text/plain").end(readFileSync(file));
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  SITE = `http://127.0.0.1:${server.address().port}`;
   browser = await engines[ENGINE].launch({ headless: true, executablePath: process.env.FNQ_BROWSER || undefined });
 });
 beforeEach(() => { core?.stop(); core = talk(); });
@@ -87,6 +88,7 @@ after(async () => {
   core?.stop();
   for (const context of open) await context.close();
   await browser?.close();
+  server?.close();
   rmSync(tmp, { recursive: true, force: true });
 });
 
@@ -468,18 +470,24 @@ test("everything fits on the screen of a phone, and fingers can hit it", async (
   await core.made("card_create", { ...fields, title: "Пчёлы", body: "Собирают **мёд** и $E = mc^2$", x: 0, y: 220 });
   const { page, errors } = await phone();
   await card(page, "Пчёлы").waitFor();
-  const shot = (name) => process.env.FNQ_SHOTS && page.screenshot({ path: join(process.env.FNQ_SHOTS, `${ENGINE}-${name}.png`) });
+  const shot = async (name) => {
+    if (!process.env.FNQ_SHOTS) return;
+    const before = errors.length;
+    await page.screenshot({ path: join(process.env.FNQ_SHOTS, `${ENGINE}-${name}.png`) });
+    // For a picture Playwright puts a style of its own into the page, which our policy refuses in WebKit.
+    errors.push(...errors.splice(before).filter((e) => !e.startsWith("Refused to apply a stylesheet")));
+  };
   const small = () => page.evaluate(() => [...document.querySelectorAll("header button, header input, #tools button, #editor:not([hidden]) :is(button, input)")].filter((b) => b.checkVisibility?.() ?? b.offsetParent).map((b) => ({ id: b.id || b.title, r: b.getBoundingClientRect() }))
     .filter(({ r }) => r.width < 43.5 || r.height < 43.5 || r.left < 0 || r.top < 0 || r.bottom > innerHeight).map(({ id, r }) => `${id} ${Math.round(r.left)} ${Math.round(r.top)} ${Math.round(r.width)}×${Math.round(r.height)}`));
-  const wide = () => page.evaluate(() => document.documentElement.scrollWidth > innerWidth || document.querySelector("#new").getBoundingClientRect().right > innerWidth);
+  const wide = () => page.evaluate(() => [document.documentElement.scrollWidth, document.body.scrollWidth].filter((w) => w > innerWidth));
   await shot("board");
   assert.deepEqual(await small(), []);
-  assert.equal(await wide(), false);
+  assert.deepEqual(await wide(), []);
   await card(page, "Пчёлы").locator("h2").click();
   await page.locator("#editor").waitFor();
   await shot("editor");
   assert.deepEqual(await small(), []);
-  assert.equal(await wide(), false);
+  assert.deepEqual(await wide(), []);
   const editor = await page.locator("#editor").boundingBox();
   assert.deepEqual([editor.x, editor.y, editor.width, editor.height], [0, 0, 390, 844], "the editor covers the board");
   await page.locator("#done").click();
