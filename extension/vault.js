@@ -1,5 +1,6 @@
 import { attempt, el, explain, favicon, host, icon, onEvent, send, t, toast, translate } from "./lib/ui.js";
 import { followNewTab } from "./lib/panel-page.js";
+import { choosePassword, enterPassword } from "./lib/vault-password.js";
 
 const $ = (s) => document.querySelector(s);
 const view = $("#view");
@@ -15,6 +16,7 @@ let status = {};
 let items = [];
 let code = null; // a recovery code that is on screen right now
 let replacing = false; // that code is meant to replace an older one
+let choosing = false; // a password is on its way
 
 /** Ignores repeated clicks while the first one is still at work. */
 const once = (work) => {
@@ -60,12 +62,15 @@ async function refresh() {
   }
   $("#lock").hidden = $("#more").hidden = !status.unlocked;
   if (code) return; // the code, or the field to repeat it, stays on screen
+  if (!status.unlocked) choosing = false;
+  if (choosing) return;
   if (status.unlocked) {
     showItems();
     if (add) { const sites = [add]; add = null; await edit("login", null, { sites }); }
     return;
   }
   view.replaceChildren(status.exists ? locked() : welcome());
+  view.querySelector("input[name=password]")?.focus();
 }
 
 function hideSecrets() {
@@ -102,11 +107,24 @@ function askCode() {
       const fresh = !status.exists;
       const answer = await host("vault_confirm", { code: typed });
       code = null;
+      if (fresh && status.way === "password") return askPassword(true);
       await refresh();
       if (fresh && !answer.touch) toast(t("noTouch"));
       else if (!fresh) toast(t("codeChanged"));
     }),
     el("button", { class: "link", onclick: showCode }, t("codeShowAgain"))));
+  view.querySelector("input").focus();
+}
+
+/** Asks for a password of the person's own. Without one the code opens the vault. */
+async function askPassword(fresh) {
+  choosing = true;
+  await refresh();
+  if (!choosing) return; // locked meanwhile
+  const end = () => { choosing = false; return refresh(); };
+  view.replaceChildren(start("lock", fresh || !status.password ? "vaultPasswordNew" : "vaultPasswordChange", el("p", { class: "muted" }, t("vaultPasswordText")),
+    choosePassword(async () => { await end(); toast(t("vaultPasswordSaved")); }),
+    el("button", { class: "link", onclick: attempt(end) }, t(fresh ? "vaultPasswordLater" : "cancel"))));
   view.querySelector("input").focus();
 }
 
@@ -120,7 +138,7 @@ function locked() {
     view.replaceChildren(start("key", "codeEnter", codeForm("unlock", async (typed) => {
       await host("vault_unlock_code", { code: typed });
       await refresh();
-    }), status.touch ? el("button", { class: "link", onclick: refresh }, t("back")) : null));
+    }), status.touch || status.password ? el("button", { class: "link", onclick: refresh }, t("back")) : null));
     view.querySelector("input").focus();
   };
   return start("lock", "vaultLocked",
@@ -128,7 +146,8 @@ function locked() {
       const { cancelled } = await host("vault_unlock");
       if (!cancelled) await refresh();
     }) }, t("unlockTouch")) : null,
-    el("button", { class: status.touch ? "link" : "button main", onclick: byCode }, t("useCode")));
+    status.password ? enterPassword(refresh) : null,
+    el("button", { class: status.touch || status.password ? "link" : "button main", onclick: byCode }, t("useCode")));
 }
 
 /* ---------- list ---------- */
@@ -268,11 +287,11 @@ $("#item-trash").addEventListener("click", attempt(async () => {
 
 /* ---------- settings ---------- */
 
-$("#more").addEventListener("click", () => { $("#touch").textContent = t(status.touch ? "renewTouch" : "enableTouch"); $("#settings").showModal(); });
+$("#more").addEventListener("click", () => { $("#touch").textContent = t(status.way === "password" ? (status.password ? "vaultPasswordChange" : "vaultPasswordNew") : status.touch ? "renewTouch" : "enableTouch"); $("#settings").showModal(); });
 $("#lock").addEventListener("click", attempt(async () => { await host("vault_lock"); await refresh(); }));
 $("#back").addEventListener("click", () => location.assign("panel.html"));
 $("#new-code").addEventListener("click", attempt(async () => { $("#settings").close(); await prepare(); }));
-$("#touch").addEventListener("click", attempt(async () => { await host("vault_enable_touch"); $("#settings").close(); await refresh(); }));
+$("#touch").addEventListener("click", attempt(async () => { if (status.way === "password") { $("#settings").close(); return askPassword(false); } await host("vault_enable_touch"); $("#settings").close(); await refresh(); }));
 $("#import").addEventListener("click", once(async () => {
   $("#settings").close();
   const { cancelled, added, same, skipped } = await host("vault_import");

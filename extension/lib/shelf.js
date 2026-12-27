@@ -4,6 +4,7 @@ import { addFiles, allBooks, around, bar, coverOf, duration, folderMenuFor, list
 import { removeBook, renameBook } from "./book/dialogs.js";
 import { askGoal } from "./goal-button.js";
 import { openMenu } from "./menu.js";
+import { has } from "./system.js";
 import { dropped, isMedia } from "./media/files.js";
 import { openDropped } from "./media/shelf.js";
 
@@ -80,7 +81,7 @@ function current(book) {
     el("div", {}, el("h3", { class: "ellipsis" }, book.title),
       el("p", {}, `${t("pageOf", page, pagesOf(book))}${left > 0 ? `. ${t("timeLeft", duration(left))}` : ""}`), bar(book)),
     el("div", { class: "row" },
-      el("button", { class: "square", title: t(sounds === book.id ? "readPause" : "listen"), "aria-label": t(sounds === book.id ? "readPause" : "listen"), data: { do: "listen" },
+      el("button", { class: "square", title: t(sounds === book.id ? "readPause" : "listen"), "aria-label": t(sounds === book.id ? "readPause" : "listen"), data: { do: "listen", needs: "voice" },
         onclick: attempt(() => voice(book)) }, icon(sounds === book.id ? "pause" : "headphones")),
       el("button", { class: "button main", onclick: attempt(() => openBook(book.id)) }, t("readOn"))));
 }
@@ -100,7 +101,7 @@ function bookMenu(at, book) {
   const place = attempt(async (to, done) => { await host("book_place", { id: book.id, place: to, done }); await load(); });
   openMenu(at, [
     { label: t("openItem"), icon: "book", run: attempt(() => openBook(book.id)) },
-    { label: t(sounds === book.id ? "readPause" : "listen"), icon: sounds === book.id ? "pause" : "headphones", run: attempt(() => voice(book)) },
+    ...(has("voice") ? [{ label: t(sounds === book.id ? "readPause" : "listen"), icon: sounds === book.id ? "pause" : "headphones", run: attempt(() => voice(book)) }] : []),
     { label: t("bookToFolder"), icon: "folder", run: attempt(() => folderMenuFor(box.querySelector(`[data-id="${book.id}"] .square`) ?? $("#shelf-sort"), book)) },
     { label: t("bookData"), icon: "pen", run: () => renameBook(book, load) },
     over ? { label: t("bookAgain"), icon: "undo", run: () => place([0, 0], 0) } : { label: t("bookMarkRead"), icon: "check", run: () => place(book.place, 1) },
@@ -174,7 +175,7 @@ document.addEventListener("drop", attempt(async (e) => {
   document.body.classList.remove("dropping");
   const files = await dropped(e.dataTransfer);
   const good = files.filter((f) => NAMES.test(f.name));
-  if (!good.length) return files.some((f) => isMedia(f.name)) ? openDropped(files) : toast(t("error_book_unknown"));
+  if (!good.length) return has("media") && files.some((f) => isMedia(f.name)) ? openDropped(files) : toast(t("error_book_unknown"));
   await shelf.show();
   const result = await addFiles(good, (file) => { if (!work.includes(file.name)) { work = [file.name]; draw(); } });
   work = [];

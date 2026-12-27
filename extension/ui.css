@@ -19,6 +19,8 @@
 [data-color="orange"] { --tint: #ff9d57; } [data-color="red"] { --tint: #ff7a70; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+/* Not on this system yet, see lib/system.js. */
+[data-without~="voice"] [data-needs="voice"], [data-without~="antivirus"] [data-needs="antivirus"], [data-without~="translate"] [data-needs="translate"], [data-without~="calendar"] [data-needs="calendar"], [data-without~="media"] [data-needs="media"], [data-without~="agents"] [data-needs="agents"] { display: none !important; }
 /* Chromium shrinks text on extension pages, so the size is set again here. */
 body { margin: 0; font-size: 14px; background: var(--bg); color: var(--ink); }
 h1, h2, p { margin: 0; }

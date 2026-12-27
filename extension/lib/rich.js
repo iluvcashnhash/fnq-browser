@@ -16,6 +16,7 @@ import { cut, lengthOf, linesOf, plain, runsOf, sameMarks, textOf, tidyRuns, TYP
 import { linesFromHtml } from "./rich-paste.js";
 import { blockAt, formulas, unfinished } from "./math/find.js";
 import { drawing, load, ready } from "./math/view.js";
+import { keys } from "./system.js";
 
 const OWN = "application/x-fnq-note";
 const LISTS = ["ul", "ol", "task"];
@@ -669,12 +670,12 @@ export function richText(root, bar, { onInput }) {
 
   /* ---------- the buttons ---------- */
 
-  const button = (name, label, keys, run) => el("button", { type: "button", class: "square", title: keys ? `${t(label)} (${keys})` : t(label), "aria-label": t(label), data: { do: name }, onclick: run }, icon(name));
+  const button = (name, label, combo, run) => el("button", { type: "button", class: "square", title: combo ? `${t(label)} (${keys(combo)})` : t(label), "aria-label": t(label), data: { do: name }, onclick: run }, icon(name));
   const style = el("button", { type: "button", class: "button style", "aria-haspopup": "menu", title: t("textStyle"), "aria-label": t("textStyle"), onclick: () => openMenu(style, STYLES.map(([type, label]) => ({ label: t(label), icon: type === "p" ? "text" : "heading", checked: lines[range()[0].i].type === type, run: () => setType(type) }))) }, el("span", { class: "ellipsis" }), icon("chevron"));
   const marks = { strong: button("bold", "bold", "⌘B", () => setMark("strong")), em: button("italic", "italic", "⌘I", () => setMark("em")), mark: button("marker", "highlight", "⇧⌘H", () => setMark("mark")) };
   const types = { ul: button("list", "bulletList", "", () => setType("ul")), ol: button("numbers", "numberList", "", () => setType("ol")), task: button("check", "taskList", "", () => setType("task")), quote: button("quote", "quoteBlock", "", () => setType("quote")) };
   const more = button("more", "moreStyles", "", () => openMenu(more, [
-    { label: t("strike"), icon: "strike", hint: "⇧⌘X", run: () => setMark("s") }, { label: t("codeInline"), icon: "code", run: () => setMark("code") }, { label: t("codeBlock"), icon: "code", run: () => setType("code") }, { label: t("divider"), icon: "minus", run: () => insertLines([{ type: "hr" }, empty()]) },
+    { label: t("strike"), icon: "strike", hint: keys("⇧⌘X"), run: () => setMark("s") }, { label: t("codeInline"), icon: "code", run: () => setMark("code") }, { label: t("codeBlock"), icon: "code", run: () => setType("code") }, { label: t("divider"), icon: "minus", run: () => insertLines([{ type: "hr" }, empty()]) },
   ]));
   const linker = button("link", "addLink", "⌘K", link);
   const media = button("picture", "addToNote", "", () => { picker.click(); });

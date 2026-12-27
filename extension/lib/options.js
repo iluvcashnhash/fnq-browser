@@ -4,6 +4,7 @@
  * one at a time, and an offer that got its answer never comes back.
  */
 import { attempt, el, host, icon, send, t, toast } from "./ui.js";
+import { has } from "./system.js";
 import * as backup from "./backup-view.js";
 import * as blocked from "./blocked.js";
 import * as eyes from "./eyes.js";
@@ -39,6 +40,7 @@ function tableSites() {
 }
 
 /** In the order in which they are offered. `state` tells what is `on`, and `more` what else to show then, or `always`. */
+const NEEDS = { mini: "voice", upload: "upload" };
 const PARTS = [
   { key: "login", access: login.PAGES, state: () => send({ action: "login" }), more: hiddenSites("login") },
   { key: "helper", access: helper.PAGES, state: () => send({ action: "helper" }), more: hiddenSites("helper") },
@@ -52,7 +54,7 @@ const PARTS = [
   // These are on from the start and need no access, so they are never offered.
   { key: "sky", state: async () => ({ on: await sky.isOn() }), turn: sky.turn, more: () => [] },
   { key: "stars", state: async () => ({ on: await opening.isOn() }), turn: opening.turn, more: () => [] },
-];
+].filter(({ key }) => has(NEEDS[key]));
 /** Whoever turns it on for the first time finds the look first. */
 async function turnEyes(on) {
   await send({ action: "eyes_turn", on });

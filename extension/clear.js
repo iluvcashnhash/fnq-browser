@@ -3,6 +3,7 @@ import { attempt, el, send, t, translate } from "./lib/ui.js";
 import { markdown } from "./lib/markdown.js";
 import { textOf } from "./lib/clear.js";
 import { dress } from "./lib/eyes-dress.js";
+import { has } from "./lib/system.js";
 
 const $ = (s) => document.querySelector(s);
 translate();
@@ -23,7 +24,7 @@ else {
   // The page often begins with its own title.
   const second = main.querySelector("h3");
   if (second?.textContent.trim() && kept.title.startsWith(second.textContent.trim())) { $("h1").textContent = second.textContent; second.remove(); }
-  $("#aloud").hidden = !(await chrome.runtime.getPlatformInfo()).arch.startsWith("arm");
+  $("#aloud").hidden = !has("voice") || !(await chrome.runtime.getPlatformInfo()).arch.startsWith("arm");
 }
 
 $("#aloud").addEventListener("click", attempt(async () => {

@@ -7414,5 +7414,167 @@
   },
   "offerLate": {
     "message": "The time is over, so fnq has forgotten this password."
+  },
+  "vaultPassword": {
+    "message": "Vault password"
+  },
+  "vaultPasswordNew": {
+    "message": "Choose a password"
+  },
+  "vaultPasswordChange": {
+    "message": "Change the password"
+  },
+  "vaultPasswordAgain": {
+    "message": "The same again"
+  },
+  "vaultPasswordText": {
+    "message": "It opens the vault on this computer only. If you forget it, the recovery code still works."
+  },
+  "vaultPasswordLater": {
+    "message": "Later, I will use the code"
+  },
+  "vaultPasswordSaved": {
+    "message": "The password is saved."
+  },
+  "error_password_differs": {
+    "message": "The two passwords are not the same."
+  },
+  "error_wrong_password": {
+    "message": "Wrong password. Try again, or use the recovery code."
+  },
+  "error_weak_password": {
+    "message": "This password is too easy to guess. Take a longer one, such as four words."
+  },
+  "error_other_computer": {
+    "message": "This password belongs to another computer. Open the vault with the recovery code and choose a new one."
+  },
+  "error_not_here": {
+    "message": "fnq cannot do this on this system yet."
+  },
+  "error_not_shut": {
+    "message": "fnq did not open this book: it could not shut in the program that reads it, and without that a book from a stranger could do harm."
+  },
+  "error_keychain_missing": {
+    "message": "This computer has no safe place for the key of your data. Install GNOME Keyring, KWallet or KeePassXC, sign in again and try once more."
+  },
+  "error_keychain_pc": {
+    "message": "The system did not give access to the fnq key. Try again and allow it."
+  },
+  "error_key_missing_pc": {
+    "message": "The key for your fnq data is missing or does not open for this user. The data was left untouched."
+  },
+  "vaultWelcomeText_pc": {
+    "message": "They are encrypted on this computer and open with a password of your own. Nothing is sent anywhere."
+  },
+  "codeText_pc": {
+    "message": "Write it on paper or keep it away from this computer. It is the only way in if you forget the password or lose the computer. Nobody can recover it for you."
+  },
+  "filmCodeText_pc": {
+    "message": "Write it down on paper. If you ever forget the password, only this code opens the vault."
+  },
+  "addFileLink_pc": {
+    "message": "File on this computer"
+  },
+  "addAppLink_pc": {
+    "message": "App on this computer"
+  },
+  "saveToMac_pc": {
+    "message": "Save to this computer"
+  },
+  "bookFromMac_pc": {
+    "message": "Another one from this computer…"
+  },
+  "macTime_pc": {
+    "message": "$1 by your computer’s clock"
+  },
+  "clockMac_pc": {
+    "message": "By the clock of the computer"
+  },
+  "backup_folder_pc": {
+    "message": "Folder on this computer or a disk"
+  },
+  "backupOther_pc": {
+    "message": "$1, another computer"
+  },
+  "backupClosed_pc": {
+    "message": "fnq cannot open its data: the key is missing. A copy brings back both."
+  },
+  "error_backup_denied_pc": {
+    "message": "The system does not let fnq write there"
+  },
+  "loginAbout_pc": {
+    "message": "A star in login fields fills in what your vault has for the site, and fnq offers to save a login after you sign in. For this it needs access to all sites. What you type stays on your computer, and a site never learns what is in the vault."
+  },
+  "linkOpenHow_pc": {
+    "message": "Ctrl-click opens it"
+  },
+  "flashUndo_pc": {
+    "message": "Take back the last answer (Ctrl+Z)"
+  },
+  "text_bold_pc": {
+    "message": "Bold (Ctrl+B)"
+  },
+  "text_italic_pc": {
+    "message": "Italic (Ctrl+I)"
+  },
+  "text_underline_pc": {
+    "message": "Underlined (Ctrl+U)"
+  },
+  "error_vault_exists_pc": {
+    "message": "There is already a vault on this computer."
+  },
+  "foundHere_pc": {
+    "message": "Found on this computer"
+  },
+  "archiveAbout_pc": {
+    "message": "Tabs you have not opened for a while close by themselves and wait here, encrypted on this computer."
+  },
+  "blockedOff_pc": {
+    "message": "fnq can count ads and trackers that were blocked. For this the browser lets it see the addresses of requests. Only numbers are kept, on this computer."
+  },
+  "bookDeleteText_pc": {
+    "message": "The book, its bookmarks and marks will be gone from this computer for good. Quotes on boards stay."
+  },
+  "goalAbout_pc": {
+    "message": "Time counts while a book is open and you turn its pages or listen to it. The data stays on this computer."
+  },
+  "tableRemembered_pc": {
+    "message": "Remembered on this computer, encrypted."
+  },
+  "noVaults_pc": {
+    "message": "Obsidian was not found on this computer, or it has no vaults yet."
+  },
+  "starsIsOn_pc": {
+    "message": "The stars stand as they really do now. The place comes from the weather line. Without one it is a guess from the clock of this computer."
+  },
+  "watchLeft_pc": {
+    "message": "This looks like a private page, such as a bank, mail or an account. Its value and history will be kept, encrypted, on this computer, and fnq will open the page by itself."
+  },
+  "memoryAbout_pc": {
+    "message": "fnq remembers the text of pages you have really read. When you come back, it shows what is new. This needs access to all sites. The texts stay on this computer, encrypted. Banks, mail, health and account pages are left out."
+  },
+  "memoryOff_pc": {
+    "message": "fnq can show what has changed on a page since you read it. It needs access to all sites and keeps the texts encrypted on this computer."
+  },
+  "memoryLeft_local_pc": {
+    "message": "it is on this computer or in your network"
+  },
+  "replayAbout_pc": {
+    "message": "Do it once while fnq records, and from then on fnq repeats it. Recordings stay on this computer, encrypted. Passwords, codes and cards are never recorded."
+  },
+  "replayScheduleNote_pc": {
+    "message": "The browser has to be open. What was missed while the computer slept is made up for once. If a step needs you, fnq sends a notification and waits."
+  },
+  "reshapeAbout_pc": {
+    "message": "What you have changed on sites. It stays on this computer, encrypted. A saved file is not encrypted."
+  },
+  "filmLooks_pc": {
+    "message": "Looking for browsers on this computer."
+  },
+  "loginNoVault_pc": {
+    "message": "There is no vault yet. It keeps your logins on this computer."
+  },
+  "flashNotFound_pc": {
+    "message": "Not found on this computer."
   }
 }

@@ -6,8 +6,9 @@ import { redact } from "../redact.js";
 import * as play from "./play.js";
 import * as record from "./record.js";
 import { due, next } from "./when.js";
+import { message } from "../system.js";
 
-const t = chrome.i18n.getMessage;
+const t = message;
 const NAME = "replay"; // of the alarm, the menu and the notification
 const REST = 30 * 60_000; // the longest sleep, because the Mac may travel to another time zone meanwhile
 const START = 45_000; // after the browser has started, it has enough to do at first

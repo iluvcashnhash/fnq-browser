@@ -1,4 +1,5 @@
 import { call, onNotice } from "./lib/host.js";
+import { has, message as words } from "./lib/system.js";
 import * as folders from "./lib/folders.js";
 import { extractPage } from "./lib/extract.js";
 import * as archive from "./lib/archive.js";
@@ -35,11 +36,11 @@ import { boardsToPick, remember } from "./lib/pick-board.js";
 import * as replay from "./lib/replay/keep.js";
 import * as reshape from "./lib/reshape/keep.js";
 
-const t = chrome.i18n.getMessage;
+const t = words;
 const READ_ONLY = new Set(["ping", "folder_list", "board_list", "card_list", "search", "item_open", "export", "archive_list", "shelf_list", "shelf_find", "shelf_open", "obsidian_list"]);
 const FLASH_CHANGES = new Set(["flash_add", "flash_grade", "flash_put", "flash_edit", "flash_remove", "flash_move", "flash_set_add", "flash_set_name", "flash_set_remove", "flash_set_restore", "flash_set_exam", "flash_star", "flash_unlearn"]);
 
-const VAULT_CHANGES = new Set(["vault_confirm", "vault_unlock", "vault_unlock_code", "vault_lock", "vault_save", "vault_trash", "vault_restore", "vault_erase", "vault_import", "vault_browser_import"]);
+const VAULT_CHANGES = new Set(["vault_confirm", "vault_unlock", "vault_unlock_code", "vault_unlock_password", "vault_set_password", "vault_lock", "vault_save", "vault_trash", "vault_restore", "vault_erase", "vault_import", "vault_browser_import"]);
 
 const BOOK_CHANGES = new Set(["book_pick", "book_add", "book_edit", "book_mark", "book_unmark", "book_remove"]);
 
@@ -179,7 +180,7 @@ async function copyPage(tabId) {
 
 const AV_CHANGES = new Set(["av_restore", "av_erase"]);
 // Asked for at once, before a new download can add itself.
-checks.unfinished().then((left) => left.forEach(checkFile));
+if (has("antivirus")) checks.unfinished().then((left) => left.forEach(checkFile));
 
 async function checkDownload(downloadId) {
   const [file] = await chrome.downloads.search({ id: downloadId });
@@ -219,7 +220,7 @@ chrome.notifications.onClicked.addListener((id) => {
   chrome.tabs.create({ url: chrome.runtime.getURL("antivirus.html") });
 });
 chrome.downloads.onChanged.addListener((change) => {
-  if (change.state?.current === "complete") checkDownload(change.id);
+  if (change.state?.current === "complete" && has("antivirus")) checkDownload(change.id);
 });
 
 async function checkPicked(what) {
@@ -487,7 +488,7 @@ chrome.commands.onCommand.addListener(async (command, tab) => {
   if (command === "login-fill" && tab) badgeOnError(login.fromKey(tab));
   if (command === "windows") badgeOnError(openSwitcher(windowId));
   if (command === "copy-page" && tab) badge(copyPage(tab.id));
-  if (command === "read-aloud" && tab) readAloud(tab);
+  if (command === "read-aloud" && tab && has("voice")) readAloud(tab);
   if (command === "clear" && tab) badgeOnError(clearPage(tab));
   if (command === "eyes-site" && tab) badgeOnError(eyes.turnSite(tab.url));
   if (command === "table" && tab) badgeOnError(tables.open(tab));
@@ -517,7 +518,7 @@ chrome.runtime.onInstalled.addListener(async () => {
   chrome.contextMenus.create({ id: "gather", title: t("columnsGather"), contexts: ["all"], visible: false });
   chrome.contextMenus.create(replay.MENU);
   // The voices need the graphics part of an Apple silicon Mac.
-  if ((await chrome.runtime.getPlatformInfo()).arch.startsWith("arm")) chrome.contextMenus.create({ id: "read-aloud", title: t("readAloud"), contexts: ["selection"] });
+  if (has("voice") && (await chrome.runtime.getPlatformInfo()).arch.startsWith("arm")) chrome.contextMenus.create({ id: "read-aloud", title: t("readAloud"), contexts: ["selection"] });
   await marks.renew(call);
 });
 chrome.contextMenus.onClicked.addListener((info, tab) => {
@@ -536,7 +537,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
 
 /* ---------- the owner's own agents ---------- */
 
-agents.start({ request, fill, switchTo: folders.switchTo });
+if (has("agents")) agents.start({ request, fill, switchTo: folders.switchTo });
 // Without this the worker would not wake up with the browser. Agents would find nobody, and new files would wait.
 chrome.runtime.onStartup.addListener(() => { marks.renew(call); });
 
@@ -596,7 +597,7 @@ const tables = table.start({
 });
 
 login.start({ request, fill, small: openSmall, badge });
-upload.start();
+if (has("upload")) upload.start();
 blocked.start();
 video.start();
 updates.start();

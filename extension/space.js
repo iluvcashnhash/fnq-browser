@@ -18,6 +18,7 @@ import { untidy } from "./lib/tidy.js";
 import { isWeb, openWindow, webUrl } from "./lib/web.js";
 import { allBooks, bookMenu, pictureOf, state as readSoFar } from "./lib/books.js";
 import { addLinks, askGroup, groupMenu, isRepo, linkMissing, linkOf, shelvesOf, tellAdded, vaultMenu } from "./lib/shelves.js";
+import { command, keys } from "./lib/system.js";
 
 translate();
 const $ = (s) => document.querySelector(s);
@@ -408,7 +409,7 @@ function build(thing) {
     el("button", { class: "square dots", title: t("action"), "aria-label": t("thingActions", thing.title), "aria-haspopup": "menu", onclick: (e) => { e.stopPropagation(); thingMenu(e.currentTarget, now()); } }, icon("more")));
   // While something is selected, a click selects more. It has to be caught before the thing itself hears it.
   node.addEventListener("click", (e) => {
-    if (e.target.closest(".check, .dots, a, input, textarea") || !(e.metaKey || e.shiftKey || picked.size)) return;
+    if (e.target.closest(".check, .dots, a, input, textarea") || !(command(e) || e.shiftKey || picked.size)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     pick(key, e.shiftKey);
@@ -870,7 +871,7 @@ function drawWill(hits, inside) {
   ];
   will = ways[0][2];
   if (box.contains(document.activeElement)) return; // somebody is about to press one of them
-  box.replaceChildren(...ways.map(([picture, label, run, key], i) => el("button", { type: "button", onclick: run }, icon(picture), el("span", { class: "ellipsis" }, label), i && !key ? null : el("kbd", { "aria-hidden": "true" }, i ? key : "↵"))));
+  box.replaceChildren(...ways.map(([picture, label, run, key], i) => el("button", { type: "button", onclick: run }, icon(picture), el("span", { class: "ellipsis" }, label), i && !key ? null : el("kbd", { "aria-hidden": "true" }, i ? keys(key) : "↵"))));
 }
 $("#go").addEventListener("submit", (e) => e.preventDefault());
 field.addEventListener("input", draw);

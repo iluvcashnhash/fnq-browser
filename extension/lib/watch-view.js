@@ -2,7 +2,8 @@
 /** The address of a tab in which fnq is about to look at a page. */
 export const QUIET = "about:blank#fnq";
 export const ALL = { origins: ["http://*/*", "https://*/*"] };
-const t = (name, ...values) => chrome.i18n.getMessage(name, values.map(String));
+import { message } from "./system.js";
+const t = (name, ...values) => message(name, values.map(String));
 const words = () => chrome.i18n.getUILanguage();
 
 /** A value in one line. A number stands as the site writes it. */

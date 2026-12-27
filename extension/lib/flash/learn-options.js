@@ -2,6 +2,7 @@
 import { attempt, el, host, t, toast } from "../ui.js";
 import { showDialog } from "../dialog.js";
 import { dayOf } from "../goal.js";
+import { has } from "../system.js";
 import { FIRST, KINDS } from "./plan.js";
 import { TRACKS } from "./sound.js";
 
@@ -9,6 +10,7 @@ export async function loadOptions() {
   const kept = { ...FIRST, ...(await chrome.storage.local.get("learn")).learn };
   kept.kinds = KINDS.filter((k) => kept.kinds.includes(k));
   if (!kept.kinds.length) kept.kinds = KINDS;
+  if (!has("voice")) kept.speak = false;
   return kept;
 }
 
@@ -51,7 +53,7 @@ export function showOptions({ options, sets, starred, change, done, anew }) {
       box("shuffle"), line("learnExam", exam, own.length > 1 ? "learnExamAll" : "learnExamAbout"), number("minutes", 0, 600, "learn_minutes", "learnMinutesAbout")),
     part("learnChecking", box("smart", "learnSmartAbout"), box("retype", "learnRetypeAbout"), box("override", "learnOverrideAbout")),
     part("learnSound", box("effects"), list("music", [["", t("learnNoMusic")], ...TRACKS.map((v) => [v, t(`music_${v}`)])]),
-      line("learn_volume", el("input", { type: "range", name: "volume", min: 0, max: 1, step: 0.05, value: options.volume, oninput: (e) => put("volume", Number(e.target.value)) })), box("speak", "learnSpeakAbout"))),
+      line("learn_volume", el("input", { type: "range", name: "volume", min: 0, max: 1, step: 0.05, value: options.volume, oninput: (e) => put("volume", Number(e.target.value)) })), has("voice") ? box("speak", "learnSpeakAbout") : null)),
   el("div", { class: "row end" }, el("button", { type: "button", class: "button danger", id: "anew", onclick: attempt(async () => { await anew(); dialog.close(); }) }, t("learnAnew")), el("span", { class: "space" }), el("button", { class: "button main" }, t("learnReady")))));
   dialog.addEventListener("close", () => done(changed));
   showDialog(dialog);

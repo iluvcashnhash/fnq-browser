@@ -18,6 +18,7 @@ import { openBook } from "./lib/books.js";
 import { openMedia } from "./lib/media/open.js";
 import { richText } from "./lib/rich.js";
 import { setupTools, stepSize } from "./lib/canvas/tools.js";
+import { MAC, command, keys } from "./lib/system.js";
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -338,7 +339,7 @@ view.addEventListener("pointerdown", (e) => {
   const node = e.target.closest(".item");
   const card = node && cards.get(node.dataset.id);
   const line = lineAt(e);
-  const adding = e.shiftKey || e.metaKey;
+  const adding = e.shiftKey || command(e);
   let drag = panning ? pan() : tools.press(e);
   if (!drag) {
     // Links, boxes and players answer to the mouse themselves.
@@ -747,7 +748,7 @@ function write(card) {
   });
   field.addEventListener("keydown", (e) => {
     if (!e.isComposing && tools.letterKey(e)) { e.preventDefault(); return e.stopPropagation(); }
-    if (e.isComposing || (e.key !== "Escape" && !(e.key === "Enter" && e.metaKey))) return;
+    if (e.isComposing || (e.key !== "Escape" && !(e.key === "Enter" && command(e)))) return;
     e.preventDefault();
     e.stopPropagation();
     close();
@@ -982,9 +983,9 @@ $("#trash").addEventListener("click", attempt(async () => { await drawBin(); $("
 $("#bin-close").addEventListener("click", () => $("#bin").close());
 
 const KEYS = [["V  H", "keyHands"], ["P  M  E", "keyInk"], ["R  O  L  A  G", "keyShapes"], ["T", "tool_text"], ["S", "snapToGrid"], ["⇧", "keyStraight"], ["…", "keyHold"],
-  ["N", "newCard"], ["/", "findCards"], ["[  ]", "keyBoards"], ["⇧ + drag", "keyFrame"], ["Space + drag", "keyPan"], ["⌘A", "selectAll"], ["⌘D", "duplicate"], ["⌘C  ⌘X  ⌘V", "keyPaste"], ["⌃⇧C", "copyBoardForAi"],
+  ["N", "newCard"], ["/", "findCards"], ["[  ]", "keyBoards"], ["⇧ + drag", "keyFrame"], ["Space + drag", "keyPan"], ["⌘A", "selectAll"], ["⌘D", "duplicate"], ["⌘C  ⌘X  ⌘V", "keyPaste"], [MAC ? "⌃⇧C" : "⌃⇧Y", "copyBoardForAi"],
   ["⌫", "moveToTrash"], ["⌘Z  ⇧⌘Z", "keyUndo"], ["+  −  0", "keyZoom"], ["1", "resetView"], ["⌘B  ⌘I", "keyMarks"]];
-$("#keys dl").append(...KEYS.flatMap(([key, name]) => [el("dt", {}, key.replace("drag", t("keyDrag")).replace("Space", t("keySpace")).replace("…", t("keyWait"))), el("dd", {}, t(name))]));
+$("#keys dl").append(...KEYS.flatMap(([key, name]) => [el("dt", {}, keys(key).replace("drag", t("keyDrag")).replace("Space", t("keySpace")).replace("…", t("keyWait"))), el("dd", {}, t(name))]));
 $("#help").addEventListener("click", () => $("#keys").showModal());
 $("#keys-close").addEventListener("click", () => $("#keys").close());
 

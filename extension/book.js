@@ -407,7 +407,7 @@ async function speakFrom(from) {
 $("#speak").addEventListener("click", attempt(() => (voice.leads ? voice.order("pause") : voice.on ? Promise.resolve(remember()).then(() => voice.order("resume")) : speakFrom(reader.place()))));
 $("#way").append(
   el("button", { class: "button main", data: { do: "toVoice" }, onclick: attempt(async () => { setAway(false); await reader.go(said.from, { near: true }); }) }, icon("speak"), t("toVoice")),
-  el("button", { class: "button", data: { do: "listenHere" }, onclick: attempt(() => speakFrom(reader.place())) }, t("listenHere")));
+  el("button", { class: "button", data: { do: "listenHere", needs: "voice" }, onclick: attempt(() => speakFrom(reader.place())) }, t("listenHere")));
 
 const openBoard = attempt(() => send({ action: "board", windowId }));
 $("#board").addEventListener("click", openBoard);
