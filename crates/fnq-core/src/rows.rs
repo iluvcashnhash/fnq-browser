@@ -296,11 +296,6 @@ pub fn has_file(store: &Store, id: &str) -> bool {
     files::size(store, id).is_ok()
 }
 
-/// All files that folders, cards and books use now.
-pub fn used_files(store: &Store) -> Result<HashSet<String>> {
-    store.media()
-}
-
 fn io(e: std::io::Error) -> Error {
     if e.kind() == ErrorKind::NotFound { Error::NotFound } else { Error::Desktop(e.to_string()) }
 }

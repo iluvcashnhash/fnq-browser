@@ -20,6 +20,8 @@ snow = { version = "=0.10.3", default-features = false, features = ["std", "use-
 
 [dev-dependencies]
 tempfile = "3"
+# To write rows as only a newer fnq would.
+chacha20poly1305 = "0.10"
 
 [lints]
 workspace = true
