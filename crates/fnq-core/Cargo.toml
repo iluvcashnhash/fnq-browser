@@ -6,7 +6,6 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-rustix = { version = "1", features = ["fs"] }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
@@ -15,6 +14,8 @@ chacha20poly1305 = "0.10"
 rusqlite = { version = "0.37", features = ["bundled"] }
 url = "2"
 zeroize = { version = "1", features = ["serde"] }
+# A password of the person's own is made slow to guess.
+argon2 = { version = "0.5", default-features = false, features = ["alloc", "zeroize"] }
 p256 = { version = "0.13", default-features = false, features = ["ecdh", "std"] }
 hkdf = "0.12"
 hmac = "0.12"
@@ -27,6 +28,12 @@ sha2 = "0.10"
 csv = "1"
 base64 = "0.22"
 flate2 = "1"
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["fs"] }
+
+[target.'cfg(windows)'.dependencies]
+fnq-windows = { path = "../fnq-windows" }
 
 [dev-dependencies]
 tempfile = "3"

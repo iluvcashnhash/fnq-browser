@@ -13,11 +13,12 @@ use std::time::{Duration, Instant};
 use base64::Engine as _;
 use base64::prelude::BASE64_STANDARD;
 use fnq_core::new_id;
+use fnq_shut::memory_kb;
 use fnq_wire::clean::{Answer, MAX_CLEAN, MAX_CLEANED, Part, Problem, Report};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::antivirus::{SANDBOX, memory_kb};
+use crate::antivirus::SANDBOX;
 use crate::install::{cleaner_path, heic_path};
 use crate::{Failure, Output, reply};
 

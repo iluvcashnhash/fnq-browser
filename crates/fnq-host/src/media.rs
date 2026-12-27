@@ -23,12 +23,12 @@ use fnq_core::api::Desktop;
 use fnq_core::books::claim;
 use fnq_core::files;
 use fnq_core::media::{Facts, Kind, Media, get, learn, moved, put, summary, whole};
+use fnq_shut::memory_kb;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
-use crate::antivirus::memory_kb;
-use crate::desktop::{Mac, pick_media};
+use crate::desktop::{System, pick_media};
 use crate::{Failure, install, open_store, reply, storage};
 
 /// As base64 this fits into one message to the browser.
@@ -293,7 +293,7 @@ impl State {
                     if !Path::new(&m.path).is_dir() {
                         return Err(failure("media_missing"));
                     }
-                    return Ok(whole(&put(&store, Path::new(&m.path), Kind::Photos, Mac.now_ms())?));
+                    return Ok(whole(&put(&store, Path::new(&m.path), Kind::Photos, System.now_ms())?));
                 }
                 let path = path_of(&m, name.as_deref())?;
                 open_file(&path, name.is_none())?;
@@ -301,7 +301,7 @@ impl State {
                     Some(name) => kind_of(name).filter(|k| *k != Kind::Photos).ok_or(failure("media_unknown"))?,
                     None => m.kind,
                 };
-                Ok(whole(&put(&store, &path, kind, Mac.now_ms())?))
+                Ok(whole(&put(&store, &path, kind, System.now_ms())?))
             }
             MediaRequest::MediaFolder { id } => {
                 let m = get(&open_store()?, &id)?;
@@ -596,7 +596,7 @@ impl State {
 
 /// Makes entries for what was picked. All photos of a folder are one entry.
 fn take(store: &fnq_core::store::Store, paths: &[PathBuf]) -> Result<Value, Failure> {
-    let now = Mac.now_ms();
+    let now = System.now_ms();
     let (mut added, mut failed): (Vec<Value>, Vec<Value>) = (Vec::new(), Vec::new());
     let mut add = |path: &Path, kind: Kind, seen: Option<&str>| -> Result<(), Failure> {
         let m = put(store, path, kind, now)?;

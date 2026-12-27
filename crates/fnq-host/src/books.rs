@@ -7,7 +7,6 @@ use std::collections::{HashMap, VecDeque};
 use std::fs::File;
 use std::io::{self, BufReader, Read, Write};
 use std::path::Path;
-use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
@@ -19,12 +18,12 @@ use fnq_core::books::{Facts, Import, Original, claim, get, known, summary};
 use fnq_core::files::{self, Writer};
 use fnq_core::model::{Book, Spot};
 use fnq_core::store::Store;
+use fnq_shut::{Ender, Input, Output, Shut};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
-use crate::antivirus::memory_kb;
-use crate::desktop::{Mac, pick_books};
+use crate::desktop::{System, pick_books};
 use crate::{Failure, install, open_store, reply, storage};
 
 const MAX_BOOK: u64 = 512 * 1024 * 1024;
@@ -41,14 +40,6 @@ const MAX_BLOB: u32 = 128 * 1024 * 1024;
 const PIECE: usize = 700_000;
 /// Second halves of large pages that nobody has asked for yet.
 const RESTS: usize = 6;
-
-const SANDBOX: &str = r#"(version 1)
-(deny default)
-(allow process-exec (literal (param "BOOK")))
-(allow file-read* (literal (param "BOOK")) (literal "/") (subpath "/usr/lib") (subpath "/System/Library")
-  (literal "/dev/random") (literal "/dev/urandom"))
-(allow sysctl-read)
-"#;
 
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
@@ -243,7 +234,7 @@ impl State {
             // Locked means that it is just being used.
             let Ok(slot) = slot.try_lock() else { return true };
             slot.as_ref().is_some_and(|p| {
-                !p.gone.load(Ordering::Relaxed) && (p.used.elapsed() < IDLE || !lock(&p.waiting).is_empty()) && memory_kb(p.child.0.id()) < MEMORY_KB
+                !p.gone.load(Ordering::Relaxed) && (p.used.elapsed() < IDLE || !lock(&p.waiting).is_empty()) && p.child.ender().memory_kb() < MEMORY_KB
             })
         });
     }
@@ -291,18 +282,21 @@ fn add(store: &Store, file: &str, name: &str) -> Result<(Book, bool), Failure> {
     if let Some(book) = known(store, &hash)? {
         return Ok((book, true));
     }
-    let (mut child, mut input, output) = start("read").map_err(storage)?;
-    let guard = Watch::new(child.0.id());
+    let (mut child, mut input, output) = start("read")?;
+    let guard = Watch::new(child.ender());
     // If the program refuses early, this fails, and its answer tells why.
     let _ = feed(&mut input, store, file, name, bytes);
     drop(input);
     let result = collect(store, BufReader::new(output), Original { name: name.into(), file: file.into(), bytes, hash });
     let stopped = guard.stop();
-    let _ = child.0.kill();
+    if result.is_err() && child.refused() {
+        return Err(not_shut("the program would not be shut in"));
+    }
+    child.kill();
     if stopped && result.is_err() { Err(failure("book_large")) } else { result }
 }
 
-fn feed(input: &mut ChildStdin, store: &Store, file: &str, name: &str, bytes: u64) -> Result<(), Failure> {
+fn feed(input: &mut Input, store: &Store, file: &str, name: &str, bytes: u64) -> Result<(), Failure> {
     let head = [&(name.len() as u32).to_le_bytes()[..], name.as_bytes(), &bytes.to_le_bytes()].concat();
     input.write_all(&head).map_err(storage)?;
     pieces(store, file, bytes, |part| input.write_all(part))?;
@@ -336,7 +330,7 @@ fn collect(store: &Store, mut output: impl Read, original: Original) -> Result<(
             import.picture(number as usize, &mime, width, height, &bytes)?;
         } else if head["done"] == true {
             let toc: Vec<(String, u8, Option<Spot>)> = serde_json::from_slice(&bytes).map_err(|_| broken())?;
-            return Ok(import.finish(facts, toc, original, Mac.now_ms())?);
+            return Ok(import.finish(facts, toc, original, System.now_ms())?);
         } else {
             let part: Part = serde_json::from_value(head).map_err(|_| broken())?;
             let (body, text) = bytes.split_at_checked(part.body).ok_or_else(broken)?;
@@ -364,36 +358,14 @@ fn frame(output: &mut impl Read) -> io::Result<(Value, Vec<u8>)> {
 
 /* ---------- the program ---------- */
 
-/// Ends together with whoever holds it.
-struct Running(Child);
-
-impl Drop for Running {
-    fn drop(&mut self) {
-        let _ = self.0.kill();
-        let _ = self.0.wait();
-    }
+/// The book was not read, because nobody could be sure that it would do no harm.
+fn not_shut(why: impl ToString) -> Failure {
+    Failure { code: "not_shut", message: why.to_string() }
 }
 
-fn start(mode: &str) -> io::Result<(Running, ChildStdin, std::process::ChildStdout)> {
-    let book = install::book_path()?.canonicalize()?;
-    let mut child = Command::new("/usr/bin/sandbox-exec")
-        .arg("-D")
-        .arg(format!("BOOK={}", book.display()))
-        .args(["-p", SANDBOX])
-        .arg(&book)
-        .arg(mode)
-        .env_clear()
-        .current_dir("/")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()?;
-    let (input, output) = (child.stdin.take(), child.stdout.take());
-    let child = Running(child);
-    match (input, output) {
-        (Some(input), Some(output)) => Ok((child, input, output)),
-        _ => Err(io::Error::other("no pipes")),
-    }
+fn start(mode: &str) -> Result<(Shut, Input, Output), Failure> {
+    let book = install::book_path().map_err(storage)?;
+    fnq_shut::start(&book, &[mode], MEMORY_KB).map_err(not_shut)
 }
 
 /// Ends a program that takes too long or too much memory. Then its output ends as well.
@@ -403,7 +375,7 @@ struct Watch {
 }
 
 impl Watch {
-    fn new(pid: u32) -> Self {
+    fn new(program: Ender) -> Self {
         let (over, end) = channel();
         let thread = std::thread::spawn(move || {
             let started = Instant::now();
@@ -412,9 +384,8 @@ impl Watch {
                     Err(RecvTimeoutError::Timeout) => {}
                     _ => return false,
                 }
-                if started.elapsed() > TIME || memory_kb(pid) > MEMORY_KB {
-                    // The program is a child that nobody has waited for yet, so the number is still its own.
-                    let _ = Command::new("/bin/kill").args(["-9", &pid.to_string()]).status();
+                if started.elapsed() > TIME || program.memory_kb() > MEMORY_KB {
+                    program.kill();
                     return true;
                 }
             }
@@ -433,8 +404,8 @@ type Drawn = Result<(Value, Vec<u8>), Failure>;
 
 /// Holds one book open and draws its pages.
 struct Painter {
-    child: Running,
-    input: ChildStdin,
+    child: Shut,
+    input: Input,
     waiting: Arc<Mutex<HashMap<u64, Sender<Drawn>>>>,
     gone: Arc<AtomicBool>,
     used: Instant,
@@ -447,7 +418,7 @@ impl Painter {
         if !book.paged {
             return Err(Failure { code: "invalid", message: "this book has no pages".into() });
         }
-        let (child, mut input, output) = start("pages").map_err(storage)?;
+        let (child, mut input, output) = start("pages")?;
         feed(&mut input, &store, &book.file, &book.name, book.bytes).map_err(|_| failure("book_page"))?;
         let (waiting, gone) = (Arc::new(Mutex::new(HashMap::<u64, Sender<Drawn>>::new())), Arc::new(AtomicBool::new(false)));
         let (asked, over) = (Arc::clone(&waiting), Arc::clone(&gone));

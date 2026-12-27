@@ -10,6 +10,7 @@ use serde_json::Value;
 
 /// Far more than any real list needs.
 const MAX_BYTES: u64 = 4 * 1024 * 1024;
+const SLASH: &[char] = if cfg!(windows) { &['/', '\\'] } else { &['/'] };
 
 #[derive(Deserialize)]
 struct List {
@@ -29,7 +30,7 @@ pub fn read(text: &str) -> Vec<Vault> {
         .into_iter()
         .filter(|(id, _)| is_id(id))
         .filter_map(|(id, about)| {
-            let name = about["path"].as_str()?.trim_end_matches('/').rsplit('/').next().filter(|n| !n.is_empty())?.to_owned();
+            let name = about["path"].as_str()?.trim_end_matches(SLASH).rsplit(SLASH).next().filter(|n| !n.is_empty())?.to_owned();
             Some(Vault { id, name })
         })
         .collect();
@@ -42,7 +43,7 @@ fn list_file() -> std::io::Result<PathBuf> {
     #[cfg(feature = "insecure-test-key")]
     return Ok(crate::data_dir()?.join("obsidian.json"));
     #[cfg(not(feature = "insecure-test-key"))]
-    Ok(crate::home()?.join("Library/Application Support/obsidian/obsidian.json"))
+    crate::system::obsidian()
 }
 
 pub fn vaults() -> Result<Vec<Vault>> {
@@ -66,7 +67,7 @@ pub fn open(id: &str) -> Result<()> {
     #[cfg(feature = "insecure-test-key")]
     return crate::data_dir().and_then(|d| std::fs::write(d.join("obsidian-opened"), address)).map_err(|e| Error::Desktop(e.to_string()));
     #[cfg(not(feature = "insecure-test-key"))]
-    crate::desktop::run_open(address.as_ref())
+    crate::system::hand_over(address.as_ref())
 }
 
 #[cfg(test)]
@@ -87,5 +88,12 @@ mod tests {
         for broken in ["", "[]", "{", "{}", r#"{"vaults":3}"#] {
             assert!(read(broken).is_empty(), "{broken}");
         }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_writes_its_paths_in_another_way() {
+        let list = r#"{"vaults":{"a1":{"path":"C:\\Users\\me\\Мои заметки"},"b2":{"path":"D:\\Zettel\\"}}}"#;
+        assert_eq!(read(list).into_iter().map(|v| v.name).collect::<Vec<_>>(), ["Zettel", "Мои заметки"]);
     }
 }

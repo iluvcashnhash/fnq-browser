@@ -16,11 +16,12 @@ use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use fnq_core::api::{Desktop, Pick};
 use fnq_core::{new_id, quarantine};
+use fnq_shut::memory_kb;
 use fnq_wire::{Finding, MAX_FILE, Reason, Rules};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::desktop::Mac;
+use crate::desktop::System;
 use crate::install::{private_dir, scanner_path};
 use crate::{Failure, data_dir, open_store, reply, storage};
 
@@ -193,7 +194,7 @@ impl State {
     }
 
     fn check_picked(&self, what: Pick) -> Result<Value, Failure> {
-        let Some(path) = Mac.pick(what)? else { return Ok(json!({ "cancelled": true })) };
+        let Some(path) = System.pick(what)? else { return Ok(json!({ "cancelled": true })) };
         let (mut answer, suspect) = self.check(&path)?;
         if let Some(suspect) = suspect {
             answer["check"] = json!(self.remember(suspect)?);
@@ -235,7 +236,7 @@ impl State {
             return Err(Failure { code: "file_changed", message: "the file has changed since the check".into() });
         }
         private_dir(dir).map_err(storage)?;
-        quarantine::isolate(&open_store()?, dir, &suspect.path, &suspect.rule, &suspect.inside, Mac.now_ms())?;
+        quarantine::isolate(&open_store()?, dir, &suspect.path, &suspect.rule, &suspect.inside, System.now_ms())?;
         Ok(())
     }
 }
@@ -412,15 +413,6 @@ fn converse(child: &mut Child, path: &Path, rules: &Rules, limit: &Limit) -> Rep
         }
     });
     report
-}
-
-pub(crate) fn memory_kb(pid: u32) -> u64 {
-    Command::new("/bin/ps")
-        .args(["-o", "rss=", "-p", &pid.to_string()])
-        .output()
-        .ok()
-        .and_then(|o| String::from_utf8_lossy(&o.stdout).trim().parse().ok())
-        .unwrap_or(0)
 }
 
 /* ---------- rules ---------- */

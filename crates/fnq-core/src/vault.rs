@@ -267,6 +267,65 @@ fn public_bytes(key: &SecretKey) -> Vec<u8> {
     key.public_key().to_encoded_point(false).as_bytes().to_vec()
 }
 
+/* ---------- a password of the person's own ---------- */
+
+/// A slot that opens with a password has the same shape as one of the Secure Enclave: a private key that only
+/// this computer can use. An older fnq, or a Mac, then treats it like the slot of another computer.
+const PASSWORD: &[u8] = b"fnq password 1";
+const SALT: usize = 16;
+const COMPUTER: usize = 8;
+const MEMORY_KB: u32 = 64 * 1024;
+const ROUNDS: u32 = 3;
+
+pub fn is_password(kind: &SlotKind) -> bool {
+    matches!(kind, SlotKind::Enclave { blob } if blob.starts_with(PASSWORD))
+}
+
+/// `computer` is a secret that never leaves this one, so a copied vault cannot be opened by guessing.
+pub fn password_method(password: &str, computer: &[u8]) -> Result<Method> {
+    let salt: [u8; SALT] = random()?;
+    let blob = [PASSWORD, &salt, &mark(computer)].concat();
+    Ok(Method { kind: SlotKind::Enclave { blob }, public: public_bytes(&password_secret(password, computer, &salt)?) })
+}
+
+/// What the password and the slot agree on. Whether it was the right one shows when the slot is opened.
+pub fn password_agree(slot: &Slot, password: &str, computer: &[u8]) -> Result<Key> {
+    let SlotKind::Enclave { blob } = &slot.kind else { return Err(Error::NotFound) };
+    let (salt, theirs) = blob.strip_prefix(PASSWORD).and_then(|b| b.split_at_checked(SALT)).ok_or(Error::NotFound)?;
+    if theirs != mark(computer) {
+        return Err(Error::OtherComputer);
+    }
+    let ephemeral = PublicKey::from_sec1_bytes(&slot.ephemeral).map_err(|_| Error::Decrypt)?;
+    Ok(agree(&password_secret(password, computer, salt)?, &ephemeral))
+}
+
+/// Tells two computers apart. It says nothing about the secret, which is as random as a key.
+fn mark(computer: &[u8]) -> [u8; COMPUTER] {
+    let hash: [u8; 32] = Sha256::new().chain_update(b"fnq computer v1").chain_update(computer).finalize().into();
+    std::array::from_fn(|i| hash[i])
+}
+
+fn password_secret(password: &str, computer: &[u8], salt: &[u8]) -> Result<SecretKey> {
+    use argon2::{Algorithm, Argon2, Params, Version};
+    let params = Params::new(MEMORY_KB, ROUNDS, 1, Some(32)).map_err(|_| Error::Decrypt)?;
+    let argon = Argon2::new_with_secret(computer, Algorithm::Argon2id, Version::V0x13, params).map_err(|_| Error::Decrypt)?;
+    let mut slow = Zeroizing::new([0u8; 32]);
+    argon.hash_password_into(password.as_bytes(), salt, &mut *slow).map_err(|_| Error::Decrypt)?;
+    secret_from(&Hkdf::<Sha256>::new(None, &*slow), b"fnq password v1")
+}
+
+/// Almost every 256-bit number is a valid key. The next round is for the rest.
+fn secret_from(kdf: &Hkdf<Sha256>, name: &[u8]) -> Result<SecretKey> {
+    let mut bytes = Zeroizing::new([0u8; 32]);
+    for round in 0u8..=255 {
+        kdf.expand(&[name, &[round]].concat(), &mut *bytes).map_err(|_| Error::Decrypt)?;
+        if let Ok(key) = SecretKey::from_slice(&*bytes) {
+            return Ok(key);
+        }
+    }
+    Err(Error::Random)
+}
+
 /* ---------- recovery code ---------- */
 
 /// Crockford's alphabet: no I, L, O or U, so letters are hard to misread.
@@ -315,16 +374,7 @@ fn recovery_secret(typed: &str) -> Result<SecretKey> {
         return Err(Error::BadCode);
     }
     // The code is random, not chosen by a person, so it needs no slow hashing.
-    let kdf = Hkdf::<Sha256>::new(None, &code);
-    let mut bytes = Zeroizing::new([0u8; 32]);
-    for round in 0u8..=255 {
-        kdf.expand(&[b"fnq recovery v1".as_slice(), &[round]].concat(), &mut *bytes)
-            .map_err(|_| Error::Decrypt)?;
-        if let Ok(key) = SecretKey::from_slice(&*bytes) {
-            return Ok(key);
-        }
-    }
-    Err(Error::Random)
+    secret_from(&Hkdf::<Sha256>::new(None, &code), b"fnq recovery v1")
 }
 
 /// A strong password without look-alike characters.

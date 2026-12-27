@@ -267,8 +267,13 @@ fn read(m: &Memory, at: &Address, title: &str, lang: &str, mut blocks: Vec<Block
 }
 
 fn free(m: &Memory) -> Option<u64> {
-    let stat = rustix::fs::statvfs(m.path()).ok()?;
-    Some(stat.f_bavail.saturating_mul(stat.f_frsize))
+    #[cfg(windows)]
+    return fnq_windows::free_space(m.path());
+    #[cfg(unix)]
+    {
+        let stat = rustix::fs::statvfs(m.path()).ok()?;
+        Some(stat.f_bavail.saturating_mul(stat.f_frsize))
+    }
 }
 
 fn drop_page(m: &Memory, id: &str) -> Result<()> {

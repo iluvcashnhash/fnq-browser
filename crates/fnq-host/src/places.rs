@@ -3,12 +3,14 @@
 use std::fs::{self, File};
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
+#[cfg(target_os = "macos")]
 use std::process::{Child, Command, Stdio};
 use std::time::UNIX_EPOCH;
 
 use fnq_core::backup::{is_part, when};
 
 use crate::Failure;
+#[cfg(target_os = "macos")]
 use crate::install::icloud_path;
 
 /// The folder that fnq makes inside the chosen one.
@@ -142,11 +144,13 @@ impl Place for Folder {
 /* ---------- iCloud Drive ---------- */
 
 /// Works through a small program of its own, see `mac/icloud.swift`.
+#[cfg(target_os = "macos")]
 pub struct Icloud {
     program: PathBuf,
     home: PathBuf,
 }
 
+#[cfg(target_os = "macos")]
 impl Icloud {
     pub fn new() -> Result<Self, Failure> {
         Ok(Icloud { program: icloud_path().map_err(trouble)?, home: home()? })
@@ -183,6 +187,7 @@ impl Icloud {
     }
 }
 
+#[cfg(target_os = "macos")]
 impl Place for Icloud {
     fn list(&self) -> Result<Vec<Thing>, Failure> {
         let text = Self::end(self.start(&["list"], Stdio::null())?)?;
@@ -220,38 +225,12 @@ impl Place for Icloud {
     }
 }
 
-/* ---------- what a chosen folder is ---------- */
-
 /// The home folder. Tests have one of their own.
 pub fn home() -> Result<PathBuf, Failure> {
     #[cfg(feature = "insecure-test-key")]
     return Ok(crate::data_dir().map_err(trouble)?.join("home"));
     #[cfg(not(feature = "insecure-test-key"))]
     crate::home().map_err(trouble)
-}
-
-/// Whether the folder lies in this part of the home folder, whatever links lead there.
-fn inside(path: &Path, home: &Path, part: &str) -> bool {
-    let real = |p: &Path| p.canonicalize().unwrap_or_else(|_| p.into());
-    real(path).starts_with(real(home).join(part))
-}
-
-/// Whether what lies there goes to somebody's cloud.
-pub fn is_cloud(path: &Path, home: &Path) -> bool {
-    inside(path, home, "Library/CloudStorage") || in_icloud(path, home)
-}
-
-pub fn in_icloud(path: &Path, home: &Path) -> bool {
-    inside(path, home, "Library/Mobile Documents")
-}
-
-/// Whether both lie on one disk. A backup there does not outlive the disk.
-pub fn same_disk(a: &Path, b: &Path) -> bool {
-    use std::os::unix::fs::MetadataExt;
-    match (fs::metadata(a), fs::metadata(b)) {
-        (Ok(a), Ok(b)) => a.dev() == b.dev(),
-        _ => false,
-    }
 }
 
 #[cfg(test)]
@@ -302,6 +281,7 @@ mod tests {
         assert!(!dir.path().join("Disk").exists());
     }
 
+    #[cfg(target_os = "macos")]
     #[test]
     fn icloud_drive() {
         let (home, work) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
@@ -323,8 +303,10 @@ mod tests {
         assert_eq!(place.list().ok().unwrap().iter().map(|t| (t.name.as_str(), t.size)).collect::<Vec<_>>(), [("f-0c.fnqpart", None)]);
     }
 
+    #[cfg(target_os = "macos")]
     #[test]
     fn clouds_are_recognized() {
+        use crate::system::{in_icloud, is_cloud, same_disk};
         let home = tempfile::tempdir().unwrap();
         let home = home.path().canonicalize().unwrap();
         for dir in ["Library/CloudStorage/Dropbox/x", "Library/Mobile Documents/com~apple~CloudDocs/y", "Documents"] {

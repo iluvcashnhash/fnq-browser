@@ -69,6 +69,16 @@ pub enum Error {
     BrowserKeyMissing,
     #[error("the files of the other browser cannot be read")]
     BrowserFiles,
+    #[error("this system does not have it")]
+    NotHere,
+    #[error("the system has no store for keys")]
+    NoKeyStore,
+    #[error("this is not the vault's password")]
+    WrongPassword,
+    #[error("the password is too easy to guess")]
+    WeakPassword,
+    #[error("the vault's password belongs to another computer")]
+    OtherComputer,
 }
 
 impl Error {
@@ -93,6 +103,11 @@ impl Error {
             Error::BrowserKeyDenied => "browser_key_denied",
             Error::BrowserKeyMissing => "browser_key_missing",
             Error::BrowserFiles => "browser_files",
+            Error::NotHere => "not_here",
+            Error::NoKeyStore => "keychain_missing",
+            Error::WrongPassword => "wrong_password",
+            Error::WeakPassword => "weak_password",
+            Error::OtherComputer => "other_computer",
             Error::Sqlite(_) | Error::Json(_) | Error::Random => "storage",
         }
     }
