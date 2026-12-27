@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "A site wants to use the camera.";
+"NSMicrophoneUsageDescription" = "A site wants to use the microphone.";
+"NSLocationWhenInUseUsageDescription" = "A site wants to know where you are.";
+"NSPhotoLibraryAddUsageDescription" = "Pictures from pages are saved to your photos.";
+"NSLocalNetworkUsageDescription" = "Pages of devices in your home network are opened directly.";

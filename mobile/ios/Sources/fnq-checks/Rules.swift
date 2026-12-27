@@ -1,5 +1,7 @@
+@testable import FnqApp
 @testable import FnqKit
 import Foundation
+import WebKit
 
 @MainActor func ruleChecks() async {
     let page = URL(string: "https://news.example/today")!
@@ -41,5 +43,28 @@ import Foundation
         let rules = try JSONSerialization.jsonObject(with: Data(lists.hiding.utf8)) as! [[String: [String: Any]]]
         let short = rules.map { "\($0["action"]!["selector"] ?? "-") \($0["trigger"]!["if-domain"] ?? "") \($0["trigger"]!["unless-domain"] ?? "")".filter { !$0.isWhitespace } }
         same(short, [#".ad(*c.example)"#, #".side(*c.example)"#, "-(*d.example)", ".box(*b.example)", "-(*e.example)"].map { $0.replacingOccurrences(of: "(", with: "(\"").replacingOccurrences(of: ")", with: "\")") })
+    }
+    // Only where tools/lists.sh has run, so at GitHub.
+    let dir = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../lists").standardizedFileURL
+    guard FileManager.default.fileExists(atPath: dir.appending(path: "version.txt").path) else { print("--    rules: the whole lists are not here (tools/lists.sh)"); return }
+    await Checks.check("rules: WebKit takes the whole lists") {
+        try await inFolder { store in
+            let texts = try ["easylist.txt", "easyprivacy.txt"].map { try String(contentsOf: dir.appending(path: $0), encoding: .utf8) }
+            var began = Date.now
+            let lists = Lists(texts)
+            print("      \(lists.blocks.count) that block, \(lists.allows.count) that allow, \(lists.hidings.count) that hide, \(lists.left) left out, \(Int(Date.now.timeIntervalSince(began) * 1000)) ms")
+            yes(lists.blocks.count > 60_000 && lists.hidings.count > 10_000)
+            yes(lists.left < (lists.blocks.count + lists.hidings.count) / 10)
+            began = .now
+            let shield = Shield()
+            await shield.prepare({ texts }, version: "test", store: WKContentRuleListStore(url: store))
+            print("      ready after \(Int(Date.now.timeIntervalSince(began) * 1000)) ms")
+            yes(shield.phase == .on)
+            let page = URL(string: "https://news.example/")!
+            yes(await shield.blocked("https://ad.doubleclick.net/ddm/adj/x", .script, on: page))
+            yes(await shield.blocked("https://www.google-analytics.com/analytics.js", .script, on: page))
+            yes(await !shield.blocked("https://news.example/app.js", .script, on: page))
+            yes(await !shield.blocked("https://upload.wikimedia.org/a.png", .image, on: page))
+        }
     }
 }

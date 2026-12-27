@@ -21,7 +21,7 @@ import SwiftUI
         .padding(.horizontal, 18).padding(.top, 12).padding(.bottom, 14)
         .background(alignment: .topLeading) {
             RadialGradient(colors: [tint.color.opacity(folder == nil ? 0.12 : 0.34), .clear], center: UnitPoint(x: 0.2, y: 0), startRadius: 0, endRadius: 300)
-                .frame(height: 260).padding(.top, -90).allowsHitTesting(false)
+                .frame(height: 420).padding(.top, -90).allowsHitTesting(false)
         }
     }
 }

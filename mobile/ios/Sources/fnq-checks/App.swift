@@ -221,3 +221,13 @@ final class KeyList: Keys, @unchecked Sendable {
     }
     print("pictures are in \(dir.path)")
 }
+
+/// The icon of the app: the star on the sky, as on the computer. An iPhone rounds the corners itself.
+@MainActor func drawIcon(_ file: URL) throws {
+    let renderer = ImageRenderer(content: Logo().foregroundStyle(.white).frame(width: 700, height: 700).frame(width: 1024, height: 1024)
+        .background(LinearGradient(colors: [Color(red: 0.114, green: 0.129, blue: 0.314), Color(red: 0.039, green: 0.047, blue: 0.086)], startPoint: .top, endPoint: .bottom)))
+    renderer.isOpaque = true
+    guard let picture = renderer.cgImage, let out = CGImageDestinationCreateWithURL(file as CFURL, "public.png" as CFString, 1, nil) else { throw Failure("picture") }
+    CGImageDestinationAddImage(out, picture, nil)
+    CGImageDestinationFinalize(out)
+}

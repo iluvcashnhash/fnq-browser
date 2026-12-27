@@ -55,7 +55,7 @@ extension WebBox: NSViewRepresentable {
     private struct Row: Identifiable { let id: String; let icon: String; let title: String; let more: String; let run: () -> Void }
 
     var body: some View {
-        ScrollView {
+        GeometryReader { room in ScrollView {
             LazyVStack(spacing: 0) {
                 ForEach(rows) { row in
                     Button(action: row.run) {
@@ -69,12 +69,13 @@ extension WebBox: NSViewRepresentable {
                     }.buttonStyle(Press()).accessibilityElement(children: .combine).accessibilityIdentifier(row.id)
                     Divider().overlay(Color.line)
                 }
-            }.padding(.horizontal, 18)
+            }.padding(.horizontal, 18).frame(minHeight: room.size.height, alignment: .bottom)
         }
         .defaultScrollAnchor(.bottom)
         #if os(iOS)
         .scrollDismissesKeyboard(.never)
         #endif
+        }
         .background(Color.bg)
     }
 

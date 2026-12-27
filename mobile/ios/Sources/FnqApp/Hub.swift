@@ -22,12 +22,12 @@ public struct Setup {
     }
 }
 
-public enum Sheet: Identifiable, Equatable {
-    case more, save(Site, tab: String?), move(String), history, downloads, putAway, blocking, card(Card), folder(Folder?, parent: String?), boards, copies
+public indirect enum Sheet: Identifiable, Equatable {
+    case more, save(Site, tab: String?), move(String), history, downloads, putAway, blocking, card(Card), folder(Folder?, parent: String?, then: Sheet? = nil), boards, copies
     public var id: String {
         switch self {
         case .more: "more"; case .save: "save"; case .move: "move"; case .history: "history"; case .downloads: "downloads"; case .putAway: "putAway"; case .blocking: "blocking"
-        case .card(let c): "card \(c.id)"; case .folder(let f, _): "folder \(f?.id ?? "")"; case .boards: "boards"; case .copies: "copies"
+        case .card(let c): "card \(c.id)"; case .folder(let f, _, _): "folder \(f?.id ?? "")"; case .boards: "boards"; case .copies: "copies"
         }
     }
 }
@@ -98,8 +98,10 @@ struct Typing: Equatable {
 
     /* ---------- beginning ---------- */
 
-    public func start() async {
+    /// `fill` puts made-up data in, for a trial.
+    public func start(fill: ((Fnq) async -> Void)? = nil) async {
         await open()
+        if let fill, let fnq { await fill(fnq); await refresh() }
         if let lists = setup.lists { await shield.prepare(lists.texts, version: lists.version) } else { await shield.prepare({ throw Failure("lists") }, version: "none") }
     }
     func open() async {

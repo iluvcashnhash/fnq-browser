@@ -1,0 +1,202 @@
+import XCTest
+
+/// Runs the app in a simulator the way a person uses it. The pages come from `site`, served on the computer that runs the simulator.
+@MainActor final class UITests: XCTestCase {
+    static let site = "127.0.0.1:8123"
+    let app = XCUIApplication()
+
+    override func setUp() async throws { continueAfterFailure = false }
+
+    /* ---------- helpers ---------- */
+
+    func launch(_ language: String = "ru", trial: Bool = true, more: [String] = []) {
+        app.launchArguments = (trial ? ["-fnq-trial"] : []) + ["-AppleLanguages", "(\(language))", "-AppleLocale", language == "ru" ? "ru_RU" : "en_US"] + more
+        app.launch()
+    }
+    @discardableResult func wait(_ e: XCUIElement, _ seconds: Double = 20, _ line: UInt = #line) -> XCUIElement { XCTAssert(e.waitForExistence(timeout: seconds), "\(e) is missing", line: line); return e }
+    func tap(_ id: String, _ line: UInt = #line) { wait(app.descendants(matching: .any)[id].firstMatch, 20, line).tap() }
+    func text(_ label: String) -> XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch }
+    func picture(_ name: String) {
+        Thread.sleep(forTimeInterval: 0.6)
+        guard let dir = ProcessInfo.processInfo.environment["PICTURES"] else { return }
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(filePath: dir).appending(path: "\(name).png"))
+    }
+    func visit(_ path: String) { tap("address"); wait(app.descendants(matching: .any)["typing"].firstMatch).typeText("\(Self.site)/\(path)\n") }
+    /// Chooses in the menu over a selected text, which may hide things behind an arrow.
+    func choose(_ name: String) {
+        let button = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
+        for _ in 0..<4 where !button.waitForExistence(timeout: 3) {
+            let more = app.descendants(matching: .any).matching(NSPredicate(format: "label IN {'Forward', 'Вперед', 'Вперёд', 'Show more items', 'Показать другие объекты'}")).firstMatch
+            if more.exists { more.tap() }
+        }
+        wait(button).tap()
+    }
+
+    /* ---------- what the design asks for ---------- */
+
+    func testOpensSavesSelectsAndFindsOnTheBoard() {
+        launch()
+        visit("index.html")
+        wait(app.webViews.staticTexts["Определённый интеграл"])
+        picture("page")
+        tap("key-more")
+        picture("more")
+        tap("save-page")
+        picture("save")
+        text("Космос").tap()
+        wait(text("Сохранено в «Космос»"))
+        app.webViews.staticTexts["Площадь"].press(forDuration: 1.3)
+        picture("selected")
+        choose("На доску")
+        wait(text("На доске"))
+        picture("on-the-board")
+        text("Открыть").tap()
+        wait(text("Площадь"))
+        picture("board-with-quote")
+        // And it is saved in the folder.
+        tap("star")
+        text("Космос").tap()
+        wait(text("Интеграл"))
+        picture("folder-with-page")
+    }
+
+    /* ---------- the rest ---------- */
+
+    func testEveryScreen() throws {
+        launch()
+        wait(text("Математика"))
+        picture("1-home")
+        try audit("home")
+        text("Математика").tap()
+        wait(text("Таблица производных"))
+        picture("3-folder")
+        try audit("folder")
+        tap("key-board")
+        picture("4-board")
+        if app.descendants(matching: .any)["as-list"].firstMatch.exists { tap("as-list"); wait(text("К экзамену")); picture("4-board-list"); try audit("board"); tap("as-list") }
+        tap("star")
+        text("Космос").tap()
+        text("Туманность Ориона").tap()
+        tap("star")
+        visit("two.html")
+        wait(app.webViews.staticTexts["Это вторая страница"])
+        visit("index.html")
+        wait(app.webViews.staticTexts["Определённый интеграл"])
+        tap("tabs")
+        picture("2-tabs")
+        try audit("tabs")
+        app.buttons["key-lock"].tap()
+        picture("6-private")
+        tap("star")
+        tap("connect")
+        picture("5-link")
+        try audit("link")
+        tap("open-copy")
+        picture("copies")
+        tap("close-sheet")
+        tap("star")
+        for (key, name) in [("open-history", "history"), ("open-downloads", "downloads"), ("make-folder", "new-folder")] {
+            tap("key-more"); tap(key); picture(name); try audit(name); tap("close-sheet")
+        }
+        tap("address")
+        picture("7-typing")
+    }
+    /// What the system itself finds hard to read, to touch or to hear.
+    func audit(_ screen: String) throws {
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .contrast, .dynamicType, .textClipped, .trait]) { issue in
+            print("AUDIT \(screen): \(issue.compactDescription) | \(issue.element?.label ?? "-") | \(issue.element?.frame ?? .zero)")
+            // An unnamed button is a fault. The rest is read by a person: the audit takes emoji and drawings for text.
+            return issue.auditType != .sufficientElementDescription
+        }
+    }
+
+    func testSwipesBetweenFolders() {
+        launch()
+        text("Математика").tap()
+        wait(text("Таблица производных"))
+        let star = wait(app.descendants(matching: .any)["star"].firstMatch)
+        star.swipeLeft()
+        wait(text("внутри папки «Математика»"))
+        app.descendants(matching: .any)["star"].firstMatch.swipeRight()
+        wait(text("Таблица производных"))
+    }
+
+    func testBlocksAndCountsOnlyThat() {
+        launch()
+        visit("two.html")
+        // The rules of both lists are made once. It takes a while in a simulator.
+        tap("shield")
+        wait(text("Реклама и слежка блокируются"), 180)
+        tap("close-sheet")
+        visit("ads.html")
+        wait(app.webViews.staticTexts["Страница с рекламой"])
+        let shield = app.descendants(matching: .any)["shield"].firstMatch
+        expectation(for: NSPredicate(format: "label CONTAINS 'Заблокировано: 1'"), evaluatedWith: shield)
+        waitForExpectations(timeout: 20)
+        tap("shield")
+        picture("blocking")
+    }
+
+    func testPrivateTabsForgetEverything() {
+        launch()
+        visit("cookie.html")
+        wait(app.webViews.staticTexts["Первый раз"])
+        tap("star"); tap("tabs"); tap("key-lock"); tap("key-plus")
+        func open() { wait(app.descendants(matching: .any)["typing"].firstMatch).typeText("\(Self.site)/cookie.html\n") }
+        open()
+        wait(app.webViews.staticTexts["Первый раз"])
+        picture("private-page")
+        tap("tabs"); tap("key-plus"); open()
+        wait(app.webViews.staticTexts["Мы знакомы"])
+        tap("tabs"); tap("key-close"); tap("key-plus"); open()
+        wait(app.webViews.staticTexts["Первый раз"])
+        tap("key-more"); tap("open-history")
+        XCTAssertEqual(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'cookie' OR label CONTAINS 'Память'")).allElementsBoundByIndex.filter { $0.isHittable }.count, 1, "only the ordinary visit")
+    }
+
+    func testDownloads() {
+        launch()
+        visit("index.html")
+        wait(app.webViews.links["Скачать пример"]).tap()
+        wait(text("Загружено: file.zip"))
+        text("Открыть").tap()
+        wait(text("file.zip"))
+        picture("downloads-with-file")
+    }
+
+    /// Not the trial: the app as a person has it, with the Keychain and data on the disk. The simulator is a new one.
+    func testKeepsWhatWasMadeAndTakesWhatOthersShare() {
+        launch(trial: false)
+        tap("new-folder")
+        wait(app.descendants(matching: .any)["folder-name"].firstMatch).tap()
+        app.descendants(matching: .any)["folder-name"].firstMatch.typeText("Проверка")
+        tap("save-folder")
+        wait(text("Проверка"))
+        visit("index.html")
+        wait(app.webViews.staticTexts["Определённый интеграл"])
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 2)
+        app.terminate()
+        launch(trial: false)
+        wait(text("Проверка"))
+        tap("tabs")
+        wait(text("Интеграл"))
+        picture("after-restart")
+    }
+
+    func testEnglishAndLargeLetters() {
+        launch("en")
+        wait(text("Where to"))
+        picture("en-home")
+        app.terminate()
+        launch("ru", more: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
+        wait(text("Математика"))
+        picture("large-home")
+        text("Математика").tap()
+        picture("large-folder")
+        tap("tabs")
+        picture("large-tabs")
+        tap("key-plus")
+        picture("large-typing")
+    }
+}

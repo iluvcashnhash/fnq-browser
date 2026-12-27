@@ -20,7 +20,7 @@ import QuickLook
             case .putAway: PutAwaySheet(hub: hub)
             case .blocking: BlockingSheet(hub: hub)
             case .card(let card): CardSheet(hub: hub, card: card)
-            case .folder(let folder, let parent): FolderSheet(hub: hub, folder: folder, parent: parent)
+            case .folder(let folder, let parent, let then): FolderSheet(hub: hub, folder: folder, parent: parent, then: then)
             case .boards: BoardsSheet(hub: hub)
             case .copies: CopiesSheet(hub: hub)
             }
@@ -155,7 +155,7 @@ struct Between: View { var body: some View { Color.line.frame(height: 1).padding
                 hub.sheet = nil
                 Task { await hub.save(site, to: folder, bookmark: asBookmark) }
             }
-            Line("plus", hub.words("newFolder")) { hub.sheet = .folder(nil, parent: nil) }.padding(.bottom, 8)
+            Line("plus", hub.words("newFolder")) { hub.sheet = .folder(nil, parent: nil, then: .save(site, tab: tab)) }.padding(.bottom, 8)
         }
     }
 }
@@ -327,13 +327,15 @@ extension View { func plainRow() -> some View { listRowInsets(EdgeInsets()).list
     let hub: Hub
     let folder: Folder?
     let parent: String?
+    /// What to go back to when the folder is made.
+    let then: Sheet?
     @State private var name: String
     @State private var color: Tint
     @State private var sign: String
     @State private var asks = false
     private static let signs = ["📐", "🪐", "🧳", "🍲", "📚", "🎬", "🎵", "💼", "🏠", "🌱", "💡", "🧪", "🎨", "✈️", "🛒", "⚽️", "💊", "💰", "🐈", "❤️"]
-    init(hub: Hub, folder: Folder?, parent: String?) {
-        (self.hub, self.folder, self.parent) = (hub, folder, parent)
+    init(hub: Hub, folder: Folder?, parent: String?, then: Sheet?) {
+        (self.hub, self.folder, self.parent, self.then) = (hub, folder, parent, then)
         _name = State(initialValue: folder?.name ?? "")
         _color = State(initialValue: folder?.color ?? Tint.allCases[hub.folders.count % Tint.allCases.count])
         _sign = State(initialValue: folder?.look?.avatar?.emoji ?? "")
@@ -380,7 +382,7 @@ extension View { func plainRow() -> some View { listRowInsets(EdgeInsets()).list
             if one.name != name || one.color != color { try await fnq.change(folder: one.id, name: name, color: color) }
             if (one.look?.avatar?.emoji ?? "") != sign { try await fnq.setSign(sign.isEmpty ? nil : sign, of: one) }
         }
-        if done { hub.sheet = nil }
+        if done { hub.sheet = then }
     }
 }
 extension Avatar { var emoji: String? { if case .emoji(let text) = self { text } else { nil } } }

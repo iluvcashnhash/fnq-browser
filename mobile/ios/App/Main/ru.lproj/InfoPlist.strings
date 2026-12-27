@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "Сайт хочет включить камеру.";
+"NSMicrophoneUsageDescription" = "Сайт хочет включить микрофон.";
+"NSLocationWhenInUseUsageDescription" = "Сайт хочет узнать, где ты находишься.";
+"NSPhotoLibraryAddUsageDescription" = "Картинки со страниц сохраняются в твои фото.";
+"NSLocalNetworkUsageDescription" = "Страницы устройств в домашней сети открываются напрямую.";

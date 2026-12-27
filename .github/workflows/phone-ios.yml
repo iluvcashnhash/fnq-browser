@@ -1,0 +1,72 @@
+# The iPhone app (mobile/ios): its tests, the app in a simulator, and pictures of every screen. It never publishes and signs nothing.
+name: iPhone app
+
+on:
+  push:
+    branches: [feat/phone-ios]
+    paths: ["mobile/ios/**", "extension/icons/**", "extension/_locales/**", ".github/workflows/phone-ios.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phone-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: mobile/ios
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+  PHONE: iPhone 17
+  XCODEGEN: "2.49.1"
+  XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
+
+jobs:
+  app:
+    name: App
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - name: Get the lists and XcodeGen, and start a simulator
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN/xcodegen.zip"
+          echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP" && echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+          tools/lists.sh
+          # The newest system that this Xcode has for this phone.
+          phone=$(xcrun simctl list devices available -j | jq -r --arg name "$PHONE" '[.devices | to_entries[] | select(.key | contains("iOS")) | .key as $os | .value[] | select(.name == $name) | {os: $os, udid}] | sort_by(.os) | last | .udid')
+          echo "UDID=$phone" >> "$GITHUB_ENV"
+          xcrun simctl boot "$phone"
+      - name: Test without a phone
+        run: tools/shared.sh && tools/check.sh
+      - name: Build the app
+        run: |
+          tools/project.sh
+          set -o pipefail
+          xcodebuild build-for-testing -project App/FnQ.xcodeproj -scheme FnQ -destination "id=$UDID" -derivedDataPath build | xcbeautify --quiet
+      - name: Use it in the simulator
+        run: |
+          mkdir -p pictures
+          python3 -m http.server 8123 --bind 127.0.0.1 --directory App/UITests/site > site.log 2>&1 &
+          xcrun simctl bootstatus "$UDID" -b > /dev/null
+          set -o pipefail
+          TEST_RUNNER_PICTURES="$PWD/pictures" xcodebuild test-without-building -project App/FnQ.xcodeproj -scheme FnQ -destination "id=$UDID" -derivedDataPath build -resultBundlePath build/tests.xcresult 2>&1 | tee tests.log | grep -E "AUDIT|error:|Test (Case|case)|\*\*"
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        if: always()
+        with:
+          name: pictures
+          path: |
+            mobile/ios/pictures
+            mobile/ios/tests.log
+            mobile/ios/site.log
+          retention-days: 14
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        if: failure()
+        with: { name: results, path: mobile/ios/build/tests.xcresult, retention-days: 3, if-no-files-found: ignore }
