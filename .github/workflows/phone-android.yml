@@ -1,0 +1,52 @@
+name: Android app
+
+on:
+  push:
+    branches: [feat/phone-android]
+    paths: ["mobile/android/**", ".github/workflows/phone-android.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phone-android-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # Reads what the pinned engine and the pinned blocker really contain. Nothing is built.
+  look:
+    name: Look inside the engine and the blocker
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GECKO: 162.0.20261218144139
+      UBLOCK: 1.78.2
+      UBLOCK_SHA256: 8e2ab7a53250b3543318fe5bf98c5017333296b5d24d6070add67142818d10fe
+    steps:
+      - name: Engine
+        run: |
+          mkdir -p engine out && cd engine
+          url=https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview-arm64-v8a/$GECKO/geckoview-arm64-v8a-$GECKO
+          curl -fsSL --retry 3 -o gv.aar "$url.aar" & curl -fsSL --retry 3 -o gv.pom "$url.pom" & curl -fsSL --retry 3 -o gv.sha "$url.aar.sha256" & wait
+          echo "$(cat gv.sha)  gv.aar" | sha256sum -c -
+          unzip -q gv.aar -d aar && ls -laR aar | head -60 > ../out/engine-files.txt
+          cp gv.pom aar/AndroidManifest.xml ../out/
+          unzip -l aar/classes.jar | grep -oE 'org/mozilla/geckoview/[^ ]+\.class' | sed 's/\.class$//' | sort > names
+          "$JAVA_HOME_21_X64/bin/javap" -public -cp aar/classes.jar $(cat names) > ../out/geckoview-api.txt || true
+          mkdir omni && (unzip -q aar/assets/omni.ja -d omni || true)
+          find omni -name '*.js' -path '*pref*' -exec cp --parents {} ../out/ \; ; cp omni/greprefs.js ../out/ || true
+          grep -rhoE 'https?://[a-zA-Z0-9./%_-]*(mozilla|firefox|google|detectportal)[a-zA-Z0-9./%_-]*' ../out/omni ../out/greprefs.js | sort | uniq -c | sort -rn > ../out/addresses.txt
+      - name: Blocker
+        run: |
+          curl -fsSL --retry 3 -o ublock.xpi "https://github.com/gorhill/uBlock/releases/download/$UBLOCK/uBlock0_$UBLOCK.firefox.signed.xpi"
+          echo "$UBLOCK_SHA256  ublock.xpi" | sha256sum -c -
+          mkdir ublock && unzip -q ublock.xpi -d ublock
+          (cd ublock && find . -type f -printf '%s %p\n' | sort -k2) > out/ublock-files.txt
+          cp ublock/manifest.json out/ublock-manifest.json
+          cp ublock/js/background.js ublock/js/start.js ublock/js/tab.js ublock/js/ublock.js ublock/js/assets.js ublock/assets/assets.json out/ || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: look, path: out, retention-days: 3 }
