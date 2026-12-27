@@ -15,60 +15,43 @@ concurrency:
 defaults:
   run:
     shell: bash
+    working-directory: mobile/android
+
+env:
+  FNQ_CACHE: ${{ github.workspace }}/mobile/android/tools/cache
 
 jobs:
-  # Reads what the pinned engine and the pinned blocker really contain. Nothing is built.
-  look:
-    name: Look inside the engine and the blocker
+  build:
+    name: Logic and apps
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    env:
-      GECKO: 162.0.20261218144139
-      UBLOCK: 1.78.2
-      UBLOCK_SHA256: 8e2ab7a53250b3543318fe5bf98c5017333296b5d24d6070add67142818d10fe
+    timeout-minutes: 30
     steps:
-      - name: Engine
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      # Everything in here is checked again when it is used, by checksum.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            mobile/android/tools/cache
+            ~/.gradle/caches/modules-2
+          key: android-${{ hashFiles('mobile/android/gradle/*', 'mobile/android/tools/*.sh') }}
+      - run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+      - name: Logic
+        run: tools/gradle.sh :logic:test :madeup:test --continue
+      # Without the list of checksums nothing here may be green. To renew it, delete the file, push, and look at what this makes.
+      - name: List of checksums
+        if: always() && hashFiles('mobile/android/gradle/verification-metadata.xml') == ''
         run: |
-          mkdir -p engine out && cd engine
-          url=https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview-arm64-v8a/$GECKO/geckoview-arm64-v8a-$GECKO
-          curl -fsSL --retry 3 -o gv.aar "$url.aar" & curl -fsSL --retry 3 -o gv.pom "$url.pom" & curl -fsSL --retry 3 -o gv.sha "$url.aar.sha256" & wait
-          echo "$(cat gv.sha)  gv.aar" | sha256sum -c -
-          unzip -q gv.aar -d aar && ls -laR aar > ../out/engine-files.txt
-          cp gv.pom aar/AndroidManifest.xml ../out/
-          unzip -l aar/classes.jar | grep -oE 'org/mozilla/geckoview/[^ ]+\.class' | sed 's/\.class$//' | sort > names
-          "$JAVA_HOME_21_X64/bin/javap" -public -cp aar/classes.jar $(cat names) > ../out/geckoview-api.txt || true
-          # The engine's archive has its directory in front, which unzip does not understand.
-          python3 -I - aar/assets/omni.ja ../out/omni <<'PY'
-          import pathlib, re, struct, sys, zlib
-          data = open(sys.argv[1], "rb").read()
-          end = data.rindex(b"PK\x05\x06")
-          count, _, at = struct.unpack("<HII", data[end + 10:end + 20])
-          names = []
-          for _ in range(count):
-              how, size = struct.unpack("<H", data[at + 10:at + 12])[0], struct.unpack("<I", data[at + 20:at + 24])[0]
-              n, extra, comment = struct.unpack("<HHH", data[at + 28:at + 34])
-              local = struct.unpack("<I", data[at + 42:at + 46])[0]
-              name = data[at + 46:at + 46 + n].decode()
-              at += 46 + n + extra + comment
-              names.append(name)
-              if ".." in name or not re.search(r"(pref[^/]*\.js|greprefs\.js|geckoview|GeckoView|settings/dumps|AppConstants)", name) or name.endswith("/"): continue
-              ln, le = struct.unpack("<HH", data[local + 26:local + 30])
-              body = data[local + 30 + ln + le:][:size]
-              to = pathlib.Path(sys.argv[2], name.lstrip("/"))
-              to.parent.mkdir(parents=True, exist_ok=True)
-              to.write_bytes(zlib.decompress(body, -15) if how == 8 else body)
-          pathlib.Path(sys.argv[2], "names.txt").write_text("\n".join(names))
-          PY
-          grep -rhoE 'https?://[a-zA-Z0-9./%_-]+' ../out/omni --include='*.js' | sort | uniq -c | sort -rn > ../out/addresses.txt
-      - name: Blocker
-        if: always()
-        run: |
-          curl -fsSL --retry 3 -o ublock.xpi "https://github.com/gorhill/uBlock/releases/download/$UBLOCK/uBlock0_$UBLOCK.firefox.signed.xpi"
-          echo "$UBLOCK_SHA256  ublock.xpi" | sha256sum -c -
-          mkdir ublock && unzip -q ublock.xpi -d ublock
-          (cd ublock && find . -type f -printf '%s %p\n' | sort -k2) > out/ublock-files.txt
-          cp ublock/manifest.json out/ublock-manifest.json
-          cp ublock/js/background.js ublock/js/start.js ublock/js/tab.js ublock/js/ublock.js ublock/js/assets.js ublock/assets/assets.json out/ || true
+          tools/gradle.sh --write-verification-metadata sha256 --no-configuration-cache :logic:test :madeup:test :app:assembleDebug :app:assembleX64DebugAndroidTest :app:lintArm64Debug --continue || true
+          python3 -I tools/compare-checksums.py gradle/verification-metadata.xml ~/.gradle/caches/modules-2/files-2.1 | tee gradle/compared.txt
+          exit 1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with: { name: look, path: out, retention-days: 3 }
+        if: failure()
+        with:
+          name: failed
+          path: |
+            mobile/android/gradle/verification-metadata.xml
+            mobile/android/gradle/compared.txt
+            mobile/android/*/build/reports
+            mobile/android/*/build/test-results
+          retention-days: 3
