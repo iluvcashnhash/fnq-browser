@@ -15,7 +15,7 @@ struct RealMaker: CoreMaker {
         return FnqKit.Taken(key: taken.key, summary: taken.summary)
     }
     private func told<T>(_ work: () throws -> T) throws -> T {
-        do { return try work() } catch let Failure.Failed(code, message) { throw FnqKit.Failure(code, message) }
+        do { return try work() } catch let Failure.Failed(code, reason) { throw FnqKit.Failure(code, reason) }
     }
 }
 extension Core: FnqKit.Core { public func ask(_ request: String) -> String { ask(request: request) } }

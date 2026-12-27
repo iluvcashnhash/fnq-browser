@@ -10,7 +10,7 @@ The package also builds on a Mac with only the command line tools, so logic, blo
 screens are drawn into pictures without a simulator. A thin app and a share extension around it are made into a project by XcodeGen at GitHub.
 
 **Versions:** iOS 17 or later. GitHub's `macos-26` image (20261215) has Xcode 26.6 as default and simulators for iOS 26.2, 26.4 and 26.5, none older.
-Built with 26.6; the code stays within what 26.3 knows, the newest Xcode for macOS 15. The package keeps to Swift 5.10 and language mode 5.
+Built with 26.6; the code stays within what 26.3 knows. The package keeps to Swift 5.10 and language mode 5.
 
 ## Decisions
 
