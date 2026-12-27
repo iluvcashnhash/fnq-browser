@@ -1,0 +1,120 @@
+import FnqKit
+import Foundation
+import WebKit
+
+/// fnq's own pages under a scheme that only their own web view knows. For every other one `fnq-page:` is an address without a meaning.
+@MainActor final class Pages: NSObject, WKURLSchemeHandler {
+    static let scheme = "fnq-page", host = "app"
+    static func address(_ path: String, _ query: [String: String] = [:]) -> URL {
+        var c = URLComponents()
+        (c.scheme, c.host, c.path) = (scheme, host, "/" + path)
+        if !query.isEmpty { c.queryItems = query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) } }
+        return c.url!
+    }
+    /// Nothing from a network, and nobody around it.
+    static let policy = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
+    private static let kinds = ["html": "text/html", "js": "text/javascript", "mjs": "text/javascript", "css": "text/css", "svg": "image/svg+xml", "json": "application/json", "png": "image/png", "woff2": "font/woff2", "txt": "text/plain"]
+    private let root: URL
+    init(_ root: URL) { self.root = root.standardizedFileURL.resolvingSymlinksInPath() }
+
+    func file(for url: URL) -> URL? {
+        guard url.scheme == Self.scheme, url.host() == Self.host else { return nil }
+        let file = root.appending(path: url.path(percentEncoded: false)).standardizedFileURL.resolvingSymlinksInPath()
+        return file.path.hasPrefix(root.path + "/") && Self.kinds[file.pathExtension] != nil ? file : nil
+    }
+    func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
+        guard let url = task.request.url, let file = file(for: url), let data = try? Data(contentsOf: file) else { task.didFailWithError(URLError(.fileDoesNotExist)); return }
+        let headers = ["Content-Type": Self.kinds[file.pathExtension]! + "; charset=utf-8", "Content-Length": "\(data.count)", "Content-Security-Policy": Self.policy, "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"]
+        task.didReceive(HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: headers)!)
+        task.didReceive(data)
+        task.didFinish()
+    }
+    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
+}
+
+/// The only way from a page to the core. It exists in the web view of fnq's own pages and nowhere else, and it still asks who calls:
+/// the page itself, from the app's own scheme, and not a page inside it.
+@MainActor final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
+    static let name = "fnq"
+    /// Gives the page `fnqTransport` before its own scripts run.
+    static let script = """
+    (() => {
+      const listeners = [];
+      const post = webkit.messageHandlers.fnq.postMessage.bind(webkit.messageHandlers.fnq);
+      globalThis.fnqTransport = Object.freeze({ send: (text) => post(String(text)), onEvent: (fn) => { listeners.push(fn); } });
+      Object.defineProperty(globalThis, "fnqEvent", { value: (text) => { for (const fn of listeners) fn(text); } });
+    })();
+    """
+    private let answer: (String) async -> String
+    init(_ answer: @escaping (String) async -> String) { self.answer = answer }
+
+    static func mayAsk(scheme: String, host: String, main: Bool) -> Bool { main && scheme == Pages.scheme && host == Pages.host }
+
+    func userContentController(_ control: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
+        let from = message.frameInfo
+        guard Self.mayAsk(scheme: from.securityOrigin.protocol, host: from.securityOrigin.host, main: from.isMainFrame), message.webView?.url?.scheme == Pages.scheme, let text = message.body as? String else {
+            return (nil, "refused")
+        }
+        return (await answer(text), nil)
+    }
+}
+
+/// A web view for a page of fnq itself, such as the board.
+@MainActor public final class OwnPage: NSObject, WKNavigationDelegate, WKUIDelegate {
+    public let view: WKWebView
+    private let open: (URL) -> Void
+    private let changed: () -> Void
+
+    /// `open` gets links of the page. `changed` is called after the page has changed something in the core.
+    public init(root: URL, fnq: Fnq, open: @escaping (URL) -> Void, changed: @escaping () -> Void) {
+        (self.open, self.changed) = (open, changed)
+        let c = WKWebViewConfiguration()
+        // What the page remembers for itself, such as the board it showed last. Sites have another store.
+        c.websiteDataStore = .nonPersistent()
+        c.setURLSchemeHandler(Pages(root), forURLScheme: Pages.scheme)
+        c.userContentController.addUserScript(WKUserScript(source: Bridge.script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        view = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 700), configuration: c)
+        super.init()
+        c.userContentController.addScriptMessageHandler(Bridge { [weak self] in await self?.answer($0, fnq) ?? "" }, contentWorld: .page, name: Bridge.name)
+        (view.navigationDelegate, view.uiDelegate) = (self, self)
+        #if os(iOS)
+        view.isOpaque = false
+        view.backgroundColor = .clear
+        view.scrollView.bounces = false
+        view.scrollView.contentInsetAdjustmentBehavior = .never
+        #endif
+    }
+    private struct Asked: Decodable { let op: String; let url: String? }
+    private func answer(_ text: String, _ fnq: Fnq) async -> String {
+        guard let asked = try? JSONDecoder().decode(Asked.self, from: Data(text.utf8)) else { return #"{"error":{"code":"invalid","message":"not a request"}}"# }
+        if asked.op == "phone_open" {
+            guard let url = asked.url.flatMap(URL.init(string:)), Address.isWeb(url) else { return #"{"error":{"code":"only_computer","message":""}}"# }
+            open(url)
+            return #"{"ok":null}"#
+        }
+        let out = await fnq.raw(text)
+        if !Self.reads.contains(asked.op) { changed() }
+        return out
+    }
+    private static let reads: Set = ["ping", "folder_list", "board_list", "card_list", "search", "file_get", "shelf_list", "shelf_find", "book_list", "home"]
+
+    public func load(_ path: String, _ query: [String: String] = [:]) { view.load(URLRequest(url: Pages.address(path, query))) }
+    /// Tells the page that something happened outside of it.
+    public func tell(_ event: [String: Any]) {
+        guard let text = try? String(decoding: JSONSerialization.data(withJSONObject: event), as: UTF8.self) else { return }
+        view.callAsyncJavaScript("fnqEvent(text)", arguments: ["text": text], in: nil, in: .page)
+    }
+    public func end() { view.configuration.userContentController.removeAllScriptMessageHandlers(); view.stopLoading() }
+
+    public func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
+        guard let url = action.request.url else { return .cancel }
+        if url.scheme == Pages.scheme, url.host() == Pages.host { return .allow }
+        if action.navigationType == .linkActivated, Address.isWeb(url) { open(url) }
+        return .cancel
+    }
+    public func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let url = action.request.url, Address.isWeb(url) { open(url) }
+        return nil
+    }
+    public func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+}
