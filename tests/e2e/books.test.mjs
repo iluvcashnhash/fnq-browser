@@ -336,9 +336,10 @@ test("the daily goal appears only when wanted, and fills with reading", async ()
   await shot(page, "goal-dialog");
   await page.locator("#save").click();
   await page.locator("#goal").waitFor();
-  const [shelf, media, flash, goal] = await Promise.all(["#books", "#media", "#flash", "#goal"].map((s) => page.locator(s).boundingBox()));
+  // The player is there only on a Mac, and without it the others move up.
+  const row = await Promise.all(["#books", ...(process.platform === "darwin" ? ["#media"] : []), "#flash", "#goal"].map((s) => page.locator(s).boundingBox()));
   const beside = (left, right) => right.x > left.x + left.width && right.x < left.x + left.width + 20 && right.y === left.y;
-  assert.ok(beside(shelf, media) && beside(media, flash) && beside(flash, goal), "in one row with the shelf's button");
+  assert.ok(row.every((box, i) => !i || beside(row[i - 1], box)), "in one row with the shelf's button");
   assert.equal(await page.locator("#goal").evaluate((g) => g.classList.contains("done")), false);
   const add = (seconds) => page.evaluate(async (s) => { const { addTime } = await import("./lib/goal.js"); const now = Date.now(); await addTime(now - s * 1000, now); await addTime(now - s * 1000, now); }, seconds);
   await page.evaluate(() => chrome.storage.local.remove("readTime"));

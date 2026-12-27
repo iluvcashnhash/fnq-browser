@@ -48,9 +48,12 @@ jobs:
           dbus-run-session -- bash -euc '
             printf test | gnome-keyring-daemon --unlock --components=secrets > /dev/null
             cargo test --locked -p fnq-host -- --ignored'
-          echo "Without a keyring:"
+          echo "A keyring that stays closed, and none at all: fnq must refuse, and say which it is."
+          dbus-run-session -- cargo test --locked -p fnq-host -- --ignored round_trip 2>&1 | tee closed.txt || true
+          grep -q '"keychain: ' closed.txt
+          sudo rm /usr/share/dbus-1/services/org.freedesktop.secrets.service
           dbus-run-session -- cargo test --locked -p fnq-host -- --ignored round_trip 2>&1 | tee none.txt || true
-          grep -q keychain_missing none.txt
+          grep -q '"keychain_missing: ' none.txt
           xvfb-run -a bash -euc '
             printf "a secret" | target/debug/fnq-host copy > said.txt &
             sleep 5
@@ -93,6 +96,7 @@ jobs:
           node --input-type=module -e 'import { chromium } from "playwright-core"; console.log(`FNQ_CHROMIUM=${chromium.executablePath()}`)' >> "$GITHUB_ENV"
       - name: Test
         working-directory: tests/e2e
+        timeout-minutes: 25
         env: { FNQ_SHOTS: "${{ github.workspace }}/shots" }
         run: mkdir -p "$FNQ_SHOTS" && npm run test:pc
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5

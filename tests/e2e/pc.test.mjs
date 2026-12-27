@@ -116,12 +116,12 @@ test("the password opens it, a wrong one does not, and the code always does", as
   assert.equal((await status()).unlocked, false);
   await type("password", OWN);
   await vault.keyboard.press("Enter");
-  await vault.getByText("Kept login").waitFor();
+  await vault.getByRole("button", { name: "Kept login ann" }).waitFor();
   await vault.locator("#lock").click();
   await (await button("useCode")).click();
   await type("code", code);
   await vault.keyboard.press("Enter");
-  await vault.getByText("Kept login").waitFor();
+  await vault.getByRole("button", { name: "Kept login ann" }).waitFor();
 });
 
 test("the password can be changed, and the old one opens nothing any more", async () => {
@@ -139,7 +139,7 @@ test("the password can be changed, and the old one opens nothing any more", asyn
   await told("error_wrong_password");
   await type("password", next);
   await (await button("unlock")).click();
-  await vault.getByText("Kept login").waitFor();
+  await vault.getByRole("button", { name: "Kept login ann" }).waitFor();
   for (const file of ["vault.fnq", "vault.fnq-wal", "data.fnq"]) {
     const path = join(b.tmp, "data", file);
     if (existsSync(path)) for (const word of [OWN, next, "KEPTSECRET"]) assert.equal(readFileSync(path).includes(word), false, `${file} has ${word}`);

@@ -68,7 +68,20 @@ impl Process {
 struct Sid(PSID);
 
 impl Sid {
+    /// While one program makes the name known, another one that needs it too gets an error of some kind for a moment.
     fn new(name: &str) -> io::Result<Self> {
+        let mut last = Self::once(name);
+        for _ in 0..20 {
+            if last.is_ok() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            last = Self::once(name);
+        }
+        last
+    }
+
+    fn once(name: &str) -> io::Result<Self> {
         let name = wide(OsStr::new(name))?;
         let mut sid = null_mut();
         // SAFETY: all texts end with a 0, and `sid` is ours. An empty list of capabilities is null.
@@ -170,6 +183,7 @@ fn line(program: &Path, words: &[&OsStr]) -> io::Result<Vec<u16>> {
 
 /// Starts `program` shut in, with nothing but a way in and a way out. `name` stays the same for one program.
 pub fn start(name: &str, program: &Path, words: &[&OsStr], most_kb: u64) -> io::Result<Shut> {
+    let one = STARTING.lock().unwrap_or_else(PoisonError::into_inner);
     let sid = Sid::new(name)?;
     let job = job(most_kb)?;
     let system = std::env::var_os("SystemRoot").ok_or(io::ErrorKind::NotFound)?;
@@ -203,7 +217,6 @@ pub fn start(name: &str, program: &Path, words: &[&OsStr], most_kb: u64) -> io::
     [start.StartupInfo.hStdInput, start.StartupInfo.hStdOutput, start.StartupInfo.hStdError] = theirs;
     start.lpAttributeList = wishes.list();
 
-    let one = STARTING.lock().unwrap_or_else(PoisonError::into_inner);
     let open = |yes: bool| -> io::Result<()> {
         for handle in theirs {
             // SAFETY: all three are open until the end of this function.

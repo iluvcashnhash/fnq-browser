@@ -18,7 +18,7 @@ import { untidy } from "./lib/tidy.js";
 import { isWeb, openWindow, webUrl } from "./lib/web.js";
 import { allBooks, bookMenu, pictureOf, state as readSoFar } from "./lib/books.js";
 import { addLinks, askGroup, groupMenu, isRepo, linkMissing, linkOf, shelvesOf, tellAdded, vaultMenu } from "./lib/shelves.js";
-import { command, keys } from "./lib/system.js";
+import { command, keys as signs } from "./lib/system.js";
 
 translate();
 const $ = (s) => document.querySelector(s);
@@ -871,7 +871,7 @@ function drawWill(hits, inside) {
   ];
   will = ways[0][2];
   if (box.contains(document.activeElement)) return; // somebody is about to press one of them
-  box.replaceChildren(...ways.map(([picture, label, run, key], i) => el("button", { type: "button", onclick: run }, icon(picture), el("span", { class: "ellipsis" }, label), i && !key ? null : el("kbd", { "aria-hidden": "true" }, i ? keys(key) : "↵"))));
+  box.replaceChildren(...ways.map(([picture, label, run, key], i) => el("button", { type: "button", onclick: run }, icon(picture), el("span", { class: "ellipsis" }, label), i && !key ? null : el("kbd", { "aria-hidden": "true" }, i ? signs(key) : "↵"))));
 }
 $("#go").addEventListener("submit", (e) => e.preventDefault());
 field.addEventListener("input", draw);
