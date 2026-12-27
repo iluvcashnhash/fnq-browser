@@ -37,15 +37,17 @@ jobs:
           key: android-${{ hashFiles('mobile/android/gradle/*', 'mobile/android/tools/*.sh') }}
       - run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
       - run: tools/platform.sh
-      - name: Logic
-        run: tools/gradle.sh :logic:test :madeup:test --continue
       # Without the list of checksums nothing here may be green. To renew it, delete the file, push, and look at what this makes.
+      # Gradle leaves out of the list what it already has, so it gets an empty folder of its own.
       - name: List of checksums
-        if: always() && hashFiles('mobile/android/gradle/verification-metadata.xml') == ''
+        if: hashFiles('mobile/android/gradle/verification-metadata.xml') == ''
+        env: { GRADLE_USER_HOME: "${{ runner.temp }}/empty" }
         run: |
           tools/gradle.sh --write-verification-metadata sha256 --no-configuration-cache :logic:test :madeup:test :app:assembleDebug :app:assembleX64DebugAndroidTest :app:lintArm64Debug --continue || true
-          python3 -I tools/compare-checksums.py gradle/verification-metadata.xml ~/.gradle/caches/modules-2/files-2.1 | tee gradle/compared.txt
+          python3 -I tools/compare-checksums.py gradle/verification-metadata.xml "$GRADLE_USER_HOME/caches/modules-2/files-2.1" | tee gradle/compared.txt
           exit 1
+      - name: Logic
+        run: tools/gradle.sh :logic:test :madeup:test --continue
       - name: Apps
         run: tools/gradle.sh :app:assembleArm64Debug :app:assembleX64Debug :app:assembleX64DebugAndroidTest :app:lintArm64Debug --continue
       - name: Size, alignment and rights
