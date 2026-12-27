@@ -37,7 +37,9 @@ import XCTest
         var bytes = [UInt8](repeating: 0, count: 4 * image.width * image.height)
         guard let c = CGContext(data: &bytes, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 4 * image.width, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         c.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
-        return stride(from: 0, to: bytes.count, by: 4).map { Int(bytes[$0]) + Int(bytes[$0 + 1]) + Int(bytes[$0 + 2]) }.max().map { Double($0) / 765 }
+        var most = 0
+        for at in stride(from: 0, to: bytes.count, by: 4) { most = max(most, Int(bytes[at]) + Int(bytes[at + 1]) + Int(bytes[at + 2])) }
+        return Double(most) / 765
     }
     /// How bright the screen is at one point, from 0 to 1.
     func brightness(_ x: Double, _ y: Double) -> Double {
