@@ -130,7 +130,7 @@ Exchanged: folders, bookmarks and shelves, boards, cards, tasks and their files.
 ## Builds and releases
 
 - Branches `feat/phone-*`, workflows `phone-*.yml`. They run for changes in `mobile/`, the crates of the core and the shared pages, never on `build/*`, `stable` or `main`, and does not touch the releases for the computer.
-- **Android first in public:** a signed APK (arm64) at GitHub, and an own check for new versions. The signing key is made like the key for updates and stays with the owner. A workflow looks daily for a new GeckoView, builds, tests and asks for the owner's yes. From some day in 2027 Android demands that developers register also outside Google Play (25 USD and proof of identity, or a free account for up to 50 devices).
+- **Android:** once a person has tried it on a real phone, a signed APK (arm64) at GitHub, and an own check for new versions. The signing key is made like the key for updates and stays with the owner. A workflow looks daily for a new GeckoView, builds, tests and asks for the owner's yes. From some day in 2027 Android demands that developers register also outside Google Play (25 USD and proof of identity, or a free account for up to 50 devices).
 - **Google Play later:** 25 USD, identity checked, the legal name and country are shown, 12 testers for 14 days.
 - **iPhone:** first the simulator, then the owner's own phone with a free Apple ID, where an app runs for 7 days. Everything further needs the Apple Developer Program (99 USD a year): TestFlight, App Store, being the default browser, service workers on sites, filling in passwords in other apps. In the App Store the seller is shown with the legal name.
 - From April 2027 the App Store takes only apps built with Xcode 27. Releases are built at GitHub then.
@@ -160,6 +160,9 @@ Heavy builds on the Mac go one at a time through the lock. C1 and C2 run side by
 | Blocking on the iPhone is weaker than on the computer | Said openly; the count shows only what is really blocked |
 | Apple refuses the app or the entitlement | The app is useful without the store only to the owner; no money is spent before a version that the owner likes |
 | Changes to the shared pages for the computer break the phone | The phone's tests open these pages; `phone-core.yml` runs when they change |
+| The computer's firewall asks about incoming connections, or blocks them | Tried on the owner's Mac before anything is promised; the page "Phone" says what to allow |
+| A phone that began from a backup holds the storage key of the computer | It lies only in the phone's Keychain or Keystore, never in the phone's cloud backup; said on the connecting screen. A lost phone is removed from the list, and the design of a change of the key comes with the vault's exchange |
+| Xcode 26.3 may not install on an iPhone with iOS 27 | Found out at the first trial; the other way is a file built at GitHub |
 | Emulators are too heavy for the Mac | Emulators and simulators run at GitHub |
 
 ## Decisions
