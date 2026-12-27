@@ -75,9 +75,9 @@ import WebKit
       if (kind && typeof address === "string") webkit.messageHandlers.failed.postMessage([kind, address]);
     }, true);
     """
-    private weak var page: WebPage?
-    private init(_ page: WebPage) { self.page = page }
-    static func put(into control: WKUserContentController, for page: WebPage) {
+    private weak var page: SitePage?
+    private init(_ page: SitePage) { self.page = page }
+    static func put(into control: WKUserContentController, for page: SitePage) {
         control.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: world))
         control.add(Watch(page), contentWorld: world, name: "failed")
     }

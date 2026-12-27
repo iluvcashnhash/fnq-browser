@@ -33,7 +33,7 @@ extension WebBox: NSViewRepresentable {
 
 @MainActor struct PageScreen: View {
     let hub: Hub
-    let page: WebPage
+    let page: SitePage
     var body: some View {
         if let problem = page.problem {
             VStack(alignment: .leading, spacing: 12) {

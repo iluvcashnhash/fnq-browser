@@ -43,27 +43,27 @@ final class Server: @unchecked Sendable {
 /// The browser around a page, as a test needs it.
 @MainActor final class Around: WebHost {
     var questions: [Question] = [], opened: [URL?] = [], sent: [String] = [], downloads: [WKDownload] = []
-    var children: [WebPage] = []
+    var children: [SitePage] = []
     var shield: Shield?
-    func pageChanged(_ page: WebPage) {}
-    func pageVisited(_ page: WebPage) {}
-    func pageAsks(_ page: WebPage, _ question: Question) { questions.append(question) }
-    func pageOpens(_ page: WebPage, _ configuration: WKWebViewConfiguration, _ url: URL?) -> WKWebView? {
+    func pageChanged(_ page: SitePage) {}
+    func pageVisited(_ page: SitePage) {}
+    func pageAsks(_ page: SitePage, _ question: Question) { questions.append(question) }
+    func pageOpens(_ page: SitePage, _ configuration: WKWebViewConfiguration, _ url: URL?) -> WKWebView? {
         opened.append(url)
-        let child = WebPage(id: "child", isPrivate: page.isPrivate, configuration: configuration, shield: shield!)
+        let child = SitePage(id: "child", isPrivate: page.isPrivate, configuration: configuration, shield: shield!)
         children.append(child)
         return child.view
     }
-    func pageCloses(_ page: WebPage) {}
-    func pageDownloads(_ page: WebPage, _ download: WKDownload) { downloads.append(download); download.cancel() }
-    func pageSends(_ text: String, to action: SelectedAction, from page: WebPage) { sent.append(text) }
+    func pageCloses(_ page: SitePage) {}
+    func pageDownloads(_ page: SitePage, _ download: WKDownload) { downloads.append(download); download.cancel() }
+    func pageSends(_ text: String, to action: SelectedAction, from page: SitePage) { sent.append(text) }
 }
 
 @MainActor func webChecks() async {
     NSApplication.shared.setActivationPolicy(.prohibited)
-    func page(_ shield: Shield, _ around: Around, isPrivate: Bool = false) -> WebPage {
+    func page(_ shield: Shield, _ around: Around, isPrivate: Bool = false) -> SitePage {
         around.shield = shield
-        let page = WebPage(id: "t", isPrivate: isPrivate, configuration: WebPage.configuration(store: .nonPersistent()), shield: shield)
+        let page = SitePage(id: "t", isPrivate: isPrivate, configuration: SitePage.configuration(store: .nonPersistent()), shield: shield)
         page.host = around
         return page
     }

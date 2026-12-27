@@ -102,7 +102,7 @@ struct Between: View { var body: some View { Color.line.frame(height: 1).padding
             }
         }
     }
-    @ViewBuilder private func about(_ page: WebPage, _ tab: Tab) -> some View {
+    @ViewBuilder private func about(_ page: SitePage, _ tab: Tab) -> some View {
         let words = hub.words
         if page.canGoForward { Line("right", words("forward")) { hub.sheet = nil; page.goForward() } }
         Line("repeat", words("reload")) { hub.sheet = nil; page.reload() }

@@ -78,7 +78,7 @@ struct Typing: Equatable {
 
     let shield = Shield()
     let downloads: Downloads
-    @ObservationIgnored private var pages: [String: WebPage] = [:]
+    @ObservationIgnored private var pages: [String: SitePage] = [:]
     @ObservationIgnored private var asleep: [String: Any] = [:]
     @ObservationIgnored private var secret: WKWebsiteDataStore?
     @ObservationIgnored private(set) var ownPage: OwnPage?
@@ -255,11 +255,11 @@ struct Typing: Equatable {
 
     /* ---------- tabs ---------- */
 
-    var page: WebPage? { tabs.now.map(web) }
+    var page: SitePage? { tabs.now.map(web) }
     /// The web view of a tab, made when it is first looked at.
-    func web(_ tab: Tab) -> WebPage {
+    func web(_ tab: Tab) -> SitePage {
         if let page = pages[tab.id] { return page }
-        let page = WebPage(id: tab.id, isPrivate: tab.isPrivate, configuration: WebPage.configuration(store: store(tab.isPrivate)), shield: shield)
+        let page = SitePage(id: tab.id, isPrivate: tab.isPrivate, configuration: SitePage.configuration(store: store(tab.isPrivate)), shield: shield)
         page.host = self
         page.view.name(words)
         pages[tab.id] = page
@@ -394,7 +394,7 @@ struct Typing: Equatable {
         #endif
     }
     /// Puts selected text on the board of the folder, with the page it comes from.
-    func toBoard(_ quote: String, from page: WebPage) async {
+    func toBoard(_ quote: String, from page: SitePage) async {
         let board = tabs[page.id]?.folder
         let url = page.view.url?.absoluteString ?? "", title = page.title.isEmpty ? Address.shown(page.view.url) : page.title
         guard Address.isWeb(page.view.url) else { return }
@@ -497,33 +497,33 @@ extension WebView {
 }
 
 extension Hub: WebHost {
-    public func pageChanged(_ page: WebPage) {
+    public func pageChanged(_ page: SitePage) {
         guard let tab = tabs[page.id], let url = page.url?.absoluteString, tab.url != url || tab.title != page.title else { return }
         tabs.shows(page.id, url: url, title: page.title)
         if !page.isPrivate { keep() }
     }
-    public func pageVisited(_ page: WebPage) {
+    public func pageVisited(_ page: SitePage) {
         guard !page.isPrivate, let url = page.view.url else { return }
         history.add(url.absoluteString, title: page.title)
         keep()
     }
-    public func pageAsks(_ page: WebPage, _ question: Question) {
+    public func pageAsks(_ page: SitePage, _ question: Question) {
         // Only the page in front may ask. Another one gets "no", so that nobody can hide behind a page.
         guard page.id == tabs.current, place == .page(page.id), questions.count < 3 else { question.answer(nil); return }
         questions.append(question)
     }
-    public func pageOpens(_ page: WebPage, _ configuration: WKWebViewConfiguration, _ url: URL?) -> WKWebView? {
+    public func pageOpens(_ page: SitePage, _ configuration: WKWebViewConfiguration, _ url: URL?) -> WKWebView? {
         let tab = tabs.open(url?.absoluteString ?? "about:blank", from: page.id)
-        let new = WebPage(id: tab.id, isPrivate: tab.isPrivate, configuration: configuration, shield: shield)
+        let new = SitePage(id: tab.id, isPrivate: tab.isPrivate, configuration: configuration, shield: shield)
         new.host = self
         new.view.name(words)
         pages[tab.id] = new
         go(.page(tab.id))
         return new.view
     }
-    public func pageCloses(_ page: WebPage) { close([page.id]) }
-    public func pageDownloads(_ page: WebPage, _ download: WKDownload) { downloads.take(download, isPrivate: page.isPrivate) }
-    public func pageSends(_ text: String, to action: SelectedAction, from page: WebPage) {
+    public func pageCloses(_ page: SitePage) { close([page.id]) }
+    public func pageDownloads(_ page: SitePage, _ download: WKDownload) { downloads.take(download, isPrivate: page.isPrivate) }
+    public func pageSends(_ text: String, to action: SelectedAction, from page: SitePage) {
         switch action {
         case .board: Task { await toBoard(text, from: page) }
         case .search: open(Address.search(String(text.prefix(500))), from: page.id)

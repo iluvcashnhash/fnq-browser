@@ -16,18 +16,18 @@ public struct Question: Identifiable {
 
 /// What the browser around a page does for it.
 @MainActor public protocol WebHost: AnyObject {
-    func pageChanged(_ page: WebPage)
-    func pageVisited(_ page: WebPage)
-    func pageAsks(_ page: WebPage, _ question: Question)
-    func pageOpens(_ page: WebPage, _ configuration: WKWebViewConfiguration, _ url: URL?) -> WKWebView?
-    func pageCloses(_ page: WebPage)
-    func pageDownloads(_ page: WebPage, _ download: WKDownload)
-    func pageSends(_ text: String, to action: SelectedAction, from page: WebPage)
+    func pageChanged(_ page: SitePage)
+    func pageVisited(_ page: SitePage)
+    func pageAsks(_ page: SitePage, _ question: Question)
+    func pageOpens(_ page: SitePage, _ configuration: WKWebViewConfiguration, _ url: URL?) -> WKWebView?
+    func pageCloses(_ page: SitePage)
+    func pageDownloads(_ page: SitePage, _ download: WKDownload)
+    func pageSends(_ text: String, to action: SelectedAction, from page: SitePage)
 }
 public enum SelectedAction { case board, search }
 
 /// One tab as WebKit sees it.
-@MainActor @Observable public final class WebPage: NSObject {
+@MainActor @Observable public final class SitePage: NSObject {
     public let id: String
     public let isPrivate: Bool
     @ObservationIgnored public private(set) var view: WebView!
@@ -159,7 +159,7 @@ public final class WebView: WKWebView {
     #endif
 }
 
-extension WebPage: WKNavigationDelegate {
+extension SitePage: WKNavigationDelegate {
     public func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, preferences: WKWebpagePreferences) async -> (WKNavigationActionPolicy, WKWebpagePreferences) {
         guard let url = action.request.url, let scheme = url.scheme?.lowercased() else { return (.cancel, preferences) }
         let main = action.targetFrame?.isMainFrame ?? true
@@ -214,7 +214,7 @@ extension WebPage: WKNavigationDelegate {
     public func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { reload() }
 }
 
-extension WebPage: WKUIDelegate {
+extension SitePage: WKUIDelegate {
     public func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         let url = action.request.url
         guard url == nil || url?.absoluteString == "" || url?.scheme == "about" || Address.isWeb(url) else { return nil }
