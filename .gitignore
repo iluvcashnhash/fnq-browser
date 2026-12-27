@@ -31,6 +31,7 @@ Local State
 
 # Tests
 /tests/e2e/node_modules/
+/mobile/*/out/
 
 # Chromium writes this next to an unpacked theme
 Cached Theme.pak

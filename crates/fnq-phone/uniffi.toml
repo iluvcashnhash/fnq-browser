@@ -1,0 +1,9 @@
+[bindings.swift]
+module_name = "FnqCore"
+ffi_module_name = "FnqCoreFFI"
+
+[bindings.kotlin]
+package_name = "browser.fnq.core"
+cdylib_name = "fnq_phone"
+# Android 8 (API 26) lacks what newer Java has.
+java_8_compatible = true

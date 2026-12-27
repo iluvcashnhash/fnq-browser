@@ -1,0 +1,16 @@
+{
+  "ru": {
+    "boardEmpty": "Дважды коснись доски, чтобы написать карточку, или выбери инструмент внизу.",
+    "saveToMac_pc": "Сохранить",
+    "error_only_computer": "Это пока есть только в fnq на компьютере.",
+    "error_host_stopped": "Данные fnq не отвечают. Закрой приложение и открой его снова.",
+    "error_phone_large": "Этот файл слишком большой, чтобы открыть его на телефоне. Здесь это работает до 32 МБ."
+  },
+  "en": {
+    "boardEmpty": "Tap the board twice to write a card, or choose a tool below.",
+    "saveToMac_pc": "Save",
+    "error_only_computer": "So far only fnq on a computer can do this.",
+    "error_host_stopped": "The data of fnq does not answer. Close the app and open it again.",
+    "error_phone_large": "This file is too large to open on a phone. It works here up to 32 MB."
+  }
+}
