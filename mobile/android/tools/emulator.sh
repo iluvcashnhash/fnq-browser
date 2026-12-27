@@ -11,6 +11,8 @@ case $1 in
   *) echo "36 or 26" >&2; exit 2 ;;
 esac
 system="system-images/android-$1/$kind"
+# The kernel of Android 8 stops in goldfish_dma_mmap with this emulator, which looks like a lost connection.
+more=(); [ "$1" != 26 ] || more=(-feature -GLDMA)
 "$here/fetch.sh" $from/emulator-linux_x64-16970787.zip sha1 5f7314368fc6c05c937f6991bb4106214dc389e7 "$cache/emulator.zip" &
 engine=$!
 "$here/fetch.sh" "$from/sys-img/google_apis/$image" sha1 $sum "$cache/image.zip"
@@ -44,7 +46,7 @@ image.sysdir.1=$system/
 tag.id=$kind
 END
 [ -w /dev/kvm ] || sudo chmod 666 /dev/kvm
-nohup "$ANDROID_HOME/emulator/emulator" -avd fnq -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect > "${FNQ_LOG:-/dev/null}" 2>&1 &
+nohup "$ANDROID_HOME/emulator/emulator" -avd fnq -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect ${more[@]+"${more[@]}"} > "${FNQ_LOG:-/dev/null}" 2>&1 &
 adb=$ANDROID_HOME/platform-tools/adb
 timeout 240 "$adb" wait-for-device
 timeout 240 "$adb" shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done; while ! pm path android >/dev/null 2>&1; do sleep 1; done'
