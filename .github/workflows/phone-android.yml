@@ -33,7 +33,7 @@ jobs:
           url=https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview-arm64-v8a/$GECKO/geckoview-arm64-v8a-$GECKO
           curl -fsSL --retry 3 -o gv.aar "$url.aar" & curl -fsSL --retry 3 -o gv.pom "$url.pom" & curl -fsSL --retry 3 -o gv.sha "$url.aar.sha256" & wait
           echo "$(cat gv.sha)  gv.aar" | sha256sum -c -
-          unzip -q gv.aar -d aar && ls -laR aar | head -60 > ../out/engine-files.txt
+          unzip -q gv.aar -d aar && ls -laR aar > ../out/engine-files.txt
           cp gv.pom aar/AndroidManifest.xml ../out/
           unzip -l aar/classes.jar | grep -oE 'org/mozilla/geckoview/[^ ]+\.class' | sed 's/\.class$//' | sort > names
           "$JAVA_HOME_21_X64/bin/javap" -public -cp aar/classes.jar $(cat names) > ../out/geckoview-api.txt || true
