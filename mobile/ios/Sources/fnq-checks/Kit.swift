@@ -97,39 +97,10 @@ final class Says: Core, @unchecked Sendable {
         same(ru("savedIn", "Космос"), "Сохранено в «Космос»")
         same(Words("de").language, "en")
     }
-    await Checks.check("requests: the stand-in as the core") {
-        let fnq = Fnq(StandIn())
-        for n in 1...7 { _ = try await fnq.addFolder("Folder \(n)", in: nil) }
-        let folders = try await fnq.folders()
-        same(folders.map(\.name), (1...7).map { "Folder \($0)" }) // more than one page
-        let inside = try await fnq.addFolder("Inside", in: folders[0].id)
-        same(inside.parent, folders[0].id)
-        try await fnq.addSite(Site(title: "A", url: "https://a.example/"), to: inside.id)
-        try await fnq.addWindow("W", [Site(title: "B", url: "https://b.example/")], to: inside.id)
-        try await fnq.addBookmark(Site(title: "C", url: "https://c.example/"), to: inside.id)
-        let now = try await fnq.folders().last!
-        same(now.items.map(\.target), [.site("https://a.example/"), .window([Site(title: "B", url: "https://b.example/")])])
-        try await fnq.remove(item: now.items[0].id, from: inside.id)
-        try await fnq.restore(item: now.items[0].id, to: inside.id)
-        same(try await fnq.folders().last!.items, now.items)
-        same(try await fnq.shelf(of: inside.id).count, 1)
-        let board = try await fnq.addBoard("Notes", in: inside.id)
-        let first = try await fnq.addCard(on: board.id, title: "One")
-        let second = try await fnq.addCard(on: board.id, title: "Two", source: Source(url: "https://a.example/", title: "A", quote: "said"))
-        yes(second.y >= first.y + 160)
-        same(try await fnq.boards().counts[board.id], 2)
-        same(second.source?.quote, "said")
-        let changed = try await fnq.save(first, title: "One", body: "more")
-        same(changed.body, "more")
-        await fails("conflict") { _ = try await fnq.save(first, title: "One", body: "less") }
-        await fails("not_found") { try await fnq.remove(folder: "nobody") }
-        try await fnq.trash(card: first.id)
-        same(try await fnq.cards(on: board.id).map(\.id), [second.id])
-        same(try await fnq.search("said").map(\.id), [second.id])
-        let picture = Data((0..<1_300_000).map { UInt8(truncatingIfNeeded: $0) })
-        try await fnq.addPicture(picture, name: "p.png", mime: "image/png", on: nil)
-        let art = try await fnq.cards(on: nil)[0].art
-        same(try await fnq.file(art?.file ?? "", bytes: picture.count), picture)
+    // The same questions to both, so that the stand-in cannot tell stories. FNQ_TALK is the example `talk` of crates/fnq-phone.
+    for (name, make) in [("the stand-in", { _ in StandIn() }), ("the real core", Talk.maker)] as [(String, ((URL) throws -> Core)?)] {
+        guard let make else { print("--    requests: \(name) is not here (FNQ_TALK)"); continue }
+        await Checks.check("requests: \(name)") { try await inFolder { dir in try await requests(Fnq(make(dir))) } }
     }
     await Checks.check("requests: errors keep their code, strange answers never crash") {
         let codes = ["not_found", "conflict", "invalid", "decrypt", "storage", "newer", "not_here", "no_such_code_yet"]
@@ -271,4 +242,84 @@ final class Says: Core, @unchecked Sendable {
         let noon = Stars.View(Date(timeIntervalSince1970: 946_728_000), zone: zone, width: 100, height: 100)
         yes(abs((noon.south * Stars.way(18.697 * 15, -45)).sum() - 1) < 0.001)
     }
+}
+
+/// The real core as another program, one request in a line.
+final class Talk: Core, @unchecked Sendable {
+    static var maker: ((URL) throws -> Core)? { ProcessInfo.processInfo.environment["FNQ_TALK"].map { path in { try Talk(path, $0) } } }
+    private let process = Process(), to = Pipe(), from = Pipe()
+    private var rest = Data()
+    init(_ path: String, _ dir: URL) throws {
+        process.executableURL = URL(filePath: path)
+        process.arguments = [dir.appending(path: "core").path]
+        (process.standardInput, process.standardOutput) = (to, from)
+        try process.run()
+    }
+    deinit { process.terminate() }
+    func ask(_ request: String) -> String {
+        to.fileHandleForWriting.write(Data((request + "\n").utf8))
+        while true {
+            if let end = rest.firstIndex(of: 10) { defer { rest = Data(rest[(end + 1)...]) }; return String(decoding: rest[..<end], as: UTF8.self) }
+            let more = from.fileHandleForReading.availableData
+            if more.isEmpty { return "" }
+            rest += more
+        }
+    }
+}
+
+@MainActor private func requests(_ fnq: Fnq) async throws {
+    for n in 1...7 { _ = try await fnq.addFolder("Folder \(n)", in: nil) }
+    let folders = try await fnq.folders()
+    same(folders.map(\.name), (1...7).map { "Folder \($0)" }) // more than one page
+    let inside = try await fnq.addFolder("Inside", in: folders[0].id)
+    same(inside.parent, folders[0].id)
+    try await fnq.addSite(Site(title: "A", url: "https://a.example/"), to: inside.id)
+    try await fnq.addWindow("W", [Site(title: "B", url: "https://b.example/")], to: inside.id)
+    try await fnq.addBookmark(Site(title: "C", url: "https://c.example/"), to: inside.id)
+    let now = try await fnq.folders().last!
+    same(now.items.map(\.target), [.site("https://a.example/"), .window([Site(title: "B", url: "https://b.example/")])])
+    try await fnq.remove(item: now.items[0].id, from: inside.id)
+    try await fnq.restore(item: now.items[0].id, to: inside.id)
+    same(try await fnq.folders().last!.items, now.items)
+    same(try await fnq.shelf(of: inside.id).count, 1)
+    let board = try await fnq.addBoard("Notes", in: inside.id)
+    let first = try await fnq.addCard(on: board.id, title: "One")
+    let second = try await fnq.addCard(on: board.id, title: "Two", source: Source(url: "https://a.example/", title: "A", quote: "said"))
+    yes(second.y >= first.y + 160)
+    same(try await fnq.boards().counts[board.id], 2)
+    same(second.source?.quote, "said")
+    let changed = try await fnq.save(first, title: "One", body: "more")
+    same(changed.body, "more")
+    await fails("conflict") { _ = try await fnq.save(first, title: "One", body: "less") }
+    await fails("not_found") { try await fnq.remove(folder: "nobody") }
+    try await fnq.trash(card: first.id)
+    same(try await fnq.cards(on: board.id).map(\.id), [second.id])
+    same(try await fnq.search("said").map(\.id), [second.id])
+    let picture = Data((0..<1_300_000).map { UInt8(truncatingIfNeeded: $0) })
+    try await fnq.addPicture(picture, name: "p.png", mime: "image/png", on: nil)
+    let art = try await fnq.cards(on: nil)[0].art
+    same(try await fnq.file(art?.file ?? "", bytes: picture.count), picture)
+    // A sign keeps the cover, and a color keeps the sign.
+    try await fnq.setSign("📐", of: folders[1])
+    try await fnq.change(folder: folders[1].id, name: "New name", color: .green)
+    let changedFolder = try await fnq.folders()[1]
+    same(changedFolder.look?.avatar, .emoji("📐"))
+    same(changedFolder.color, .green)
+    same(changedFolder.name, "New name")
+    try await fnq.putAway([Site(title: "Away", url: "https://a.example/")])
+    let away = try await fnq.putAway()
+    same(away.map(\.title), ["Away"])
+    try await fnq.forget(archived: away[0].id)
+    same(try await fnq.putAway().count, 0)
+    same(try await fnq.books().count, 0)
+    let names = (board: "Home", tasks: "Tasks")
+    _ = try await fnq.tasks(names: names)
+    let card = try await fnq.cards(on: "home")[0]
+    _ = try await fnq.save(card, title: card.title, body: "- [ ] Bread")
+    try await fnq.tick(try await fnq.tasks(names: names)[0], names: names)
+    same(try await fnq.tasks(names: names).map(\.done), [true])
+    try await MadeUp.fill(fnq)
+    yes(try await fnq.folders().contains { $0.name == "Космос" })
+    try await fnq.remove(folder: folders[0].id)
+    yes(try await !fnq.folders().contains { $0.id == folders[0].id })
 }

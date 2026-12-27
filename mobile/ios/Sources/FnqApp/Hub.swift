@@ -225,8 +225,9 @@ struct Typing: Equatable {
     func leaf(_ way: Int) {
         let row = row
         guard !row.isEmpty else { return }
-        let at = row.firstIndex(of: here)
-        let to = row[((at ?? (way > 0 ? -1 : row.count)) + way + row.count) % row.count]
+        let outside: Int = way > 0 ? -1 : row.count
+        let next: Int = (row.firstIndex(of: here) ?? outside) + way + row.count
+        let to: String? = row[next % row.count]
         switch place {
         case .page: if let tab = tabs.latest(of: to) { picture(of: tabs.current ?? ""); trail.swap(.page(tab.id)) } else { trail.swap(.tabs(to)) }
         case .folder: trail.swap(to == nil ? .tabs(nil) : .folder(to!))

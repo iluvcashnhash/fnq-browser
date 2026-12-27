@@ -22,6 +22,7 @@ Without Xcode, with the command line tools only:
 
 ```sh
 tools/check.sh                      # builds and tests; `tools/check.sh board` only what has "board" in its name
+FNQ_TALK=../../target/debug/examples/talk tools/check.sh   # also asks the real core (cargo build -p fnq-phone --example talk)
 tools/check.sh --pictures pictures  # draws the screens, roughly: the system's own parts look different on a Mac
 ```
 
@@ -74,10 +75,11 @@ With the paid program (99 dollars a year) come TestFlight, installs for a year, 
 - Books, music, passwords, reader, translation, `.onion`. Books and other things of the computer are shown in a folder, but do not open.
 - "Default browser": only Apple can allow it, for members of the paid program. Until then links come through "Share".
 - The licenses of the Rust crates are not listed in the app. That has to be done before anybody else gets it.
+- Some sites that work offline or send messages: Apple gives service workers only to default browsers.
 - iPad: it runs, but nobody has looked at it.
 
 ## What is tried and what is not
 
-- **By tests on a Mac:** all of `FnqKit`, and the web views, the shield and the bridge with the WebKit of macOS.
+- **By tests on a Mac:** all of `FnqKit`, its requests also with the real core, and the web views, the shield and the bridge with the WebKit of macOS.
 - **Only in a simulator with the newest iOS:** the app as a whole. There is no simulator with iOS 17 at GitHub, so the oldest system that it is built for is untried.
 - **By nobody:** a real iPhone. So nobody knows how fast the lists are made there, how much memory many tabs take, how it feels under a finger, whether the camera and the microphone work for sites, how a backup out of iCloud Drive arrives, and what VoiceOver really says.

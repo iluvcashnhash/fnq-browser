@@ -46,19 +46,23 @@ jobs:
           echo "UDID=$phone" >> "$GITHUB_ENV"
           xcrun simctl boot "$phone"
           node ../pages/build.mjs "$PWD/pages"
-      - name: Test without a phone
-        run: tools/shared.sh && tools/check.sh
       # The core takes long and seldom changes.
       - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         id: core
         with:
-          path: mobile/core/out/ios
-          key: core-ios-${{ env.RUST }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'crates/**', 'mobile/core/build-ios.sh') }}
+          path: |
+            mobile/core/out/ios
+            target/debug/examples/talk
+          key: core-ios-${{ env.RUST }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'crates/**', 'mobile/core/build-ios.sh') }}-2
       - name: Build the core
-        if: "!cancelled() && steps.core.outputs.cache-hit != 'true'"
+        if: "steps.core.outputs.cache-hit != 'true'"
         run: |
           rustup toolchain install "$RUST" --profile minimal --target aarch64-apple-ios,aarch64-apple-ios-sim && rustup default "$RUST"
           ../core/build-ios.sh
+          # The same core as a program on this computer, for the tests without a phone.
+          cargo build --locked -p fnq-phone --example talk
+      - name: Test without a phone
+        run: tools/shared.sh && FNQ_TALK="$GITHUB_WORKSPACE/target/debug/examples/talk" tools/check.sh
       - name: Build the app
         # Also after a failed test, so that one run says everything.
         if: "!cancelled()"
