@@ -1,0 +1,65 @@
+/* The board's page on the screen of a phone, after all other styles. A finger needs 44 points. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overscroll-behavior: none; }
+/* Safari on an iPhone enlarges the whole page for a field with smaller letters. */
+input, textarea, select, [contenteditable] { font-size: 16px !important; }
+#title { font-size: 21px !important; }
+.write { font-size: inherit !important; }
+#view, #tools, #look, header { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+button { touch-action: manipulation; }
+
+/* Saving everything into a folder and the keys of a keyboard are things of a computer. */
+#export, #help { display: none; }
+
+.square { width: 44px; height: 44px; }
+.button { min-height: 44px; }
+.menu-row { min-height: 44px; }
+.branch-head .square { width: 44px; height: 44px; }
+.toast button { min-height: 44px; min-width: 44px; }
+.swatch { position: relative; }
+.swatch::after { content: ""; position: absolute; inset: -11px; }
+.menu .colors { gap: 22px; padding: 14px 18px; }
+
+/* The boxes of a list are small, but a finger may miss them a little. */
+.text .task input { position: relative; }
+.text .task input::before { content: ""; position: absolute; inset: -3px -14px; }
+
+@media (max-width: 700px) {
+  body { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+  header { grid-row: 1; flex-wrap: wrap; gap: 4px; padding: 6px 8px; }
+  #stage { grid-area: 2 / 1; }
+  header > img, header > .space { display: none; }
+  #where { order: 1; min-height: 44px; flex: 1 1 calc(100% - 96px); min-width: 0; max-width: none; }
+  #where b { flex: 1; text-align: left; }
+  #new { order: 2; width: 44px; min-height: 44px; }
+  /* The search is a button until somebody writes in it. */
+  #find { order: 1; flex: 0 0 44px; min-width: 44px; }
+  #find input { min-height: 44px; padding-right: 0; }
+  #find > .icon { top: 12px; }
+  #find:not(:focus-within) input:placeholder-shown::placeholder { color: transparent; }
+  #find:is(:focus-within, :has(input:not(:placeholder-shown))) { flex: 1 1 calc(100% - 48px); }
+  header:has(#find:focus-within) #where, header:has(#find input:not(:placeholder-shown)) #where { display: none; }
+  #hits { z-index: 1; }
+  header .square { order: 4; flex: 1 1 44px; }
+  #zoom { width: auto; }
+  /* The card that is written takes the place of the board. */
+  #editor { grid-row: 1 / -1; grid-column: 1; width: auto; z-index: 4; padding: 6px 12px 12px; border: 0; }
+}
+
+#tools { bottom: 10px; max-width: calc(100% - 16px); }
+#look { bottom: 74px; max-width: calc(100% - 16px); }
+#look .square, #look :is(.font, .size) { min-width: 44px; min-height: 44px; }
+#look .colors { gap: 22px; padding: 12px 14px; }
+body > .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
+
+/* All of its buttons stay in one row that a finger moves. */
+#format { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+#format > * { flex: none; }
+#format .square { width: 44px; height: 44px; }
+#format .style { min-height: 44px; }
+
+/* Nothing hovers over a card here. The buttons that pull lines would take a tap without being seen, so only a picked card has them. */
+.card:not(.picked) .branch { opacity: 0; pointer-events: none; }
+.card.picked .branch { opacity: 1; }
+.card .branch::after { content: ""; position: absolute; inset: -7px; }
+#handles i::after { content: ""; position: absolute; inset: calc(-14px / var(--zoom, 1)); }
