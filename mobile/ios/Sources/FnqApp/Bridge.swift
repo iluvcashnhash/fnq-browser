@@ -1,5 +1,6 @@
 import FnqKit
 import Foundation
+import UniformTypeIdentifiers
 import WebKit
 
 /// fnq's own pages under a scheme that only their own web view knows. For every other one `fnq-page:` is an address without a meaning.
@@ -62,12 +63,14 @@ import WebKit
 /// A web view for a page of fnq itself, such as the board.
 @MainActor public final class OwnPage: NSObject, WKNavigationDelegate, WKUIDelegate {
     public let view: WKWebView
-    private let open: (URL) -> Void
+    /// What the page hands to the app: links, files that it has made or got from the core, and texts for the clipboard.
+    public enum Gift: Equatable { case link(URL), file(Data, name: String), text(String) }
+    private let gives: (Gift) -> Void
     private let changed: () -> Void
 
-    /// `open` gets links of the page. `changed` is called after the page has changed something in the core.
-    public init(root: URL, fnq: Fnq, open: @escaping (URL) -> Void, changed: @escaping () -> Void) {
-        (self.open, self.changed) = (open, changed)
+    /// `changed` is called after the page has changed something in the core.
+    public init(root: URL, fnq: Fnq, gives: @escaping (Gift) -> Void, changed: @escaping () -> Void) {
+        (self.gives, self.changed) = (gives, changed)
         let c = WKWebViewConfiguration()
         // What the page remembers for itself, such as the board it showed last. Sites have another store.
         c.websiteDataStore = .nonPersistent()
@@ -84,17 +87,27 @@ import WebKit
         view.scrollView.contentInsetAdjustmentBehavior = .never
         #endif
     }
-    private struct Asked: Decodable { let op: String; let url: String? }
+    private struct Asked: Decodable { let op: String; let url, name, text: String? }
     private func answer(_ text: String, _ fnq: Fnq) async -> String {
         guard let asked = try? JSONDecoder().decode(Asked.self, from: Data(text.utf8)) else { return #"{"error":{"code":"invalid","message":"not a request"}}"# }
         if asked.op == "phone_open" {
-            guard let url = asked.url.flatMap(URL.init(string:)), Address.isWeb(url) else { return #"{"error":{"code":"only_computer","message":""}}"# }
-            open(url)
+            guard let gift = Self.gift(asked.url ?? "", asked.name) else { return #"{"error":{"code":"only_computer","message":""}}"# }
+            gives(gift)
             return #"{"ok":null}"#
         }
+        if asked.op == "phone_copy" { gives(.text(asked.text ?? "")); return #"{"ok":null}"# }
         let out = await fnq.raw(text)
         if !Self.reads.contains(asked.op) { changed() }
         return out
+    }
+    /// A link of the web, or a file written as `data:image/png;base64,…`.
+    static func gift(_ url: String, _ name: String?) -> Gift? {
+        if url.hasPrefix("data:") {
+            guard let comma = url.firstIndex(of: ","), url[..<comma].hasSuffix(";base64"), let data = Data(base64Encoded: String(url[url.index(after: comma)...])) else { return nil }
+            let kind = url[..<comma].dropFirst(5).prefix { $0 != ";" }
+            return .file(data, name: name ?? "fnq." + (UTType(mimeType: String(kind))?.preferredFilenameExtension ?? "bin"))
+        }
+        return URL(string: url).flatMap { Address.isWeb($0) ? .link($0) : nil }
     }
     private static let reads: Set = ["ping", "folder_list", "board_list", "card_list", "search", "file_get", "shelf_list", "shelf_find", "book_list", "home"]
 
@@ -109,11 +122,11 @@ import WebKit
     public func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard let url = action.request.url else { return .cancel }
         if url.scheme == Pages.scheme, url.host() == Pages.host { return .allow }
-        if action.navigationType == .linkActivated, Address.isWeb(url) { open(url) }
+        if action.navigationType == .linkActivated, Address.isWeb(url) { gives(.link(url)) }
         return .cancel
     }
     public func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        if let url = action.request.url, Address.isWeb(url) { open(url) }
+        if let url = action.request.url, Address.isWeb(url) { gives(.link(url)) }
         return nil
     }
     public func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }

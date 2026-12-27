@@ -175,7 +175,7 @@ final class Server: @unchecked Sendable {
             defer { try? FileManager.default.removeItem(at: dir.deletingLastPathComponent().appending(path: "outside-\(dir.lastPathComponent).txt")) }
             let fnq = Fnq(StandIn())
             var (opened, changed) = ([URL](), 0)
-            let own = OwnPage(root: dir, fnq: fnq, open: { opened.append($0) }, changed: { changed += 1 })
+            let own = OwnPage(root: dir, fnq: fnq, gives: { if case .link(let url) = $0 { opened.append(url) } }, changed: { changed += 1 })
             own.load("board.html", ["folder": "a b&c"])
             // A classic script cannot wait at its top, so the page has it as a module.
             try Data("<title>-</title><body></body><script type='module' src='own.js'></script>".utf8).write(to: dir.appending(path: "board.html"))

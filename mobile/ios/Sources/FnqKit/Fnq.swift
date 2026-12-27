@@ -65,9 +65,16 @@ public final class Fnq: Sendable {
     public func folders() async throws -> [Folder] { try await all("folder_list").sorted { ($0.order, $0.id) < ($1.order, $1.id) } }
     public func addFolder(_ name: String, in parent: String?) async throws -> Folder { try await ask("folder_create", ["name": name, "parent": parent]) }
     public func change(folder: String, name: String, color: Tint) async throws { try await tell("folder_update", ["id": folder, "name": name, "color": color.rawValue]) }
-    public func setSign(_ emoji: String?, of folder: String, cover: String) async throws {
+    /// The cover goes back as it came, because the core takes both together.
+    public func setSign(_ emoji: String?, of folder: Folder) async throws {
         let avatar: Any? = emoji.map { ["kind": "emoji", "text": $0] }
-        try await tell("folder_look", ["id": folder, "look": ["avatar": avatar ?? NSNull(), "cover": ["kind": cover]] as [String: Any]])
+        let cover: [String: Any] = switch folder.look?.cover {
+        case .tint: ["kind": "tint"]
+        case .solid: ["kind": "solid"]
+        case .picture(let file, let mime, let bytes): ["kind": "picture", "file": file, "mime": mime, "bytes": bytes]
+        case .plain, nil: ["kind": "plain"]
+        }
+        try await tell("folder_look", ["id": folder.id, "look": ["avatar": avatar ?? NSNull(), "cover": cover] as [String: Any]])
     }
     public func remove(folder: String) async throws { try await tell("folder_delete", ["id": folder]) }
 

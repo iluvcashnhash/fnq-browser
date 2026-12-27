@@ -96,6 +96,11 @@ public enum SelectedAction { case board, search }
         view.load(URLRequest(url: url))
     }
     public func reload() { if let wanted, problem != nil || view.url == nil { load(wanted) } else { view.reload() } }
+    func find() {
+        #if os(iOS)
+        view.findInteraction?.presentFindNavigator(showingReplace: false)
+        #endif
+    }
     public func goBack() { problem = nil; view.goBack() }
     public func goForward() { problem = nil; view.goForward() }
     public func end() {

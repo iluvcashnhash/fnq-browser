@@ -24,28 +24,28 @@ public struct Look: Decodable, Equatable, Sendable {
 }
 
 public enum Avatar: Decodable, Equatable, Sendable {
-    case sign(String), emoji(String), picture(file: String, bytes: Int), other
-    private enum Key: CodingKey { case kind, name, text, file, bytes }
+    case sign(String), emoji(String), picture(file: String, mime: String, bytes: Int), other
+    private enum Key: CodingKey { case kind, name, text, file, mime, bytes }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Key.self)
         switch try c.decode(String.self, forKey: .kind) {
         case "sign": self = .sign(try c.decode(String.self, forKey: .name))
         case "emoji": self = .emoji(try c.decode(String.self, forKey: .text))
-        case "picture": self = .picture(file: try c.decode(String.self, forKey: .file), bytes: try c.decode(Int.self, forKey: .bytes))
+        case "picture": self = .picture(file: try c.decode(String.self, forKey: .file), mime: try c.decodeIfPresent(String.self, forKey: .mime) ?? "", bytes: try c.decode(Int.self, forKey: .bytes))
         default: self = .other
         }
     }
 }
 
 public enum Cover: Decodable, Equatable, Sendable {
-    case plain, tint, solid, picture(file: String, bytes: Int)
-    private enum Key: CodingKey { case kind, file, bytes }
+    case plain, tint, solid, picture(file: String, mime: String, bytes: Int)
+    private enum Key: CodingKey { case kind, file, mime, bytes }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Key.self)
         switch try c.decode(String.self, forKey: .kind) {
         case "tint": self = .tint
         case "solid": self = .solid
-        case "picture": self = .picture(file: try c.decode(String.self, forKey: .file), bytes: try c.decode(Int.self, forKey: .bytes))
+        case "picture": self = .picture(file: try c.decode(String.self, forKey: .file), mime: try c.decodeIfPresent(String.self, forKey: .mime) ?? "", bytes: try c.decode(Int.self, forKey: .bytes))
         default: self = .plain
         }
     }
@@ -131,7 +131,7 @@ public struct Art: Decodable, Equatable, Sendable {
 public enum Entry: Decodable, Identifiable, Equatable, Sendable {
     case group(Group), thing(Thing)
     public struct Group: Decodable, Equatable, Sendable { public let id, folder, name: String }
-    public struct Thing: Decodable, Equatable, Sendable {
+    public struct Thing: Decodable, Identifiable, Equatable, Sendable {
         public let id, folder, title: String
         public let what: What
     }

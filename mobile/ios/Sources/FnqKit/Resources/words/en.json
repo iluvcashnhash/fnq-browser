@@ -140,5 +140,15 @@
   "switchFolder": "Folder: $1",
   "tasksToday": "Tasks",
   "tickTask": "Done: $1",
-  "privateHidden": "Private tab"
+  "privateHidden": "Private tab",
+  "tabOpened": "Opened in a new tab",
+  "searchHistory": "Search history",
+  "signOther": "Another sign from the emoji keyboard",
+  "copyHow": "The folder “fnq Backups”, where the computer keeps its backups, has to be seen in the Files app: in iCloud Drive or on a disk. The recovery code of these backups is needed too.",
+  "error_backup_denied": "The phone does not let fnq read this folder.",
+  "error_backup_full": "There is not enough room on the phone for this backup.",
+  "error_backup_failed": "The backup could not be read.",
+  "error_backup_missing": "The backup is not on the phone yet, or it is gone.",
+  "error_data_missing": "There are files of fnq but not the list of them. They are untouched. Open a backup.",
+  "error_storage": "The data cannot be read or written. Check whether there is room on the phone."
 }

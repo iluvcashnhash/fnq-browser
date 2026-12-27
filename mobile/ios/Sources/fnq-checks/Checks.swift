@@ -30,7 +30,7 @@ import FnqKit
     throw Failure("late", "line \(line): \(what)")
 }
 /// An empty folder that is gone afterwards.
-@MainActor func inFolder(_ body: (URL) async throws -> Void) async throws {
+@MainActor func inFolder(_ body: @MainActor (URL) async throws -> Void) async throws {
     let dir = FileManager.default.temporaryDirectory.appending(path: "fnq-checks-\(UUID().uuidString)")
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: dir) }
