@@ -92,7 +92,7 @@ before(async () => {
   base = `http://127.0.0.1:${site.address().port}`;
   await launch();
 });
-after(async () => { await context?.close(); site?.close(); rmSync(tmp, { recursive: true, force: true }); });
+after(async () => { await context?.close(); site?.close(); rmSync(tmp, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }); });
 }
 
 /** Makes the host known to the browser, as a person does once. */

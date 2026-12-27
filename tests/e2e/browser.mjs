@@ -73,7 +73,7 @@ export async function start({ answer, prepare = () => {}, manifest: change = () 
   await new Promise((r) => site.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${site.address().port}`;
   let context;
-  const stop = async () => { await context?.close(); site.close(); rmSync(tmp, { recursive: true, force: true }); };
+  const stop = async () => { await context?.close(); site.close(); rmSync(tmp, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }); };
   try {
   context = await browser(join(tmp, "profile"), {
     executablePath: process.env.FNQ_CHROMIUM, headless: true, env, viewport: { width: 1280, height: 800 },
