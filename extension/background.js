@@ -390,6 +390,7 @@ const actions = {
   listen: reading.listen,
   mini: () => mini.state(),
   mini_turn: (m) => mini.turn(m.on),
+  mini_panel: (m) => mini.panel(m.windowId, m.seen),
   keep_tabs: (m) => keepTabs(m.folder, m.windowId),
   sleep: (m) => folders.sleep(m.folder, m.windowId, m.stay),
   note: (m) => addNote(m.windowId, m.text),

@@ -2,8 +2,11 @@
 #player .top { flex-wrap: nowrap; align-items: flex-start; justify-content: space-between; }
 #player .top .square { flex: none; margin: -6px -6px 0 0; }
 /* The title of a book has a line of its own above the sentence. */
-#player .top:has(> b:not([hidden]) + .said) { flex-wrap: wrap; }
-#player .top > b:has(+ .said) { flex: 1 1 100%; }
+#player .top:has(> .book:not([hidden]) + .said) { flex-wrap: wrap; }
+#player .top > .book { flex: 1 1 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: start; cursor: pointer; }
+#player .top > .book:hover { text-decoration: underline; }
+#player .orders { gap: 0; }
+#player .orders .square:not([data-order="pause"], [data-order="resume"]) { width: 32px; }
 .said { flex: 1; min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 #player select { padding: 7px 8px; border-radius: 10px; background: var(--raised); min-width: 0; font-size: 13px; }
 #player .row > select:last-child { margin-left: auto; }

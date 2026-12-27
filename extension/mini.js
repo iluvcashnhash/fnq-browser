@@ -174,8 +174,8 @@ function spread(on) {
 
 function show(state) {
   now = state;
-  // The page that plays it has all the buttons itself.
-  if (!state || document.fullscreenElement || own && state.media && location.pathname === "/media.html" && new URL(location.href).searchParams.get("id") === state.id) return hide();
+  // Another page or the side panel has the player, or this page plays it and has all the buttons itself.
+  if (!state || state.elsewhere || document.fullscreenElement || own && state.media && location.pathname === "/media.html" && new URL(location.href).searchParams.get("id") === state.id) return hide();
   if (!host) appear(state);
   const paused = state.status === "paused" || state.status === "idle";
   ui.title.textContent = ui.title.title = state.title;

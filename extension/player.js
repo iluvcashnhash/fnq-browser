@@ -3,7 +3,8 @@ import { attempt, el, explain, icon, onEvent, send, t, toast } from "./lib/ui.js
 
 const box = document.querySelector("#player");
 box.setAttribute("aria-label", t("readAloud"));
-const ask = (order, change) => send({ action: "reading", order, change });
+const { id: windowId } = await chrome.windows.getCurrent();
+const ask = (order, change, what) => send({ action: "reading", order, change, what });
 const megabytes = (n) => (n / 1e9).toLocaleString(chrome.i18n.getUILanguage(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 const button = (name, label, order) => el("button", { class: "square", title: t(label), "aria-label": t(label), data: { order }, onclick: attempt(async (e) => show(await ask(e.currentTarget.dataset.order))) }, icon(name));
@@ -11,11 +12,15 @@ const select = (label, options, change) => el("select", { "aria-label": t(label)
   ...options.map(([value, text]) => el("option", { value }, text)));
 
 const line = el("p", { class: "said" });
-const from = el("b", { class: "ellipsis" });
+let id = null; // of the book that is read
+const from = el("button", { class: "book ellipsis", title: t("miniOpen"), onclick: attempt(() => send({ action: "book", id })) });
 const about = el("small", { class: "muted" });
 const toggle = button("pause", "readPause", "pause");
 const back = button("back", "readBack", "back");
 const next = button("next", "readNext", "next");
+const back15 = button("back15", "readBack15", "back15");
+const next15 = button("next15", "readNext15", "next15");
+const part = button("chapter", "nextChapter", "chapter");
 const close = button("close", "readStop", "close");
 /** The book that was interrupted, by another text or by the end of the day. */
 const goOn = el("button", { class: "button main", data: { order: "resume" }, onclick: attempt(async () => show(await ask("resume"))) }, icon("resume"), t("readResume"));
@@ -27,6 +32,17 @@ const remove = el("button", { class: "square", title: t("readRemove"), "aria-lab
   show(await ask("remove"));
 }) }, icon("trash"));
 let speed, voices, quality;
+const sleep = el("select", { "aria-label": t("sleepTimer"), title: t("sleepTimer"), data: { order: "sleep" }, onchange: attempt(async ({ target: { value } }) => show(await ask("sleep", undefined, value === "off" ? null : value === "chapter" ? value : Number(value)))) },
+  el("option", { value: "off" }), ...[15, 30, 60].map((n) => el("option", { value: n }, t("minutes", n))), el("option", { value: "chapter" }, t("sleepChapter")));
+const left = el("option", { value: "left" });
+
+function showSleep(now) {
+  if (document.activeElement === sleep && sleep.matches(":open")) return; // a list that is open stays as it is
+  sleep.options[sleep.options.length - 5].textContent = now ? t("sleepNot") : t("sleepTimer");
+  const minutes = now?.until ? Math.max(1, Math.ceil((now.until - Date.now()) / 60_000)) : null;
+  if (minutes) { left.textContent = t("sleepLeft", minutes); sleep.prepend(left); } else left.remove();
+  sleep.value = minutes ? "left" : now ? "chapter" : "off";
+}
 
 function controls({ speeds, names }) {
   speed ??= select("readSpeed", speeds.map((s) => [s, `${s.toLocaleString(chrome.i18n.getUILanguage())}×`]), (v) => ({ speed: Number(v) }));
@@ -46,7 +62,7 @@ function show(state) {
   // The controls stay in place, so that an open list or the focus is not lost with every sentence.
   if (kind !== shown || kind !== "player") {
     if (kind === "player") box.replaceChildren(el("div", { class: "row top" }, from, line, close), about,
-      el("div", { class: "row" }, back, toggle, next, speed), el("div", { class: "row picks" }, ...voices.map(([, list]) => list), quality, remove));
+      el("div", { class: "row orders" }, back15, back, toggle, next, next15, part, speed), el("div", { class: "row picks" }, ...voices.map(([, list]) => list), quality, sleep, remove));
     if (kind === "error") box.replaceChildren(el("div", { class: "row top" }, el("p", { role: "alert" }, explain({ code: state.error, message: state.error })), close), offer ? goOn : "");
     if (kind === "offer") box.replaceChildren(el("div", { class: "row top" }, el("b", { class: "ellipsis" }, offer.title), close), el("small", { class: "muted" }, t("listenOffer")), goOn);
     if (kind === "download") showDownload(state.voices);
@@ -55,7 +71,11 @@ function show(state) {
   if (kind !== "player") return;
   line.textContent = state.text;
   const { book } = state;
-  from.hidden = !book;
+  id = book?.id ?? null;
+  // Only a book has chapters, and a text on a page is short.
+  from.hidden = back15.hidden = next15.hidden = part.hidden = sleep.hidden = !book;
+  part.disabled = !book?.next;
+  if (book) showSleep(book.sleep);
   from.textContent = book?.title ?? "";
   const parts = book ? [book.chapter, t("percent", Math.floor(book.done * 100))].filter(Boolean) : [t("readPlace", state.index + 1, state.count)];
   if (state.status === "preparing") parts.push(t("readPreparing"));
@@ -96,4 +116,9 @@ async function refresh() {
   try { do { again = false; show(await ask("state")); } while (again); } catch (e) { console.warn("fnq:", e.code, e.message); } finally { asking = false; }
 }
 onEvent((event) => { if (event === "reading") refresh(); });
+/** While this panel is seen, no page of its window shows a player as well. */
+const seen = (yes) => send({ action: "mini_panel", windowId, seen: yes }).catch(() => {});
+document.addEventListener("visibilitychange", () => seen(!document.hidden));
+addEventListener("pagehide", () => seen(false));
+seen(!document.hidden);
 refresh();
