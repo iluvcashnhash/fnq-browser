@@ -3,10 +3,10 @@
  * pages and the vault are told that they are elsewhere, so that this can be tried there too.
  */
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, afterEach, before, test } from "node:test";
-import { start, until, url } from "./browser.mjs";
+import { flip, options, start, until, url } from "./browser.mjs";
 
 const mac = process.platform === "darwin";
 const shots = process.env.FNQ_SHOTS; // a folder for pictures, for a person to look at
@@ -22,13 +22,18 @@ const OWN = "four words nobody says together";
 
 before(async () => {
   b = await start({
-    answer: () => "<!doctype html><title>Site</title><p>Text",
+    answer: () => "<!doctype html><title>Site</title><form><input name=user><input name=pass type=password><button>Log in</button></form>",
+    manifest: (m) => { m.host_permissions = ["http://*/*", "https://*/*"]; },
     env: { FNQ_TEST_WAY: "password" },
     prepare(folder) {
       const file = join(folder, "lib/system.js"), text = readFileSync(file, "utf8");
       const changed = text.replace(/export const MAC = .*;/, "export const MAC = false;");
       assert.notEqual(changed, text);
       if (mac) writeFileSync(file, changed);
+      const star = join(folder, "login-page.js");
+      writeFileSync(star, readFileSync(star, "utf8").replace('mode: "closed"', 'mode: "open"'));
+      // Without a toolbar the window at the star is an ordinary page, which a test can click in.
+      appendFileSync(join(folder, "background.js"), '\nchrome.action.openPopup = async () => { throw new Error("Browser window has no toolbar."); };');
     },
   });
   b.context.on("page", (p) => p.on("pageerror", (e) => problems.push(`${p.url()}: ${e.message}`)));
@@ -144,6 +149,26 @@ test("the password can be changed, and the old one opens nothing any more", asyn
     const path = join(b.tmp, "data", file);
     if (existsSync(path)) for (const word of [OWN, next, "KEPTSECRET"]) assert.equal(readFileSync(path).includes(word), false, `${file} has ${word}`);
   }
+});
+
+test("signing in from a field asks for the password, and then fills in the login", async () => {
+  await b.host(home, "vault_save", { id: null, title: "Here", note: "", data: { kind: "login", sites: [b.base], username: "eve", password: "PW-EVE" } });
+  await home.bringToFront();
+  await options(home, "login", flip);
+  await b.host(home, "vault_lock");
+  const page = await b.open(`${b.base}/signin`);
+  await page.locator("fnq-login").getByRole("button").click();
+  const windows = () => b.context.pages().filter((p) => p.url().startsWith(url("login.html")));
+  await until(() => windows().length === 1, "the window opens");
+  const [w] = windows();
+  await w.locator("input[name=password]").fill("another four words of mine");
+  await shot(w, "login");
+  await w.locator(".button.main:enabled").waitFor(); // for half a second the window takes no answer
+  await w.keyboard.press("Enter");
+  await w.locator("button.login", { hasText: "eve" }).click();
+  await until(() => windows().length === 0, "the window closes");
+  assert.deepEqual(await page.evaluate(() => [document.querySelector("[name=user]").value, document.querySelector("[name=pass]").value]), ["eve", "PW-EVE"]);
+  await page.close();
 });
 
 test("copies go into a folder, and no other place is offered", async () => {
