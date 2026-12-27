@@ -4,8 +4,11 @@ import XCTest
 @MainActor final class UITests: XCTestCase {
     static let site = "127.0.0.1:8123"
     let app = XCUIApplication()
+    /// What has no name for VoiceOver. It is told at the end, after all the pictures.
+    var unnamed: [String] = []
 
     override func setUp() async throws { continueAfterFailure = false }
+    override func tearDown() async throws { if testRun?.hasSucceeded == false { picture("failed-\(name.split(separator: " ").last?.dropLast() ?? "")") } }
 
     /* ---------- helpers ---------- */
 
@@ -20,6 +23,14 @@ import XCTest
         Thread.sleep(forTimeInterval: 0.6)
         guard let dir = ProcessInfo.processInfo.environment["PICTURES"] else { return }
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(filePath: dir).appending(path: "\(name).png"))
+    }
+    /// How bright the screen is at one point, from 0 to 1.
+    func brightness(_ x: Double, _ y: Double) -> Double {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage, let dot = image.cropping(to: CGRect(x: Double(image.width) * x, y: Double(image.height) * y, width: 1, height: 1)) else { return -1 }
+        var bytes = [UInt8](repeating: 0, count: 4)
+        let c = CGContext(data: &bytes, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        c?.draw(dot, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return Double(Int(bytes[0]) + Int(bytes[1]) + Int(bytes[2])) / 765
     }
     func visit(_ path: String) { tap("address"); wait(app.descendants(matching: .any)["typing"].firstMatch).typeText("\(Self.site)/\(path)\n") }
     /// Chooses in the menu over a selected text, which may hide things behind an arrow.
@@ -39,6 +50,7 @@ import XCTest
         visit("index.html")
         wait(app.webViews.staticTexts["Определённый интеграл"])
         picture("page")
+        XCTAssertGreaterThan(brightness(0.5, 0.7), 0.95, "a page without a background is white")
         tap("key-more")
         picture("more")
         tap("save-page")
@@ -72,6 +84,7 @@ import XCTest
         picture("3-folder")
         try audit("folder")
         tap("key-board")
+        wait(app.webViews.staticTexts["К экзамену"])
         picture("4-board")
         if app.descendants(matching: .any)["as-list"].firstMatch.exists { tap("as-list"); wait(text("К экзамену")); picture("4-board-list"); try audit("board"); tap("as-list") }
         tap("star")
@@ -100,24 +113,30 @@ import XCTest
         }
         tap("address")
         picture("7-typing")
+        XCTAssertEqual(unnamed, [])
     }
     /// What the system itself finds hard to read, to touch or to hear.
     func audit(_ screen: String) throws {
         try app.performAccessibilityAudit(for: [.sufficientElementDescription, .hitRegion, .contrast, .dynamicType, .textClipped, .trait]) { issue in
             print("AUDIT \(screen): \(issue.compactDescription) | \(issue.element?.label ?? "-") | \(issue.element?.frame ?? .zero)")
             // An unnamed button is a fault. The rest is read by a person: the audit takes emoji and drawings for text.
-            return issue.auditType != .sufficientElementDescription
+            if issue.auditType == .sufficientElementDescription { self.unnamed.append("\(screen) \(issue.element?.frame ?? .zero)") }
+            return true
         }
     }
 
+    /// Along the keys, beginning on the star, which must not take it for a tap.
+    func swipe(_ way: Double) {
+        let from = wait(app.descendants(matching: .any)["star"].firstMatch).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: way, dy: 0)))
+    }
     func testSwipesBetweenFolders() {
         launch()
         text("Математика").tap()
         wait(text("Таблица производных"))
-        let star = wait(app.descendants(matching: .any)["star"].firstMatch)
-        star.swipeLeft()
+        swipe(-150)
         wait(text("внутри папки «Математика»"))
-        app.descendants(matching: .any)["star"].firstMatch.swipeRight()
+        swipe(150)
         wait(text("Таблица производных"))
     }
 

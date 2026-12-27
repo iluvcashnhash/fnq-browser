@@ -51,7 +51,8 @@ import SwiftUI
         let current = hub.tabs.beside(tab).max { $0.used < $1.used }?.id == tab.id
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                Text(tab.name).font(.footnote.weight(.medium)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                Text(tab.name).font(.footnote.weight(.medium)).lineLimit(1).frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+                    .accessibilityAddTraits(.isButton).accessibilityAction { hub.go(.page(tab.id)) }
                 Button { hub.close([tab.id]) } label: { Icon("close", 15).foregroundStyle(Color.soft).frame(width: 44, height: 40) }.buttonStyle(Press()).accessibilityLabel(hub.words("closeTab", tab.name))
             }.padding(.leading, 11)
             Color.raised
@@ -61,6 +62,7 @@ import SwiftUI
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 10)).padding([.horizontal, .bottom], 9)
+                .accessibilityHidden(true)
         }
         .frame(height: 196)
         .background(Color.surface, in: RoundedRectangle(cornerRadius: 17))
@@ -68,7 +70,6 @@ import SwiftUI
         .contentShape(Rectangle())
         .onTapGesture { hub.go(.page(tab.id)) }
         .accessibilityElement(children: .contain)
-        .accessibilityAction(named: tab.name) { hub.go(.page(tab.id)) }
         .accessibilityIdentifier("tab-card")
         .contextMenu {
             if !tab.isPrivate {

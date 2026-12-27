@@ -133,19 +133,21 @@ extension Hub {
         VStack(spacing: 6) {
             switch hub.place {
             case .tabs, .privates: if hub.typing == nil { Beads(hub: hub) } else { field }
-            default: field
+            default: field.highPriorityGesture(leafing, including: hub.typing == nil ? .all : .subviews)
             }
-            if hub.typing == nil { keys }
+            if hub.typing == nil { keys.contentShape(Rectangle()).highPriorityGesture(leafing) }
         }
         .padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 2)
         .background { background.ignoresSafeArea(edges: .bottom) }
-        .contentShape(Rectangle())
-        .gesture(DragGesture(minimumDistance: 30).onEnded { move in
-            guard hub.typing == nil, abs(move.translation.width) > 60, abs(move.translation.width) > 2 * abs(move.translation.height) else { return }
-            hub.leaf(move.translation.width < 0 ? 1 : -1)
-        })
         .accessibilityAction(named: hub.words("nextFolder")) { hub.leaf(1) }
         .accessibilityAction(named: hub.words("previousFolder")) { hub.leaf(-1) }
+    }
+    /// From one folder to the next, along the field or the keys. It goes before the keys, which want a tap. The row of folders scrolls by itself.
+    private var leafing: some Gesture {
+        DragGesture(minimumDistance: 24).onEnded { move in
+            guard hub.typing == nil, abs(move.translation.width) > 48, abs(move.translation.width) > 2 * abs(move.translation.height) else { return }
+            hub.leaf(move.translation.width < 0 ? 1 : -1)
+        }
     }
     @ViewBuilder private var background: some View {
         switch hub.place {

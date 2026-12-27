@@ -47,7 +47,7 @@ jobs:
           xcrun simctl boot "$phone"
           node ../pages/build.mjs "$PWD/pages"
       # The core takes long and seldom changes.
-      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
         id: core
         with:
           path: |
@@ -61,6 +61,14 @@ jobs:
           ../core/build-ios.sh
           # The same core as a program on this computer, for the tests without a phone.
           cargo build --locked -p fnq-phone --example talk
+      # At once, so that a test that fails later does not cost the core again.
+      - uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        if: "steps.core.outputs.cache-hit != 'true'"
+        with:
+          path: |
+            mobile/core/out/ios
+            target/debug/examples/talk
+          key: ${{ steps.core.outputs.cache-primary-key }}
       - name: Test without a phone
         run: tools/shared.sh && FNQ_TALK="$GITHUB_WORKSPACE/target/debug/examples/talk" tools/check.sh
       - name: Build the app

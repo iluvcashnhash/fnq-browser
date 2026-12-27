@@ -3,6 +3,7 @@ import SwiftUI
 
 @MainActor struct HomeScreen: View {
     let hub: Hub
+    @Environment(\.dynamicTypeSize) private var size
     var body: some View {
         GeometryReader { room in
             ScrollView {
@@ -11,7 +12,7 @@ import SwiftUI
                     Logo().foregroundStyle(.white).frame(width: 64, height: 64)
                     Text(hub.words("whereTo")).font(.title.weight(.medium)).multilineTextAlignment(.center).padding(.top, 14).accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 56)
-                    LazyVGrid(columns: Tiles.columns, spacing: 10) {
+                    LazyVGrid(columns: Tiles.columns(large: size.isAccessibilitySize), spacing: 10) {
                         ForEach(hub.folders.filter { $0.parent == nil || hub.folder($0.parent) == nil }) { FolderTile(hub: hub, folder: $0) }
                         if hub.folders.isEmpty { NewTile(hub: hub) }
                     }
@@ -42,11 +43,13 @@ import SwiftUI
         .background { SkyView().ignoresSafeArea() }
     }
 }
-enum Tiles { static let columns = [GridItem(.adaptive(minimum: 150), spacing: 10)] }
+/// Two tiles in a row, or one if the letters are so large that names would not fit.
+enum Tiles { static func columns(large: Bool, _ gap: Double = 10) -> [GridItem] { [GridItem(.adaptive(minimum: large ? 280 : 150), spacing: gap)] } }
 
 @MainActor struct FolderTile: View {
     let hub: Hub
     let folder: Folder
+    @Environment(\.dynamicTypeSize) private var size
     var body: some View {
         let tint = folder.color.paint
         let (back, edge): (Color, Color) = switch folder.look?.cover {
@@ -60,8 +63,8 @@ enum Tiles { static let columns = [GridItem(.adaptive(minimum: 150), spacing: 10
             VStack(alignment: .leading, spacing: 12) {
                 Face(folder: folder, picture: hub.picture(of: folder))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(folder.name).font(.subheadline.weight(.medium)).lineLimit(1)
-                    Text(hub.sum(of: folder)).font(.footnote).foregroundStyle(solid ? Color.bg.opacity(0.75) : .soft).lineLimit(1).minimumScaleFactor(0.85)
+                    Text(folder.name).font(.subheadline.weight(.medium)).lineLimit(size.isAccessibilitySize ? 3 : 1)
+                    Text(hub.sum(of: folder)).font(.footnote).foregroundStyle(solid ? Color.bg.opacity(0.75) : .soft).lineLimit(size.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.85)
                 }
             }
             .foregroundStyle(solid ? Color.bg : .ink)

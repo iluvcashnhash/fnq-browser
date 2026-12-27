@@ -22,6 +22,8 @@ struct ShareView: View {
     let end: () -> Void
     private let words = Words()
     private let door = try? Shelf.door()
+    /// `bg` and `accent` of the app, whose screens are not in here.
+    private static let navy = Color(red: 13 / 255, green: 16 / 255, blue: 33 / 255), accent = Color(red: 170 / 255, green: 182 / 255, blue: 1)
     @State private var gift: Door.Gift?
     @State private var trouble: String?
     init(items: [NSExtensionItem], end: @escaping () -> Void) { (self.items, self.end) = (items, end) }
@@ -34,19 +36,22 @@ struct ShareView: View {
                         Section {
                             VStack(alignment: .leading, spacing: 2) {
                                 if !gift.title.isEmpty { Text(gift.title).font(.headline).lineLimit(2) }
-                                Text(gift.text.isEmpty ? Address.shown(URL(string: gift.url)) : gift.text).font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
+                                Text(gift.text.isEmpty ? gift.url : gift.text).font(.subheadline).foregroundStyle(.secondary).lineLimit(3)
                             }.accessibilityElement(children: .combine)
                         }
                         Section {
                             row(nil, gift.text.isEmpty ? words("putAwayTitle") : words("sharedBoard"), sign: "", depth: 0)
                             ForEach(door.rooms()) { room in row(room.id, room.name, sign: room.sign, depth: room.depth) }
                         }
-                    }
+                    }.scrollContentBackground(.hidden)
                 } else { ProgressView() }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Self.navy)
             .navigationTitle(words("shareWhere")).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(words("cancel"), action: end) } }
         }
+        .tint(Self.accent)
         .task {
             if door == nil { trouble = words("shareOpenFirst"); return }
             gift = await read()

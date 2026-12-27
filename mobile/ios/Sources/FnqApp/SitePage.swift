@@ -63,7 +63,6 @@ public enum SelectedAction { case board, search }
         view.onSelected = { [weak self] action in self?.send(action) }
         #if os(iOS)
         view.isFindInteractionEnabled = true
-        view.isOpaque = false
         #endif
         let changed: @MainActor @Sendable () -> Void = { [weak self] in self?.read() }
         watching = [
@@ -94,9 +93,16 @@ public enum SelectedAction { case board, search }
     public func load(_ url: URL) {
         guard Address.isWeb(url) else { return }
         (problem, wanted, self.url) = (nil, url, url)
+        // Dark until the first page is there. After that a page without a background of its own needs the white one it was made for.
+        if view.url == nil { fill(false) }
         view.load(URLRequest(url: url))
     }
     public func reload() { if let wanted, problem != nil || view.url == nil { load(wanted) } else { view.reload() } }
+    private func fill(_ white: Bool) {
+        #if os(iOS)
+        view.isOpaque = white
+        #endif
+    }
     func find() {
         #if os(iOS)
         view.findInteraction?.presentFindNavigator(showingReplace: false)
@@ -195,7 +201,7 @@ extension SitePage: WKNavigationDelegate {
     public func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) { host?.pageDownloads(self, download) }
 
     public func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { problem = nil }
-    public func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { stopped = []; wanted = webView.url; read() }
+    public func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) { fill(true); stopped = []; wanted = webView.url; read() }
     public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { read(); host?.pageVisited(self) }
     public func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { fail(error) }
     public func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { fail(error) }
