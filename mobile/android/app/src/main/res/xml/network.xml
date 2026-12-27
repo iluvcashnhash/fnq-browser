@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pages go through the engine, which has rules of its own. The app itself opens no connection, so for it nothing without encryption is allowed. -->
+<network-security-config><base-config cleartextTrafficPermitted="false" /></network-security-config>

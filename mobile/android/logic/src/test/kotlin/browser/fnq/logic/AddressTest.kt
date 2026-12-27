@@ -35,4 +35,17 @@ class AddressTest {
         assertEquals(Shared.Words("Просто мысль"), Shared.of(null, " Просто мысль "))
         assertNull(Shared.of(" ", ""))
     }
+    @Test fun `names of files cannot lead anywhere or pretend`() {
+        fun name(said: String?, url: String = "https://a.example/files/%D0%BD%D0%B5%D0%B1%D0%BE.pdf?x=/1", ending: String? = "pdf") = FileName.of(said, url, ending)
+        assertEquals("небо.pdf", name(null))
+        assertEquals("звёзды.pdf", name("attachment; filename=\"x.pdf\"; filename*=UTF-8''%D0%B7%D0%B2%D1%91%D0%B7%D0%B4%D1%8B.pdf"))
+        assertEquals("a b.pdf", name("attachment; filename=\"a b.pdf\""))
+        assertEquals("passwd.pdf", name("attachment; filename=\"../../etc/passwd\""))
+        assertEquals("passwd.pdf", name("attachment; filename*=UTF-8''..%2F..%2Fetc%2Fpasswd"))
+        assertEquals("photofdp.exe", name("attachment; filename=\"photo\u202Efdp.exe\""))
+        assertEquals("htaccess.pdf", name("attachment; filename=.htaccess"))
+        assertEquals("download.pdf", name(null, "https://a.example"))
+        assertEquals("download", name("attachment; filename=\"..\"", "blob:https://a.example/1", null))
+        assertEquals(120, name("attachment; filename=\"${"x".repeat(500)}.tar\"").length)
+    }
 }

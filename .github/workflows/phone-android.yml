@@ -36,6 +36,7 @@ jobs:
             ~/.gradle/caches/modules-2
           key: android-${{ hashFiles('mobile/android/gradle/*', 'mobile/android/tools/*.sh') }}
       - run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+      - run: tools/platform.sh
       - name: Logic
         run: tools/gradle.sh :logic:test :madeup:test --continue
       # Without the list of checksums nothing here may be green. To renew it, delete the file, push, and look at what this makes.

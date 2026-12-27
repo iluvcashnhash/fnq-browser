@@ -23,7 +23,10 @@ def check(entry):
     if not kept: return "not in the cache", entry
     body = kept[0].read_bytes()
     if hashlib.sha256(body).hexdigest() != sha256: return "DIFFERENT from the metadata", entry
-    source, sha1 = published(f"{group.replace('.', '/')}/{name}/{version}/{file}")
+    folder = f"{group.replace('.', '/')}/{name}/{version}"
+    source, sha1 = published(f"{folder}/{file}")
+    # Libraries for several systems name their file otherwise inside than at the source.
+    if source is None: source, sha1 = published(f"{folder}/{name}-{version}{pathlib.Path(file).suffix}")
     if source is None: return "nothing published", entry
     return (f"same as {source}" if hashlib.sha1(body).hexdigest() == sha1 else "DIFFERENT from the source"), entry
 

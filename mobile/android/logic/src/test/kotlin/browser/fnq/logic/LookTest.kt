@@ -21,6 +21,13 @@ class LookTest {
         assertTrue(star.fill)
         assertNull(star.stroke)
     }
+    @Test fun `the screens name only icons that exist`() {
+        val icons = extension.resolve("icons/ui.svg").inputStream().use(Icons::of).keys
+        val screens = extension.resolve("../mobile/android/app/src/main/kotlin").walk().filter { it.extension == "kt" }.joinToString("\n") { it.readText() }
+        val named = Regex("""\b(?:Sign|IconBox|Do|Choice|Step)\("([a-z-]+)"|icon = "([a-z-]+)"""").findAll(screens).map { it.groupValues[1] + it.groupValues[2] }.toSet()
+        assertTrue("$named", named.size > 20)
+        assertEquals(emptySet<String>(), named - icons)
+    }
     /** The numbers come from `lib/sky/objects.js` and `lib/sky/window.js` of the computer, for 2027-01-15, 21:00 UTC. */
     @Test fun `stars stand where the computer puts them`() {
         val view = Sky.View(1_800_046_800_000, Spot(45.0, 37.5), 390f, 844f)
