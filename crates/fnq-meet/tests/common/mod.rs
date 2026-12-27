@@ -1,6 +1,8 @@
 //! Made-up devices: each has a store of its own, a key of its own and a clock that the test turns.
 #![allow(dead_code)]
 
+pub mod pipe;
+
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
 
