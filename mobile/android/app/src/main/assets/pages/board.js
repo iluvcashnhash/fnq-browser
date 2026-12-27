@@ -89,7 +89,8 @@ addEventListener("pointermove", (e) => {
   fingers.set(e.pointerId, now);
   place();
 });
-for (const end of ["pointerup", "pointercancel"]) addEventListener(end, (e) => fingers.delete(e.pointerId));
+// A press by TalkBack comes without a finger, so a movement is forgotten soon after it has ended.
+for (const end of ["pointerup", "pointercancel"]) addEventListener(end, (e) => { fingers.delete(e.pointerId); if (!fingers.size) setTimeout(() => { if (!fingers.size) far = 0; }, 300); });
 
 async function open(target) {
   const card = target.closest?.(".card");
