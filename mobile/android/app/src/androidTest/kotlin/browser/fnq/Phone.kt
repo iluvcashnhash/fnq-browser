@@ -50,6 +50,7 @@ object Phone {
         until("the app is open") { main { browser.store != null } && device.hasObject(By.pkg(context.packageName)) }
         until("the blocker is there") { main { browser.engine.blocker != null } }
     }
+    fun boardAsList() { find(tag("canvas")); press(named(R.string.more)); press(line(R.string.as_list)); find(tag("cards")) }
     fun open(url: String) = start(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 
     fun tag(name: String): BySelector = By.res(name)

@@ -9,18 +9,20 @@ A private browser with fnq's folders and boards, on the engine of Firefox (Gecko
 | Folder | Holds |
 |---|---|
 | `logic/` | what needs no phone: addresses, tabs, history, sealed files, the questions to the core, the icons, the sky, who may speak to the core |
-| `madeup/` | a made-up core that keeps everything in one sealed file. The real one, `crates/fnq-core`, takes its place |
-| `app/` | the engine, the screens, and `assets/pages`, the built-in extension with fnq's own board page |
+| `madeup/` | a made-up core, for quick tests of the questions to the core without a phone |
+| `app/` | the engine and the screens. `src/pages` makes a built-in extension for the engine out of `mobile/pages`, the computer's board |
+| `../core`, `../../crates/fnq-phone` | the real core in Rust, and how it gets to Kotlin |
 | `tools/` | fetch the pinned tools, check them, run them |
 
 `PLAN.md` says what was decided and why.
 
 ## Building
 
-Everything is built at GitHub by `.github/workflows/phone-android.yml`, on every push to `feat/phone-android`. On a Linux computer with JDK 21 and the Android SDK (`ANDROID_HOME`):
+Everything is built at GitHub by `.github/workflows/phone-android.yml`, on every push to `feat/phone-android`. On a Linux computer with JDK 21, Node 22 or later, the Android SDK (`ANDROID_HOME`), its NDK (`ANDROID_NDK_HOME`) and Rust 1.96.0 with the targets `aarch64-linux-android` and `x86_64-linux-android`:
 
 ```bash
 tools/platform.sh
+../core/build-android.sh
 tools/gradle.sh :logic:test :madeup:test
 tools/gradle.sh :app:assembleArm64Debug
 tools/look-at-apk.sh app/build/outputs/apk/arm64/debug/app-arm64-debug.apk

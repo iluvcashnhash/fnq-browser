@@ -24,10 +24,14 @@ class DoorTest {
         assertEquals(1, asked)
     }
     @Test fun `a page asks only for what a board needs`() {
-        for (op in listOf("export", "vault_open", "folder_delete", "replay_list", "stat_list", "home2", "")) assertTrue("not_here" in door.ask(own, """{"op":"$op"}""")!!)
-        for (bad in listOf("", "[]", "{", """{"op":{}}""", """{"op":null}""")) assertTrue("not_here" in door.ask(own, bad)!!)
+        for (op in listOf("export", "vault_open", "folder_delete", "replay_list", "stat_list", "home2", "")) assertTrue("only_computer" in door.ask(own, """{"op":"$op"}""")!!)
+        for (bad in listOf("", "[]", "{", """{"op":{}}""", """{"op":null}""")) assertTrue("only_computer" in door.ask(own, bad)!!)
         assertEquals(0, asked)
-        for (op in listOf("home", "card_list", "card_save", "board_list", "file_get", "search")) assertTrue("ok" in door.ask(own, """{"op":"$op"}""")!!)
+        for (op in listOf("home", "card_list", "card_save", "board_list", "file_get", "search", "flash_list")) assertTrue("ok" in door.ask(own, """{"op":"$op"}""")!!)
+    }
+    @Test fun `the app looks again after a page has changed something`() {
+        for (op in listOf("card_save", "card_create", "card_arrange", "card_erase", "board_create", "board_delete", "item_add_book")) assertTrue(op, Door.changes(op))
+        for (op in listOf("card_list", "board_list", "folder_list", "search", "file_put", "flash_seen", "book_cover")) assertTrue(op, !Door.changes(op))
     }
     @Test fun `the pages have an address of the engine`() {
         assertThrows(IllegalArgumentException::class.java) { Door({ "" }, "x", "https://a.example/") }

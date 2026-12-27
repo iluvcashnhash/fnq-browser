@@ -1,12 +1,16 @@
 package browser.fnq.engine
 
 import android.app.Application
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import browser.fnq.logic.Asker
 import browser.fnq.logic.Core
+import browser.fnq.logic.CoreError
 import browser.fnq.logic.Door
+import browser.fnq.logic.Parts
 import java.io.File
 import java.util.concurrent.Executor
 import org.json.JSONObject
@@ -36,6 +40,11 @@ class Engine(app: Application, private val work: Executor, trial: Trial = Trial(
     var core: Core? = null
     /** What a page of fnq asks from the app and not from the core. */
     var onPageAsks: (GeckoSession?, JSONObject) -> Unit = { _, _ -> }
+    /** A file of a board, put together in the folder for passing things: name, type, file. */
+    var onPageFile: (GeckoSession?, String, String, File) -> Unit = { _, _, _, file -> file.delete() }
+    /** A page has changed something that the app's own screens show as well. */
+    var onPageChanged: () -> Unit = {}
+    private val parts = Parts(File(app.cacheDir, "board").apply { deleteRecursively() })
     /** uBlock Origin opens its settings in a tab. */
     var onBlockerTab: (String?) -> GeckoSession? = { null }
 
@@ -99,6 +108,7 @@ class Engine(app: Application, private val work: Executor, trial: Trial = Trial(
     fun withPages(what: (String?) -> Unit) { if (pages != null || pagesFailed) what(pages?.metaData?.baseUrl) else waitingForPages += what }
     fun isOwn(url: String) = pages?.metaData?.baseUrl?.let(url::startsWith) == true
 
+    private val screen = Handler(Looper.getMainLooper())
     private val ports = mutableSetOf<WebExtension.Port>()
     /** Tells fnq's open pages that something has changed. */
     fun tellAll(event: JSONObject) = ports.toList().forEach { it.postMessage(event) }
@@ -114,11 +124,25 @@ class Engine(app: Application, private val work: Executor, trial: Trial = Trial(
             val door = door(now)
             if (!door.lets(asker(sender))) return null
             val request = message as? JSONObject ?: return null
-            if (request.optString("op").startsWith("phone_")) { onPageAsks(sender.session, request); return GeckoResult.fromValue(JSONObject("""{"ok":null}""")) }
+            val op = request.optString("op")
+            if (op == "phone_open" || op == "phone_copy") { onPageAsks(sender.session, request); return GeckoResult.fromValue(JSONObject(FINE)) }
             val answer = GeckoResult<Any>()
-            work.execute { door.ask(asker(sender), request.toString())?.let { answer.complete(JSONObject(it)) } ?: answer.complete(null) }
+            work.execute {
+                val said = when {
+                    op == "phone_part" -> part(sender.session, request)
+                    op.startsWith("phone_") -> error("invalid", "the app does not know this")
+                    else -> door.ask(asker(sender), request.toString())?.let(::JSONObject)
+                }
+                if (said?.has("ok") == true && Door.changes(op) && !op.startsWith("phone_")) screen.post { onPageChanged() }
+                answer.complete(said)
+            }
             return answer
         }
+        private fun error(code: String, message: String) = JSONObject().put("error", JSONObject().put("code", code).put("message", message))
+        private fun part(from: GeckoSession?, what: JSONObject): JSONObject = try {
+            parts.add(what.optString("id"), what.optString("data"), what.optBoolean("last"))?.let { file -> screen.post { onPageFile(from, what.optString("name"), what.optString("type"), file) } }
+            JSONObject(FINE)
+        } catch (e: CoreError) { error(e.code, e.message.orEmpty()) } catch (e: java.io.IOException) { error("storage", e.message.orEmpty()) }
         override fun onConnect(port: WebExtension.Port) {
             if (core?.let(::door)?.lets(asker(port.sender)) != true) return port.disconnect()
             ports += port
@@ -126,5 +150,5 @@ class Engine(app: Application, private val work: Executor, trial: Trial = Trial(
         }
     }
 
-    companion object { const val BLOCKER = "uBlock0@raymondhill.net"; const val PAGES = "pages@fnq.browser" }
+    companion object { const val BLOCKER = "uBlock0@raymondhill.net"; const val PAGES = "pages@fnq.browser"; private const val FINE = """{"ok":null}""" }
 }

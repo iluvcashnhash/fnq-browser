@@ -89,7 +89,7 @@ class PicturesTest {
         Phone.until("the canvas is drawn") { Phone.main { (browser.canvas?.drawn ?: 0) > 0 } }
         Thread.sleep(1_500)
         Phone.picture("$mark-6-board")
-        Phone.press(Phone.named(R.string.as_list)); Phone.find(By.text("Денеб"))
+        Phone.boardAsList(); Phone.find(By.text("Денеб"))
         Phone.picture("$mark-6-board-list")
         Phone.press(By.text("Денеб")); Phone.find(Phone.tag("sheet")); Thread.sleep(700)
         Phone.picture("$mark-6-card")

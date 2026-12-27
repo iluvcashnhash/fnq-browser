@@ -1,5 +1,10 @@
 package browser.fnq
 
+import java.io.File
+import browser.fnq.ui.copy
+import browser.fnq.logic.FileName
+import android.view.accessibility.AccessibilityManager
+import android.webkit.MimeTypeMap
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -104,6 +109,8 @@ class Browser(private val app: Application, trial: Trial) : Host {
 
     fun start() {
         engine.onPageAsks = ::pageAsks
+        engine.onPageFile = ::pageFile
+        engine.onPageChanged = ::pageChanged
         engine.onBlockerTab = { url -> open(url ?: "", tabs.space, load = false).session }
         openStore()
     }
@@ -152,7 +159,8 @@ class Browser(private val app: Application, trial: Trial) : Host {
         if (to == Place.Home) { places.clear(); places += Place.Home; refresh(); return }
         if (place == to) return
         places.remove(to)
-        places += to
+        // Nobody can move about on a canvas by ear, so TalkBack gets the list first.
+        places += if (to is Place.OnBoard && app.getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled) to.copy(asList = true) else to
         if (to is Place.OnBoard) openBoard(to.id)
     }
     /** False if there is nowhere to go back to, so the app itself steps aside. */
@@ -271,7 +279,7 @@ class Browser(private val app: Application, trial: Trial) : Host {
 
     // What pages tell
 
-    override fun changed(page: Page) { if (!page.own) { note(page); keep() } }
+    override fun changed(page: Page) { if (page.own) follow(page) else { note(page); keep() } }
     override fun visited(page: Page, url: String) {
         val history = store?.history ?: return
         scope.launch { withContext(worker) { history.visit(url, "", System.currentTimeMillis()) }?.let { visits[page.tab] = it; if (page.url == it.url) named(page) } }
@@ -296,7 +304,7 @@ class Browser(private val app: Application, trial: Trial) : Host {
     }
     override fun download(page: Page, response: WebResponse) {
         if (page.own || response.body == null) return
-        ask(Ask.Question(browser.fnq.logic.FileName.of(response.headers.entries.find { it.key.equals("content-disposition", true) }?.value, response.uri, null), Ask.Kind.DOWNLOAD,
+        ask(Ask.Question(FileName.of(response.headers.entries.find { it.key.equals("content-disposition", true) }?.value, response.uri, null), Ask.Kind.DOWNLOAD,
             { downloads.start(response, page.space.private); notice = Notice(R.string.download_started, action = R.string.show, act = { go(Place.Downloads) }) },
             { response.body?.close() }) { response.body?.close() })
         if (page.url.isEmpty()) close(page.tab)
@@ -336,13 +344,13 @@ class Browser(private val app: Application, trial: Trial) : Host {
         engine.withPages { base ->
             if (base == null) return@withPages
             val page = canvas ?: Page("", Space(), engine, this, own = true).also { canvas = it; it.open() }
-            page.load(Uri.parse(base + "board.html").buildUpon().appendQueryParameter("folder", id.orEmpty()).build().toString())
+            page.load(Uri.parse(base + "board.html").buildUpon().apply { if (id != null) appendQueryParameter("folder", id) }.build().toString())
         }
     }
     private fun loadCards(id: String?) = ask({ it.cards(id) }) { found -> if ((place as? Place.OnBoard)?.id == id) cards = found.sortedByDescending { it.updated } }
     fun cardsChanged() {
         (place as? Place.OnBoard)?.let { loadCards(it.id) }
-        engine.tellAll(JSONObject().put("event", "changed"))
+        engine.tellAll(JSONObject().put("event", "data"))
         refresh()
     }
     fun note(board: String?, text: String, source: Source? = null, failed: () -> Unit = {}) {
@@ -364,9 +372,35 @@ class Browser(private val app: Application, trial: Trial) : Host {
     private fun pageAsks(from: GeckoSession?, what: JSONObject) {
         if (from != canvas?.session) return
         when (what.optString("op")) {
-            "phone_open" -> Address.fromOutside(what.optString("url"))?.let { show(open(it, spaceOfBoard()).tab) }
-            "phone_card" -> cards.find { it.id == what.optString("id") }?.let { editing = it }
+            // A card can come from anywhere, so its link is judged like one from another app.
+            "phone_open" -> what.optString("url").let { url -> if (url.substringBefore(':').lowercase() in setOf("mailto", "tel")) otherApp(url) else Address.fromOutside(url)?.let { show(open(it, spaceOfBoard()).tab) } }
+            "phone_copy" -> copy(app, what.optString("text"), false)
         }
+    }
+    /** A stranger's file: it is offered for saving and never opened as a page. */
+    private fun pageFile(from: GeckoSession?, name: String, type: String, file: File) {
+        val kind = type.lowercase().ifEmpty { "application/octet-stream" }
+        val called = FileName.of("filename*=UTF-8''${Uri.encode(name)}", "", MimeTypeMap.getSingleton().getExtensionFromMimeType(kind))
+        fun away() { file.delete() }
+        if (from != canvas?.session) return away()
+        ask(Ask.Question(called, Ask.Kind.DOWNLOAD, { downloads.save(called, kind, file); notice = Notice(R.string.download_started, action = R.string.show, act = { go(Place.Downloads) }) }, ::away, ::away))
+    }
+    fun boardAs(list: Boolean) { (place as? Place.OnBoard)?.let { places[places.lastIndex] = it.copy(asList = list) } }
+    private var looking: Job? = null
+    /** Moving a card changes much in a moment, and one look afterwards is enough. */
+    private fun pageChanged() {
+        looking?.cancel()
+        looking = scope.launch { delay(300); (place as? Place.OnBoard)?.let { loadCards(it.id) }; refresh() }
+    }
+    /** The canvas has a list of all boards, so another one can be there now. */
+    private fun follow(page: Page) {
+        val now = place as? Place.OnBoard ?: return
+        if (page !== canvas || !engine.isOwn(page.url) || page.progress != null) return
+        val id = Uri.parse(page.url).getQueryParameter("folder")?.ifEmpty { null }
+        if (id == now.id) return
+        places[places.lastIndex] = now.copy(id = id)
+        cards = emptyList()
+        loadCards(id)
     }
     /** Links of a folder's board open in that folder. */
     fun spaceOfBoard(): Space {

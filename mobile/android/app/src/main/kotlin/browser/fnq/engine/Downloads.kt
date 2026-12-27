@@ -63,12 +63,18 @@ class Downloads(private val context: Context, private val scope: CoroutineScope)
         val headers = response.headers.mapKeys { it.key.lowercase() }
         val type = headers["content-type"]?.substringBefore(';')?.trim()?.lowercase()?.ifEmpty { null } ?: "application/octet-stream"
         val name = FileName.of(headers["content-disposition"], response.uri, MimeTypeMap.getSingleton().getExtensionFromMimeType(type))
-        val download = Download(name, response.uri, type, System.currentTimeMillis(), private, headers["content-length"]?.toLongOrNull())
+        return take(Download(name, response.uri, type, System.currentTimeMillis(), private, headers["content-length"]?.toLongOrNull()), body)
+    }
+    /** A file that lay on a board. [file] is only for passing it on, and goes away. */
+    fun save(name: String, type: String, file: File): Download =
+        take(Download(name, "", type, System.currentTimeMillis(), false, file.length()), file.inputStream()).also { it.job?.invokeOnCompletion { file.delete() } }
+
+    private fun take(download: Download, body: InputStream): Download {
         all.add(0, download)
         download.job = scope.launch {
             download.state = try {
                 download.place = withContext(Dispatchers.IO) { write(download, body) }
-                if (!private) note(download)
+                if (!download.private) note(download)
                 Download.State.DONE
             } catch (_: CancellationException) { Download.State.STOPPED } catch (_: IOException) { Download.State.FAILED } catch (_: RuntimeException) { Download.State.FAILED }
         }

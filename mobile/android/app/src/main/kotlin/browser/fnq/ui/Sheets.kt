@@ -77,6 +77,7 @@ private fun More(browser: Browser, over: Over) {
         Do("window", stringResource(if (page.desktop) R.string.phone_version else R.string.computer_version), onClick = and { page.desktop(!page.desktop) })
         Do("close", stringResource(R.string.close_tab), onClick = and { browser.close(page.tab) })
     }
+    if (place is Place.OnBoard) Do(if (place.asList) "board" else "list", stringResource(if (place.asList) R.string.as_canvas else R.string.as_list)) { over.sheet = null; browser.boardAs(list = !place.asList) }
     if (place is Place.InFolder) {
         var sure by remember { mutableStateOf(false) }
         val name = browser.folder(place.id)?.name.orEmpty()

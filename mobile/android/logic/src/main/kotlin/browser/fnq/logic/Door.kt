@@ -27,7 +27,10 @@ class Door(private val core: Core, private val extension: String, private val ho
 
     companion object {
         /** What a board needs. Everything else is the business of the app itself. */
-        private val WHAT = listOf("ping", "home", "search", "folder_list", "board_", "card_", "file_")
-        private val refused = JsonObject(mapOf<String, JsonElement>("error" to JsonObject(mapOf("code" to JsonPrimitive("not_here"), "message" to JsonPrimitive("a page cannot ask for this"))))).toString()
+        private val WHAT = listOf("ping", "home", "search", "folder_list", "board_", "card_", "file_", "flash_", "book_list", "book_cover", "item_add_book")
+        private val READS = Regex("ping|home|search|.*_list|.*_cover|file_.*|flash_.*")
+        /** Whether the app's own screens may show something old after this. */
+        fun changes(op: String) = !READS.matches(op)
+        private val refused = JsonObject(mapOf<String, JsonElement>("error" to JsonObject(mapOf("code" to JsonPrimitive("only_computer"), "message" to JsonPrimitive("a page cannot ask for this"))))).toString()
     }
 }

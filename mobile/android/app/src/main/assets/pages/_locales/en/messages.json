@@ -1,5 +1,0 @@
-{
-  "boardEmpty": { "message": "Empty so far" },
-  "card": { "message": "Card" },
-  "failed": { "message": "The board could not be read. Try again." }
-}

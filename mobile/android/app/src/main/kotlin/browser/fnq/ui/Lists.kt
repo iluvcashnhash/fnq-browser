@@ -81,7 +81,7 @@ fun DownloadsScreen(browser: Browser, over: Over) {
             val got = Formatter.formatShortFileSize(context, file.got)
             val note = when (file.state) {
                 Download.State.RUNNING -> file.size?.let { stringResource(R.string.got_of, got, Formatter.formatShortFileSize(context, it)) } ?: got
-                Download.State.DONE -> "$got, ${Address.shown(file.from)}"
+                Download.State.DONE -> if (file.from.isEmpty()) got else "$got, ${Address.shown(file.from)}"
                 Download.State.FAILED -> stringResource(R.string.download_failed)
                 Download.State.STOPPED -> stringResource(R.string.download_stopped)
             }

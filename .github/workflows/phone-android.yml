@@ -3,7 +3,7 @@ name: Android app
 on:
   push:
     branches: [feat/phone-android]
-    paths: ["mobile/android/**", ".github/workflows/phone-android.yml"]
+    paths: ["mobile/**", "crates/fnq-core/**", "crates/fnq-phone/**", "Cargo.*", "extension/**", ".github/workflows/phone-android.yml"]
 
 permissions:
   contents: read
@@ -24,7 +24,8 @@ jobs:
   build:
     name: Logic and apps
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
+    env: { RUST: "1.96.0", CARGO_TERM_COLOR: never }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -37,6 +38,16 @@ jobs:
           key: android-${{ hashFiles('mobile/android/gradle/*', 'mobile/android/tools/*.sh') }}
       - run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
       - run: tools/platform.sh
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: core
+        with:
+          path: mobile/core/out/android
+          key: core-android-${{ hashFiles('crates/**', 'Cargo.*', 'mobile/core/*.sh') }}
+      - name: The core in Rust
+        if: steps.core.outputs.cache-hit != 'true'
+        run: |
+          rustup toolchain install "$RUST" --profile minimal --target aarch64-linux-android,x86_64-linux-android
+          RUSTUP_TOOLCHAIN=$RUST ANDROID_NDK_HOME=${ANDROID_NDK_HOME:-$ANDROID_NDK_LATEST_HOME} ../core/build-android.sh
       # Without the list of checksums nothing here may be green. To renew it, delete the file, push, and look at what this makes.
       # Gradle leaves out of the list what it already has, so it gets an empty folder of its own.
       - name: List of checksums

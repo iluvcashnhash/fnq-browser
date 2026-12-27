@@ -87,7 +87,8 @@ class Page(val tab: String, val space: Space, private val engine: Engine, privat
         session.progressDelegate = this
         session.navigationDelegate = this
         session.contentBlockingDelegate = this
-        session.selectionActionDelegate = this
+        // On fnq's own page the engine shows its usual menu for copying and pasting.
+        if (!own) session.selectionActionDelegate = this
         session.permissionDelegate = this
         session.promptDelegate = Prompts(host::ask)
         if (!own) session.historyDelegate = this

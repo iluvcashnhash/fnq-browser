@@ -41,19 +41,21 @@ import browser.fnq.logic.Card
 /** A board as the canvas that the computer has, or as a list for reading and writing. */
 @Composable
 fun BoardScreen(browser: Browser, over: Over, place: Place.OnBoard) = Column(Modifier.fillMaxSize().testTag("board")) {
-    Box(Modifier.weight(1f)) {
-        val page = browser.canvas
-        if (place.asList) Cards(browser) else if (page != null) PageView(null, page, Modifier.fillMaxSize().testTag("canvas"))
-        Row(Modifier.statusBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Row(Modifier.weight(1f, fill = false).heightIn(min = 48.dp).background(Ink.raised, RoundedCornerShape(14.dp)).border(1.dp, Ink.line, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                Sign("board", tint = Ink.text)
-                Words(browser.boardName(place.id), Modifier.semantics { heading() }, weight = FontWeight.Medium, lines = 1)
-            }
-            Box(Modifier.background(Ink.raised, RoundedCornerShape(14.dp)).border(1.dp, Ink.line, RoundedCornerShape(14.dp))) {
-                Key(stringResource(if (place.asList) R.string.as_canvas else R.string.as_list), onClick = { browser.places[browser.places.lastIndex] = place.copy(asList = !place.asList) }) { Sign(if (place.asList) "board" else "list", tint = Ink.text) }
-            }
-        }
+    val page = browser.canvas
+    if (!place.asList) {
+        // The canvas has a head and tools of its own.
+        Box(Modifier.weight(1f).statusBarsPadding()) { if (page != null) PageView(null, page, Modifier.fillMaxSize().testTag("canvas")) }
+        Bar(browser, solid = true) { Keys(browser) { over.sheet = Over.What.More } }
+        return@Column
     }
+    Row(Modifier.statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        Row(Modifier.weight(1f, fill = false).heightIn(min = 48.dp).background(Ink.raised, RoundedCornerShape(14.dp)).border(1.dp, Ink.line, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Sign("board", tint = Ink.text)
+            Words(browser.boardName(place.id), Modifier.semantics { heading() }, weight = FontWeight.Medium, lines = 1)
+        }
+        Box(Modifier.background(Ink.raised, RoundedCornerShape(14.dp)).border(1.dp, Ink.line, RoundedCornerShape(14.dp))) { Key(stringResource(R.string.as_canvas), onClick = { browser.boardAs(list = false) }) { Sign("board", tint = Ink.text) } }
+    }
+    Cards(browser, Modifier.weight(1f))
     Bar(browser, solid = true) {
         // What was typed stays until the core has it.
         var typed by rememberSaveable(place.id, stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
@@ -66,7 +68,7 @@ fun BoardScreen(browser: Browser, over: Over, place: Place.OnBoard) = Column(Mod
 }
 
 @Composable
-private fun Cards(browser: Browser) = LazyColumn(Modifier.fillMaxSize().statusBarsPadding().padding(top = 64.dp).testTag("cards"), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+private fun Cards(browser: Browser, modifier: Modifier) = LazyColumn(modifier.fillMaxWidth().testTag("cards"), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
     val cards = browser.cards.filter { it.art == null || it.title.isNotBlank() || it.body.isNotBlank() }
     if (cards.isEmpty()) item { Words(stringResource(R.string.empty_so_far), color = Ink.soft) }
     items(cards, key = { it.id }) { card -> Note(card) { browser.editing = card } }

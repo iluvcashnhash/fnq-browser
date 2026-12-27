@@ -54,7 +54,7 @@ class TasksTest {
         // Find it on the board
         Phone.press(Phone.named(R.string.board))
         Phone.find(Phone.tag("board"))
-        Phone.press(Phone.named(R.string.as_list))
+        Phone.boardAsList()
         Phone.find(By.text(Sites.QUOTE))
 
         // And from the address field
@@ -68,7 +68,7 @@ class TasksTest {
         Phone.start()
         Phone.press(Phone.named(R.string.home))
         Phone.press(Phone.named(R.string.board))
-        Phone.press(Phone.named(R.string.as_list))
+        Phone.boardAsList()
         Phone.type("new-note", "Купить карту неба", go = false)
         Phone.press(Phone.named(R.string.save))
         Phone.press(By.text("Купить карту неба"))
