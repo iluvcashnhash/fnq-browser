@@ -76,7 +76,9 @@ pub fn join(old: &str, ours: &str, theirs: &str) -> Option<String> {
             let same = (o.from, o.to) == (c.from, c.to);
             if same && old[c.from..c.to].iter().all(|l| l.trim().is_empty()) {
                 // Nothing was here before, so nothing is in dispute.
-                new.retain(|l| l.trim().is_empty() || !o.lines.contains(l));
+                // Only a common beginning is there once: further on, the same line can belong to something else.
+                let begin = new.iter().zip(&o.lines).take_while(|(a, b)| a == b).count();
+                new.drain(..begin);
             } else if same || (o.from < c.to && c.from < o.to) {
                 return None;
             }
@@ -125,6 +127,14 @@ pub fn join_tasks(ours: &str, theirs: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_same_line_in_two_lists_stays_in_both() {
+        let joined = join("", "Shop:\n- bread\n- milk", "Trip:\n- bread\n- tent").unwrap();
+        assert_eq!(joined, "Shop:\n- bread\n- milk\nTrip:\n- bread\n- tent");
+        assert_eq!(join("a", "a\nb\nc", "a\nb\nd").unwrap(), "a\nb\nc\nd");
+        assert_eq!(join("a", "a\nb", "a\nb").unwrap(), "a\nb");
+    }
 
     #[test]
     fn changes_of_different_lines_both_stay() {

@@ -4,7 +4,7 @@
 //! The mark is what counts. Everything in `meet.fnq` is written before the data changes and tidied up afterwards,
 //! so whatever a crash leaves there that no mark names has never happened.
 
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::fs;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -58,9 +58,42 @@ pub struct Kept {
 /// The state with which this device began, if its data came out of a backup of the computer.
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Origin {
-    pub source: String,
-    pub made: i64,
+    /// The number that the computer's data got right before that backup.
+    pub copy: String,
     pub rows: Vec<Row>,
+}
+
+/// A state that an exchange has left behind.
+#[derive(Debug, Default, Serialize, Deserialize)]
+pub struct Past {
+    /// Which state of the phone this is, if it is not the result.
+    pub offer: String,
+    pub rows: Vec<Row>,
+    /// Items that only the phone has: programs and files that are not from here.
+    pub apart: BTreeSet<String>,
+}
+
+const COPIES: &str = "copies";
+/// With one backup a day more than a year.
+const MAX_COPIES: usize = 500;
+
+/// The numbers of all backups that this data has lived through.
+pub fn copies(store: &Store) -> Result<Vec<String>> {
+    match rows::mark(store, COPIES) {
+        Ok(plain) => Ok(plain.and_then(|p| serde_json::from_slice(&p).ok()).unwrap_or_default()),
+        Err(fnq_core::Error::Decrypt) => Ok(Vec::new()),
+        Err(e) => Err(e.into()),
+    }
+}
+
+pub fn add_copy(store: &Store) -> Result<()> {
+    write(store, |s| {
+        let mut all = copies(s)?;
+        all.push(fnq_core::new_id()?);
+        let extra = all.len().saturating_sub(MAX_COPIES);
+        all.drain(..extra);
+        Ok(rows::set_mark(s, COPIES, Some(&serde_json::to_vec(&all)?))?)
+    })
 }
 
 /// Lies in the data and changes in one step with it. Data that comes back from a backup brings an old one.

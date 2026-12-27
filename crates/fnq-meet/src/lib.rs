@@ -14,7 +14,7 @@ mod state;
 
 pub use code::Code;
 pub use error::{Error, Result};
-pub use exchange::{Answer, CODE_MS, Link, Question, Report, bring_back, forget, kept, peers, took_copy, undo};
+pub use exchange::{Answer, CODE_MS, Link, Question, Report, before_backup, bring_back, forget, kept, peers, took_copy, undo};
 pub use join::{How, Joined, Loss, Spare, complete, join, loss};
 pub use ledger::{KEEP_MS, Kept, Peer};
 pub use state::{Fields, Key, State};

@@ -25,7 +25,6 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::{Read, Write};
 
-use fnq_core::backup::Settings;
 use fnq_core::rows::{self, ITEM, Place, Row, Table, sound};
 use fnq_core::store::Store;
 use fnq_core::{files, new_id};
@@ -36,14 +35,15 @@ use crate::channel::{Channel, Door, Secret};
 use crate::code::Code;
 use crate::error::{Error, Result};
 use crate::join::{How, Joined, Loss, Spare, complete, join, loss};
-use crate::ledger::{AGREED, KEPT, Kept, Ledger, Mark, ORIGIN, Origin, PEER, Peer, SENT, change, id_of, write};
+use crate::ledger::{AGREED, KEPT, Kept, Ledger, Mark, ORIGIN, Origin, PEER, Past, Peer, SENT, add_copy, change, copies, id_of, write};
 use crate::state::{Key, State};
 
 /// Both sides must speak the same one.
 const VERSION: u32 = 1;
 /// How long a code is good for.
 pub const CODE_MS: i64 = 5 * 60 * 1000;
-const MAX_STATE: usize = 256 * 1024 * 1024;
+/// Read into memory, small numbers take many times their room.
+const MAX_STATE: usize = 64 * 1024 * 1024;
 const MAX_WORD: usize = 4 * 1024 * 1024;
 /// How many states a phone remembers to have sent. Only the last one that has arrived counts.
 const MAX_OFFERS: usize = 1000;
@@ -320,7 +320,16 @@ fn named(state: &State) -> HashSet<String> {
 fn wanted(store: &Store, state: &State) -> Result<Vec<(String, u64)>> {
     let mut ids: Vec<String> = named(state).into_iter().filter(|id| !rows::has_file(store, id)).collect();
     ids.sort();
-    ids.into_iter().map(|id| Ok((id.clone(), rows::begin_file(store, &id)?))).collect()
+    let mut out = Vec::new();
+    for id in ids {
+        match rows::begin_file(store, &id) {
+            Ok(parts) => out.push((id, parts)),
+            // A text can name a file that cannot exist.
+            Err(fnq_core::Error::NotFound) => {}
+            Err(e) => return Err(e.into()),
+        }
+    }
+    Ok(out)
 }
 
 /// Ids that are taken by something which is not exchanged.
@@ -336,26 +345,50 @@ fn crossed(ours: &State, theirs: &State) -> Vec<Key> {
     both.filter(|(a, b, _)| a != b).flat_map(|(a, b, id)| [(a, id.clone()), (b, id.clone())]).collect()
 }
 
-/// Programs and files of the computer open with a click, so a phone cannot add one or make one lead elsewhere.
-fn only_own_programs(base: &State, ours: &State, theirs: &mut State) {
-    let opens = |item: &Value| matches!(item.pointer("/target/kind").and_then(Value::as_str), Some("app" | "file"));
-    let items = |state: &State| -> HashMap<String, Value> {
-        let all = state.0.values().filter_map(|row| row.get("items")?.as_array()).flatten();
-        all.filter_map(|i| Some((i.get("id")?.as_str()?.to_owned(), i.get("target")?.clone()))).collect()
-    };
-    let mut own = items(base);
-    own.extend(items(ours));
-    for list in theirs.0.values_mut().filter_map(|row| row.get_mut("items")?.as_array_mut()) {
-        list.retain_mut(|item| {
-            let target = item.get("id").and_then(Value::as_str).and_then(|id| own.get(id));
-            match target {
-                Some(target) if opens(item) => item["target"] = target.clone(),
-                None if opens(item) => return false,
-                _ => {}
-            }
-            true
-        });
+fn items(state: &State) -> impl Iterator<Item = (&Key, usize, &Value)> {
+    state.0.iter().filter_map(|(key, row)| Some((key, row.get("items")?.as_array()?))).flat_map(|(key, list)| list.iter().enumerate().map(move |(n, item)| (key, n, item)))
+}
+
+fn item_id(item: &Value) -> &str {
+    item.get("id").and_then(Value::as_str).unwrap_or_default()
+}
+
+/// Programs and files open with a click, and those of the phone's data are not from this computer: the phone may
+/// have them from another one, or somebody means harm. They stay on the phone and do not come here.
+///
+/// So that joining does not take that for a removal, `ours` gets those that were there last time, and the result
+/// loses all of them. One that is from here leads where it has led, whatever the phone says.
+fn set_apart(base: &Past, ours: &mut State, theirs: &mut State) -> BTreeSet<String> {
+    let before = State::new(base.rows.clone());
+    let mut own: HashMap<String, Value> = items(&before).filter(|(.., i)| !base.apart.contains(item_id(i))).map(|(.., i)| (item_id(i).to_owned(), i["target"].clone())).collect();
+    own.extend(items(ours).map(|(.., i)| (item_id(i).to_owned(), i["target"].clone())));
+    let mut apart = base.apart.clone();
+    for item in theirs.0.values_mut().filter_map(|row| row.get_mut("items")?.as_array_mut()).flatten() {
+        if !matches!(item.pointer("/target/kind").and_then(Value::as_str), Some("app" | "file")) {
+            continue;
+        }
+        match own.get(item_id(item)) {
+            Some(target) => item["target"] = target.clone(),
+            None => drop(apart.insert(item_id(item).to_owned())),
+        }
     }
+    let here: HashSet<String> = items(ours).map(|(.., i)| item_id(i).to_owned()).collect();
+    for (key, n, item) in items(&before).filter(|(.., i)| apart.contains(item_id(i)) && !here.contains(item_id(i))) {
+        let Some(list) = ours.0.get_mut(key).and_then(|row| row.get_mut("items")?.as_array_mut()) else { continue };
+        let ahead: HashSet<&str> = before.0[key]["items"].as_array().into_iter().flatten().take(n).map(item_id).collect();
+        let place = list.iter().rposition(|i| ahead.contains(item_id(i))).map_or(0, |at| at + 1);
+        list.insert(place, item.clone());
+    }
+    apart
+}
+
+fn strip(mut state: State, apart: &BTreeSet<String>) -> State {
+    if !apart.is_empty() {
+        for list in state.0.values_mut().filter_map(|row| row.get_mut("items")?.as_array_mut()) {
+            list.retain(|item| !apart.contains(item_id(item)));
+        }
+    }
+    state
 }
 
 /// Joins until every row of the result is one that fnq may write.
@@ -372,6 +405,13 @@ fn settle(base: &State, ours: &State, theirs: &State, how: &mut How) -> Result<J
         }
         how.held.extend(bad);
     }
+}
+
+/// The same where nothing more can be held back: a row that does not fit then would count as removed.
+fn settle_all(base: &State, ours: &State, theirs: &State, held: &BTreeSet<Key>) -> Result<Joined> {
+    let mut how = How { held: held.clone(), ..How::default() };
+    let joined = settle(base, ours, theirs, &mut how)?;
+    if how.held == *held { Ok(joined) } else { Err(fnq_core::Error::Invalid("a row would become too large").into()) }
 }
 
 /// Rows and the items of folders, each as a thing of its own. A card in the trash is gone for the person.
@@ -424,55 +464,68 @@ impl Turn<'_> {
         let kept = Kept { id: format!("{exchange}-{peer}"), peer: peer.clone(), name: self.peer.name.clone(), when: self.now, before: Vec::new(), after: Vec::new() };
         let own = kept.id.clone();
         let done = write(self.store, |s| {
+            // Somebody may have ended the pair meanwhile.
+            self.ledger.get::<Peer>(PEER, &peer)?.ok_or(Error::Stranger)?;
             let mut mark = Mark::load(s, &peer)?;
             if !advance(&mut mark) {
                 return Err(Error::Broken("another exchange was faster".into()));
             }
             let now = State::new(rows::all(s)?.rows).without(held);
-            let joined = if now == *seen { None } else { Some(settle(seen, &now, result, &mut How { held: held.clone(), ..How::default() })?) };
+            let joined = if now == *seen { None } else { Some(settle_all(seen, &now, result, held)?) };
             let goal = joined.as_ref().map_or(result, |j| &j.state);
             count(report, &now, goal);
             if let Some(changed) = change(s, &self.ledger, &now, goal, kept)? {
                 mark.last = Some(changed);
             }
-            mark.save(s, &peer)
+            mark.save(s, &peer)?;
+            self.peer.seen = self.now;
+            self.ledger.put(PEER, &peer, &self.peer)
         });
         if done.is_err() {
             self.ledger.drop(KEPT, &own)?;
-            return done;
         }
-        self.peer.seen = self.now;
-        // The exchange counts, whatever happens to these two.
-        let _ = self.ledger.put(PEER, &peer, &self.peer);
-        Ok(())
+        done
     }
 
     /* ---------- the computer ---------- */
 
     /// The state from which both sides went on, as far as both can prove it.
-    fn base(&self, mark: &Mark, hello: &Hello, origin: Option<Origin>) -> Result<State> {
+    fn base(&self, mark: &Mark, hello: &Hello, origin: Option<Origin>) -> Result<Past> {
         let forget: BTreeSet<Key> = mark.forget.iter().chain(&hello.forget).cloned().collect();
-        let place = |exchange: &str| format!("{}/{exchange}", self.peer.id);
+        let keep = |mut past: Past| {
+            past.rows.retain(|r| !forget.contains(&(r.table, r.id.clone())));
+            past
+        };
         if let Some(own) = &mark.agreed {
             if hello.agreed.as_ref() == Some(own) {
-                if let Some(rows) = self.ledger.get::<Vec<Row>>(AGREED, &place(own))? {
-                    return Ok(State::new(rows).without(&forget));
+                if let Some(past) = self.ledger.get::<Past>(AGREED, &self.place(own))? {
+                    return Ok(keep(past));
                 }
-            } else if let Some((offer, rows)) = self.ledger.get::<(String, Vec<Row>)>(SENT, &place(own))?
-                && hello.offers.contains(&offer)
-            {
-                return Ok(State::new(rows).without(&forget));
+            } else if let Some(past) = self.ledger.get::<Past>(SENT, &self.place(own))?.filter(|past| hello.offers.contains(&past.offer)) {
+                return Ok(keep(past));
             }
         }
-        if let Some(origin) = origin.filter(|_| hello.agreed.is_none()) {
-            // The backup must be one of this data, and this data must have gone on after it was made.
-            let own = Settings::load(self.store)?;
-            let last = [&own.folder, &own.icloud, &own.drive].iter().map(|g| g.last).max().unwrap_or_default();
-            if !own.source.is_empty() && own.source == origin.source && last >= origin.made {
-                return Ok(State::new(origin.rows).without(&forget));
-            }
+        // The backup must have been made of this data, and this data must have gone on from there.
+        if let Some(origin) = origin.filter(|_| hello.agreed.is_none())
+            && copies(self.store)?.contains(&origin.copy)
+        {
+            // The phone says what was in it, so no program in it counts as one from here.
+            let state = State::new(origin.rows);
+            let apart = items(&state).filter(|(.., i)| matches!(i.pointer("/target/kind").and_then(Value::as_str), Some("app" | "file"))).map(|(.., i)| item_id(i).to_owned()).collect();
+            return Ok(keep(Past { offer: String::new(), rows: state.rows(), apart }));
         }
-        Ok(State::default())
+        Ok(Past::default())
+    }
+
+    /// Whether the phone goes on from an exchange that this data does not know any more, because it came back from
+    /// a backup. Then the phone has the newer version of all that has no history.
+    fn is_behind(&self, mark: &Mark, hello: &Hello) -> Result<bool> {
+        let Some(theirs) = hello.agreed.as_ref().filter(|a| mark.agreed.as_ref() != Some(*a)) else { return Ok(false) };
+        Ok(self.ledger.get::<Past>(AGREED, &self.place(theirs))?.is_some())
+    }
+
+    fn place(&self, exchange: &str) -> String {
+        format!("{}/{exchange}", self.peer.id)
     }
 
     fn serve<S: Read + Write>(mut self, talk: &mut Talk<S>, mut ask: impl FnMut(&Question) -> Answer) -> Result<Report> {
@@ -482,22 +535,24 @@ impl Turn<'_> {
         let Say::State { offer, rows, strange, origin } = talk.hear(MAX_STATE)? else { return Err(WRONG_TURN) };
 
         let (all, mark) = write(self.store, |s| Ok((rows::all(s)?, Mark::load(s, &self.peer.id)?)))?;
-        let base = self.base(&mark, &hello, origin)?;
+        let past = self.base(&mark, &hello, origin)?;
+        let (base, behind) = (State::new(past.rows.clone()), self.is_behind(&mark, &hello)?);
         let unknown: Vec<Key> = rows.iter().filter(|r| !sound(r)).map(|r| (r.table, r.id.clone())).collect();
         let (ours, theirs) = (State::new(all.rows), State::new(rows));
         let mut how = How { held: taken(all.strange.iter().chain(&strange)).chain(unknown).chain(crossed(&ours, &theirs)).collect(), spare: Spare::default() };
 
-        // Joined with every field that is known here, and without programs from the phone.
+        // Joined with every field that is known here.
         let (mut mine, mut its) = (ours.clone(), theirs.clone());
         complete(&base, &mut mine, |t| t.fields().iter().map(|f| (*f).to_owned()).collect(), &ITEM.map(str::to_owned));
         complete(&base, &mut its, |t| hello.fields.iter().find(|(own, _)| *own == t).map(|f| f.1.clone()).unwrap_or_default(), &hello.item);
-        only_own_programs(&base, &mine, &mut its);
+        let mut apart = set_apart(&past, &mut mine, &mut its);
+        let settle = |how: &mut How| if behind { settle(&base, &its, &mine, how) } else { settle(&base, &mine, &its, how) };
 
         let id = new_id()?;
         let mut allowed = None;
         let mut tries = 0;
         let (joined, want, their_want) = loop {
-            let mut joined = settle(&base, &mine, &its, &mut how)?;
+            let mut joined = settle(&mut how)?;
             let losses = |joined: &Joined, how: &How| (loss(&ours.clone().without(&how.held), joined), loss(&theirs.clone().without(&how.held), joined));
             let (here, there) = losses(&joined, &how);
             if (here.is_large() || there.is_large()) && allowed.as_ref() != Some(&(here.clone(), there.clone())) {
@@ -508,7 +563,7 @@ impl Turn<'_> {
                             how.spare.rows.extend(things.rows);
                             how.spare.items.extend(things.items);
                         }
-                        joined = settle(&base, &mine, &its, &mut how)?;
+                        joined = settle(&mut how)?;
                         allowed = Some(losses(&joined, &how));
                     }
                     Answer::Stop => {
@@ -530,21 +585,25 @@ impl Turn<'_> {
             }
         };
 
-        let mut report = Report { kept_both: joined.kept_both, left_alone: how.held.iter().filter(|k| ours.0.contains_key(*k) || theirs.0.contains_key(*k)).count(), ..self.report() };
+        // One that the phone has sent stays in the list even if the result does not have it: it is still not from here.
+        let there: HashSet<&str> = items(&joined.state).chain(items(&its)).map(|(.., i)| item_id(i)).collect();
+        apart.retain(|id| there.contains(id.as_str()));
+        let mut report = Report { kept_both: joined.kept_both, left_alone: apart.len() + how.held.iter().filter(|k| ours.0.contains_key(*k) || theirs.0.contains_key(*k)).count(), ..self.report() };
         report.missing_files = talk.receive_files(self.store, &want)?;
         talk.send_files(self.store, &their_want, &named(&joined.state))?;
         let Say::Ready = talk.hear(MAX_WORD)? else { return Err(WRONG_TURN) };
 
         // A row that stays apart for now keeps what was agreed about it.
-        let apart = |mut state: State| {
+        let past = |offer: &str, mut state: State| {
             state.0.extend(how.held.iter().filter_map(|k| Some((k.clone(), base.0.get(k)?.clone()))));
-            state.rows()
+            Past { offer: offer.into(), rows: state.rows(), apart: apart.clone() }
         };
-        let place = format!("{}/{id}", self.peer.id);
-        self.ledger.put(AGREED, &place, &apart(joined.state.clone()))?;
-        self.ledger.put(SENT, &place, &(offer, apart(theirs.without(&how.held))))?;
+        let place = self.place(&id);
+        self.ledger.put(AGREED, &place, &past("", joined.state.clone()))?;
+        self.ledger.put(SENT, &place, &past(&offer, its.clone().without(&how.held)))?;
+        let result = strip(joined.state, &apart);
         let next = id.clone();
-        let written = self.write(&id, &ours.without(&how.held), &joined.state, &how.held, &mut report, move |now| {
+        let written = self.write(&id, &ours.without(&how.held), &result, &how.held, &mut report, move |now| {
             let same = now.agreed == mark.agreed;
             now.agreed = Some(next);
             now.forget.retain(|k| !mark.forget.contains(k));
@@ -644,17 +703,29 @@ pub fn peers(store: &Store) -> Result<Vec<Peer>> {
 /// Ends a pair. The other device gets no answer from now on. What was exchanged stays.
 pub fn forget(store: &Store, peer: &str) -> Result<()> {
     let ledger = Ledger::open(store)?;
-    ledger.drop(PEER, peer)?;
-    ledger.only(peer, "")?;
-    // The last exchange can still be undone.
-    write(store, |s| Mark { last: Mark::load(s, peer)?.last, ..Mark::default() }.save(s, peer))
+    // In one step with the data, because an exchange may be writing right now.
+    write(store, |s| {
+        ledger.drop(PEER, peer)?;
+        ledger.only(peer, "")?;
+        // The last exchange can still be undone.
+        Mark { last: Mark::load(s, peer)?.last, ..Mark::default() }.save(s, peer)
+    })
 }
 
-/// To be called on a phone right after its data came out of a backup. If the backup is one of the computer with which
-/// it gets paired, the first exchange also sees what was removed since. Both numbers stand in the head of the backup.
-pub fn took_copy(store: &Store, source: &str, made: i64) -> Result<()> {
-    let rows = write(store, |s| Ok(rows::all(s)?.rows))?;
-    Ledger::open(store)?.put(ORIGIN, "", &Origin { source: source.into(), made, rows })
+/// To be called on the computer right before each backup is made. Only then can a phone that begins with this backup prove it.
+pub fn before_backup(store: &Store) -> Result<()> {
+    add_copy(store)
+}
+
+/// To be called on a phone right after its data came out of a backup. If it is one of the computer with which the
+/// phone gets paired, and that computer's data has lived on after it, the first exchange also sees what was removed since.
+pub fn took_copy(store: &Store) -> Result<()> {
+    let (rows, copies) = write(store, |s| Ok((rows::all(s)?.rows, copies(s)?)))?;
+    let ledger = Ledger::open(store)?;
+    match copies.last() {
+        Some(copy) => ledger.put(ORIGIN, "", &Origin { copy: copy.clone(), rows }),
+        None => ledger.drop(ORIGIN, ""),
+    }
 }
 
 /// What exchanges have replaced and removed here in the last 30 days, the newest first.
@@ -689,18 +760,24 @@ pub fn undo(store: &Store, now: i64) -> Result<Report> {
             let keys: BTreeSet<Key> = kept.before.iter().chain(&kept.after).map(|r| (r.table, r.id.clone())).collect();
             let keys: Vec<Key> = keys.into_iter().collect();
             let ours = State::new(rows::all(s)?.rows);
-            let joined = settle(&with(&ours, &keys, &kept.after), &ours, &with(&ours, &keys, &kept.before), &mut How::default())?;
+            let joined = settle_all(&with(&ours, &keys, &kept.after), &ours, &with(&ours, &keys, &kept.before), &BTreeSet::new())?;
             ledger.take_back(&kept.before);
             let mut report = Report { peer: kept.peer.clone(), name: kept.name.clone(), kept_both: joined.kept_both, finished: true, ..Report::default() };
             count(&mut report, &ours, &joined.state);
             change(s, &ledger, &ours, &joined.state, Kept { id: new_id()?, peer: String::new(), name: kept.name.clone(), when: now, before: Vec::new(), after: Vec::new() })?;
             mark.last = None;
+            // Other devices may have got the same rows from here. They keep them too.
+            for peer in ledger.peers()?.iter().filter(|p| p.id != kept.peer) {
+                let mut mark = Mark::load(s, &peer.id)?;
+                mark.forget.extend(keys.iter().cloned());
+                mark.save(s, &peer.id)?;
+            }
             mark.forget.extend(keys);
             // If the phone never heard the result, its own state counts as agreed. What the exchange had made
             // of that is taken back here, so the phone's version is news again.
             let place = format!("{}/{}", kept.peer, mark.agreed.as_deref().unwrap_or_default());
-            if let (Some((_, sent)), Some(agreed)) = (ledger.get::<(String, Vec<Row>)>(SENT, &place)?, ledger.get::<Vec<Row>>(AGREED, &place)?) {
-                let (put, gone) = State::new(sent).way_to(&State::new(agreed));
+            if let (Some(sent), Some(agreed)) = (ledger.get::<Past>(SENT, &place)?, ledger.get::<Past>(AGREED, &place)?) {
+                let (put, gone) = State::new(sent.rows).way_to(&State::new(agreed.rows));
                 mark.forget.extend(put.into_iter().map(|r| (r.table, r.id)).chain(gone));
             }
             mark.save(s, &kept.peer)?;
@@ -735,7 +812,7 @@ pub fn bring_back(store: &Store, kept_id: &str, key: &Key, now: i64) -> Result<(
         back.push(row);
         let keys: Vec<Key> = back.iter().map(|r| (r.table, r.id.clone())).collect();
         ledger.take_back(&back);
-        let joined = settle(&with(&ours, &keys, &[]), &ours, &with(&ours, &keys, &back), &mut How::default())?;
+        let joined = settle_all(&with(&ours, &keys, &[]), &ours, &with(&ours, &keys, &back), &BTreeSet::new())?;
         change(s, &ledger, &ours, &joined.state, Kept { id: new_id()?, peer: String::new(), name: kept.name.clone(), when: now, before: Vec::new(), after: Vec::new() })?;
         Ok(())
     })

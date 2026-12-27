@@ -36,6 +36,8 @@ pub struct Joined {
     pub state: State,
     /// Cards that lie there twice now, because both sides had changed the same lines.
     pub kept_both: usize,
+    /// Those of which the other text lies next to them.
+    pub beside: BTreeSet<String>,
     /// Pages that both sides had saved. One of each two is enough.
     pub doubles: BTreeSet<String>,
 }
@@ -524,16 +526,21 @@ fn thing(row: &Fields) -> Option<String> {
 
 /// Cuts rings that neither side has made alone. `ours` has none, so going back to it ends every ring.
 fn cut_rings(rows: &mut Rows, ours: &Rows) {
+    // Those from which the way up is known to end.
+    let mut fine: HashSet<String> = HashSet::new();
     loop {
         let ring = rows.keys().find_map(|start| {
-            let (mut seen, mut next) = (vec![start.clone()], at(&rows[start], "parent"));
-            while let Some(id) = next {
-                if let Some(from) = seen.iter().position(|s| s == id) {
-                    return Some(seen.split_off(from));
+            let (mut way, mut steps, mut next) = (vec![start.clone()], HashMap::from([(start.clone(), 0)]), at(&rows[start], "parent"));
+            while let Some(id) = next.filter(|id| !fine.contains(*id)) {
+                if let Some(from) = steps.get(id) {
+                    return Some(way.split_off(*from));
                 }
-                next = at(rows.get(id)?, "parent");
-                seen.push(id.to_owned());
+                let Some(row) = rows.get(id) else { break };
+                next = at(row, "parent");
+                steps.insert(id.to_owned(), way.len());
+                way.push(id.to_owned());
             }
+            fine.extend(way);
             None
         });
         let Some(ring) = ring else { return };
@@ -663,7 +670,6 @@ pub fn join(base: &State, ours: &State, theirs: &State, how: &How) -> Joined {
     let spare = |table: Table| move |id: &str| how.spare.rows.contains(&(table, id.to_owned()));
     let (o, t) = (healed(&b, &o, &t, &how.spare.rows), healed(&b, &t, &o, &how.spare.rows));
 
-    let mut kept_both = 0;
     let mut seconds: Vec<(String, Fields)> = Vec::new();
     let mut out = Parts {
         folders: rows(&b.folders, &o.folders, &t.folders, LIGHT_FOLDER, spare(Table::Folders), fields),
@@ -677,11 +683,15 @@ pub fn join(base: &State, ours: &State, theirs: &State, how: &How) -> Joined {
             out
         }),
         cards: rows(&b.cards, &o.cards, &t.cards, LIGHT_CARD, spare(Table::Cards), |id, b, o, t| {
-            let (one, second) = card(id, b, o, t, spare(Table::Cards)(id));
+            // To keep a text that was replaced, nothing counts as agreed about it.
+            let keep = spare(Table::Cards)(id);
+            let b = b.filter(|_| !(keep && (replaced(o, t) || replaced(t, o))));
+            let (one, second) = card(id, b, o, t, keep);
             seconds.extend(second.map(|s| (id.to_owned(), s)));
             one
         }),
     };
+    let (kept_both, beside) = (seconds.len(), seconds.iter().map(|(id, _)| id.clone()).collect());
     for (id, mut second) in seconds {
         let says = json!([id, second["title"], second["body"], second.get("source"), second.get("label"), second.get("links")]).to_string();
         // The same dispute gives the same card, unless somebody has already had it and done something with it.
@@ -692,7 +702,6 @@ pub fn join(base: &State, ours: &State, theirs: &State, how: &How) -> Joined {
             }
             second.insert("id".into(), json!(new));
             out.cards.insert(new, second);
-            kept_both += 1;
             break;
         }
     }
@@ -720,12 +729,24 @@ pub fn join(base: &State, ours: &State, theirs: &State, how: &How) -> Joined {
     out.lists = lists;
     let mut state = out.state();
     spill(&mut state, [ours, theirs]);
-    Joined { state, kept_both, doubles: twice }
+    Joined { state, kept_both, beside, doubles: twice }
 }
 
 /* ---------- what would be lost ---------- */
 
-/// What one side would lose.
+/// Whether nothing is left of the words that a card had.
+fn replaced(old: &Fields, new: &Fields) -> bool {
+    let words = |row| -> HashSet<String> { ["title", "body"].iter().flat_map(|n| text(row, n).split_whitespace()).map(str::to_owned).collect() };
+    let was = words(old);
+    !was.is_empty() && was.is_disjoint(&words(new))
+}
+
+/// Where an item or a bookmark leads.
+fn target(row: &Fields) -> Option<&Value> {
+    row.get("target").or_else(|| row.get("what")?.get("url"))
+}
+
+/// What one side would lose: things that go, texts of which no word stays, and things that would lead elsewhere.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Loss {
     pub things: Spare,
@@ -748,7 +769,7 @@ pub fn loss(before: &State, joined: &Joined) -> Loss {
     let after = &joined.state;
     let mut out = Loss::default();
     let folders = |s: &State| -> Vec<(String, Fields)> { s.0.iter().filter(|((t, _), _)| *t == Table::Folders).map(|((_, id), r)| (id.clone(), r.clone())).collect() };
-    let left: HashSet<String> = folders(after).iter().flat_map(|(_, r)| items(r).map(|i| text(i, "id").to_owned()).collect::<Vec<_>>()).collect();
+    let left: HashMap<String, Option<Value>> = folders(after).iter().flat_map(|(_, r)| items(r).map(|i| (text(i, "id").to_owned(), target(i).cloned())).collect::<Vec<_>>()).collect();
     let mut inside: BTreeMap<String, (usize, usize)> = BTreeMap::new();
     let mut count = |folder: Option<&str>, gone: bool| {
         if let Some(folder) = folder {
@@ -758,8 +779,8 @@ pub fn loss(before: &State, joined: &Joined) -> Loss {
         gone
     };
     for (folder, row) in folders(before) {
-        for item in items(&row).map(|i| text(i, "id")).filter(|id| !joined.doubles.contains(*id) && !joined.doubles.contains(&format!("{folder}/{id}"))) {
-            if count(Some(&folder), !left.contains(item)) {
+        for (item, goal) in items(&row).map(|i| (text(i, "id"), target(i))).filter(|(id, _)| !joined.doubles.contains(*id) && !joined.doubles.contains(&format!("{folder}/{id}"))) {
+            if count(Some(&folder), left.get(item).is_none_or(|now| now.as_ref() != goal)) {
                 out.things.items.insert(item.to_owned());
                 out.count += 1;
             }
@@ -767,7 +788,8 @@ pub fn loss(before: &State, joined: &Joined) -> Loss {
     }
     for (key, row) in before.0.iter().filter(|(key, _)| !joined.doubles.contains(&key.1)) {
         let now = after.0.get(key);
-        let gone = now.is_none_or(|now| key.0 == Table::Cards && flag(now, "trashed") && !flag(row, "trashed"));
+        let thrown = |now: &Fields| flag(now, "trashed") || (replaced(row, now) && !joined.beside.contains(&key.1));
+        let gone = now.is_none_or(|now| if key.0 == Table::Cards { !flag(row, "trashed") && thrown(now) } else { target(row) != target(now) });
         let place = if key.0 == Table::Folders || flag(row, "trashed") { None } else { at(row, "folder") };
         if count(place, gone) {
             out.things.rows.insert(key.clone());

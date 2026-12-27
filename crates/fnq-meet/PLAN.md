@@ -31,6 +31,7 @@
 5. A folder is removed here and something is put into it there: it stays as a whole. (Task 3)
 6. A stranger connects, or a used or old code is shown: no byte of an answer. (Task 4)
 7. A phone sends an app or file of the computer with another path: not taken over, because a click would open it. (Task 5)
+8. One phone and two computers: what only one of them has survives on all three. (Task 5)
 
 ## Tasks
 
@@ -40,4 +41,4 @@
 - [x] **4. The way** (`code.rs`, `channel.rs`). The code, pairing, known partners, strangers, broken frames.
 - [x] **5. Memory and exchange** (`ledger.rs`, `exchange.rs`). Mark, agreed states, 30 days, undo, the question, files.
 - [x] **6. Hard tests** (`tests/`). A break at every step; thousands of random changes; the fnq of `f463140` as the old side.
-- [ ] **7. README**, a review by fresh eyes, push, a note for the other sessions.
+- [x] **7. README**, a review by fresh eyes, push, a note for the other sessions.

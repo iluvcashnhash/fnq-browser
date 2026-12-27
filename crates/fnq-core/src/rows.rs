@@ -264,6 +264,8 @@ fn card_is_sound(card: &Card) -> bool {
     let links = card.links.len() <= 100 && card.links.iter().all(|l| is_id(&l.from) && line(&l.label));
     let source = card.source.as_ref().is_none_or(|s| (web(&s.url) || books::is_link(&s.url) || media::is_link(&s.url)) && named(&s.title, MAX_NAME) && long(&s.quote));
     let size = [card.w, card.h].into_iter().flatten().all(|v| (0.0..=100_000.0).contains(&v));
+    // Far more than anybody can save, and joining can still add one.
+    let rev = card.rev <= 1 << 53;
     let wide = |s: &Style| s.width > 0.0 && s.width <= 200.0;
     let art = match &card.art {
         None => true,
@@ -273,7 +275,7 @@ fn card_is_sound(card: &Card) -> bool {
         Some(Art::Media { name, mime, .. }) => named(name, MAX_NAME) && mime.len() <= 100 && mime.bytes().all(|b| b.is_ascii_alphanumeric() || b"/+-.".contains(&b)),
     };
     let ids = [&card.folder, &card.parent].into_iter().flatten().all(|id| is_id(id));
-    named(&card.title, MAX_NAME) && long(&card.body) && line(&card.label) && near(&[card.x, card.y]) && links && source && size && art && ids
+    named(&card.title, MAX_NAME) && long(&card.body) && line(&card.label) && near(&[card.x, card.y]) && links && source && size && art && ids && rev
 }
 
 /* ---------- files ---------- */
@@ -535,6 +537,7 @@ mod tests {
         bad(of(Table::Boards), "/type", json!("card"));
         bad(of(Table::Cards), "/body", json!("x".repeat(MAX_BODY)));
         bad(of(Table::Cards), "/x", json!(1e300));
+        bad(of(Table::Cards), "/rev", json!(i64::MAX));
         bad(of(Table::Cards), "/created", json!("yesterday"));
         bad(thing.clone(), "/what/url", json!("data:text/html,x"));
         bad(thing, "/what", json!({"kind": "dream"}));

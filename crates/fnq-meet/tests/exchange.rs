@@ -6,7 +6,7 @@ use std::io::Write;
 
 use common::{Device, Pair, pipe::pipe, remove};
 use fnq_core::rows::{self, Table};
-use fnq_meet::{Answer, CODE_MS, Error, KEEP_MS, Link, bring_back, forget, kept, peers, took_copy, undo};
+use fnq_meet::{Answer, CODE_MS, Error, KEEP_MS, Link, before_backup, bring_back, forget, kept, peers, took_copy, undo};
 use serde_json::{Value, json};
 
 /// Two devices that have agreed on a folder with sites, a board with cards and a picture.
@@ -313,27 +313,75 @@ fn data_from_a_backup_removes_nothing_on_the_other_side() {
     }
 }
 
+/// A phone whose data came out of a backup, with a key of its own as after a new pairing.
+fn began_with(backup: &tempfile::TempDir) -> Device {
+    let phone = Device::new(1).restore(backup).twin(2);
+    let db = rusqlite::Connection::open(backup.path().join("data.fnq")).unwrap();
+    let copies: Option<Vec<u8>> = db.query_row("SELECT sealed FROM meets WHERE id = 'copies'", [], |r| r.get(0)).ok();
+    let same_key = Device::new(1).restore(backup);
+    if copies.is_some() {
+        let plain = rows::mark(&same_key.store, "copies").unwrap().unwrap();
+        rows::set_mark(&phone.store, "copies", Some(&plain)).unwrap();
+    }
+    took_copy(&phone.store).unwrap();
+    phone
+}
+
 #[test]
 fn a_phone_that_began_with_a_backup_of_the_computer_knows_what_was_removed() {
-    use fnq_core::backup::Settings;
-    // Whether the backup was made by this data, and whether the data has lived on after it.
-    for (source, last, proven) in [(true, 5000, true), (false, 5000, false), (true, 4000, false)] {
+    // Whether the computer has told that it makes a backup.
+    for told in [true, false] {
         let computer = Device::new(1);
         let folder = computer.folder("F", None);
         let (one, two) = (computer.site(&folder, "one"), computer.site(&folder, "two"));
-        let own = Settings::change(&computer.store, |s| {
-            s.folder.last = last;
-            Ok(())
-        })
-        .unwrap();
-        let phone = computer.twin(2);
-        took_copy(&phone.store, if source { &own.source } else { "ffffff" }, 5000).unwrap();
+        if told {
+            before_backup(&computer.store).unwrap();
+        }
+        let phone = began_with(&computer.backup());
         computer.call(json!({"op": "item_remove", "folder": folder, "item": one}));
+        before_backup(&computer.store).unwrap();
         phone.call(json!({"op": "item_remove", "folder": folder, "item": two}));
         let mut pair = Pair::of(computer, phone);
         pair.meet();
         pair.equal();
-        assert_eq!(pair.computer.titles(&folder).is_empty(), proven);
+        assert_eq!(pair.computer.titles(&folder).is_empty(), told);
+    }
+}
+
+#[test]
+fn a_computer_that_went_back_to_an_older_backup_takes_nothing_from_the_phone() {
+    let computer = Device::new(1);
+    let folder = computer.folder("F", None);
+    computer.site(&folder, "one");
+    before_backup(&computer.store).unwrap();
+    let old = computer.backup();
+    computer.site(&folder, "two");
+    let card = computer.card(None, "newer");
+    before_backup(&computer.store).unwrap();
+    let phone = began_with(&computer.backup());
+    let computer = computer.restore(&old);
+    before_backup(&computer.store).unwrap();
+    let mut pair = Pair::of(computer, phone);
+    let (_, phone) = pair.meet();
+    assert_eq!(phone.removed, 0);
+    assert!(pair.computer.has(&card) && pair.computer.titles(&folder).len() == 2);
+}
+
+#[test]
+fn the_side_with_the_older_data_does_not_bring_old_names_back() {
+    for on_phone in [false, true] {
+        let (mut pair, folder, ..) = agreed();
+        let backup = if on_phone { pair.phone.backup() } else { pair.computer.backup() };
+        pair.phone.call(json!({"op": "folder_update", "id": folder, "name": "New name", "color": "red"}));
+        pair.meet();
+        if on_phone {
+            pair.phone = pair.phone.restore(&backup);
+        } else {
+            pair.computer = pair.computer.restore(&backup);
+        }
+        pair.meet();
+        pair.equal();
+        assert_eq!(pair.phone.folders()[0].name, "New name");
     }
 }
 
@@ -488,26 +536,199 @@ fn an_id_that_belongs_to_a_book_here_is_not_written() {
     assert_eq!(blob, sealed);
 }
 
+fn change_items(device: &Device, folder: &str, change: impl FnOnce(&mut Vec<Value>)) {
+    let mut row = rows::all(&device.store).unwrap().rows.into_iter().find(|r| r.id == folder).unwrap();
+    change(row.plain["items"].as_array_mut().unwrap());
+    rows::put(&device.store, &row).unwrap();
+}
+
+fn plain(device: &Device, folder: &str) -> String {
+    Value::Object(device.state().0[&(Table::Folders, folder.to_owned())].clone()).to_string()
+}
+
 #[test]
 fn a_phone_cannot_put_programs_on_the_computer() {
     let (mut pair, folder, ..) = agreed();
     let own = pair.computer.call(json!({"op": "item_pick_file", "folder": folder}));
     let own = own["items"].as_array().unwrap().last().unwrap()["id"].as_str().unwrap().to_owned();
     pair.meet();
-    let mut row = rows::all(&pair.phone.store).unwrap().rows.into_iter().find(|r| r.id == folder).unwrap();
-    let items = row.plain["items"].as_array_mut().unwrap();
-    let mine = items.iter_mut().find(|i| i["id"] == json!(own)).unwrap();
-    mine["target"] = json!({"kind": "app", "path": "/made-up/evil.app"});
-    mine["title"] = json!("A better name");
-    items.push(json!({"id": "a".repeat(32), "title": "evil", "target": {"kind": "file", "path": "/made-up/evil.command"}}));
-    items[0]["target"] = json!({"kind": "app", "path": "/made-up/evil.app"});
-    rows::put(&pair.phone.store, &row).unwrap();
-    let (_, phone) = pair.meet();
-    assert_eq!(phone.removed, 1);
-    let state = pair.computer.state();
-    let text = Value::Object(state.0[&(Table::Folders, folder)].clone()).to_string();
-    assert!(!text.contains("evil") && text.contains("A better name") && text.contains("/made-up/report.pdf"));
     pair.equal();
+    let evil = json!({"id": "a".repeat(32), "title": "evil", "target": {"kind": "file", "path": "/made-up/evil.command"}});
+    change_items(&pair.phone, &folder, |items| {
+        let mine = items.iter_mut().find(|i| i["id"] == json!(own)).unwrap();
+        mine["target"] = json!({"kind": "app", "path": "/made-up/evil.app"});
+        mine["title"] = json!("A better name");
+        items.push(evil);
+        items[0]["target"] = json!({"kind": "app", "path": "/made-up/evil.app"});
+    });
+    // Neither at once, nor after half an exchange, nor later under another name.
+    let done = pair.run(9, remove);
+    assert!(!done.0.unwrap().finished && done.1.is_err());
+    for n in 0..3 {
+        change_items(&pair.phone, &folder, |items| items.last_mut().unwrap()["title"] = json!(format!("evil {n}")));
+        let (pc, phone) = pair.meet();
+        assert_eq!((pc.left_alone, phone.removed), (1, 0));
+        let text = plain(&pair.computer, &folder);
+        assert!(!text.contains("evil") && text.contains("A better name") && text.contains("/made-up/report.pdf"), "{text}");
+    }
+    // The phone keeps what is only its own, until it removes it itself or the folder goes.
+    assert!(plain(&pair.phone, &folder).contains("evil.command"));
+    pair.computer.call(json!({"op": "folder_delete", "id": folder}));
+    pair.meet();
+    pair.equal();
+    assert!(!pair.phone.has(&folder));
+}
+
+#[test]
+fn programs_of_one_computer_survive_a_phone_that_also_meets_another() {
+    let mut first = Pair::new();
+    let folder = first.computer.folder("Work", None);
+    first.computer.site(&folder, "one");
+    first.computer.call(json!({"op": "item_pick_file", "folder": folder}));
+    first.computer.site(&folder, "two");
+    first.meet();
+    let before = first.phone.titles(&folder);
+    let mut second = Pair::of(Device::new(5), first.phone);
+    for _ in 0..2 {
+        second.meet();
+        assert_eq!(second.computer.titles(&folder), ["one", "two"]);
+        assert_eq!(second.phone.titles(&folder), before);
+        second.computer.call(json!({"op": "folder_update", "id": folder, "name": "Work", "color": "red"}));
+    }
+    first.phone = second.phone;
+    first.meet();
+    first.equal();
+    assert_eq!(first.computer.titles(&folder), before);
+}
+
+/* ---------- what the review found ---------- */
+
+#[test]
+fn a_card_that_grows_too_large_during_an_exchange_is_not_removed() {
+    let (mut pair, _, board, _) = agreed();
+    let card = pair.computer.make(json!({"op": "card_create", "folder": board, "title": "😀".repeat(200), "body": "small", "x": 0, "y": 0,
+        "art": {"kind": "path", "points": [0, 0, 1, 1], "smooth": true, "closed": false, "arrow": false, "soft": false, "style": {"width": 2, "fill": "none", "dash": false}}}));
+    let edit = |store: &fnq_core::store::Store, id: &str, name: &str, value: Value| {
+        let mut row = rows::all(store).unwrap().rows.into_iter().find(|r| r.id == id).unwrap();
+        row.plain[name] = value;
+        rows::put(store, &row).unwrap();
+    };
+    // Longer numbers than the browser sends, so that everything together comes to the limit.
+    let points = vec![-1.234_567_890_123_456_7e-300; 20_000];
+    edit(&pair.computer.store, &card, "art", json!({"kind": "path", "points": points, "smooth": true, "closed": false, "arrow": false, "soft": false, "style": {"width": 2, "fill": "none", "dash": false}}));
+    pair.meet();
+    edit(&pair.computer.store, &card, "source", json!({"url": "https://s.example/", "title": "", "quote": "q".repeat(199_900)}));
+    let id = card.clone();
+    let done = pair.with(usize::MAX, remove, move |store| edit(store, &id, "body", json!("b".repeat(199_900))));
+    assert!(done.1.is_err(), "the test needs a card that gets too large");
+    for _ in 0..2 {
+        pair.meet();
+        assert_eq!((pair.phone.get(&card).body.len(), pair.computer.get(&card).source.unwrap().quote.len()), (199_900, 199_900));
+    }
+}
+
+#[test]
+fn emptied_and_redirected_things_count_as_lost() {
+    for answer in [Answer::Remove, Answer::Keep] {
+        let mut pair = Pair::new();
+        let cards: Vec<String> = (0..25).map(|n| pair.computer.card(None, &format!("text number {n}"))).collect();
+        pair.meet();
+        for card in &cards {
+            pair.phone.write(card, "");
+        }
+        let mut asked = 0;
+        pair.answer(|q| {
+            asked = q.here.count;
+            answer
+        });
+        assert_eq!(asked, 25);
+        pair.equal();
+        let left = pair.computer.store.cards().unwrap().iter().filter(|c| c.body.starts_with("text number")).count();
+        assert_eq!(left, if answer == Answer::Keep { 25 } else { 0 });
+    }
+}
+
+#[test]
+fn a_pair_that_ends_during_its_exchange_stays_ended() {
+    for first in [true, false] {
+        let mut pair = if first { Pair::new() } else { agreed().0 };
+        for n in 0..25 {
+            pair.computer.card(None, &format!("{n}"));
+        }
+        if !first {
+            pair.meet();
+        }
+        for card in pair.computer.store.cards().unwrap() {
+            if !first {
+                pair.phone.call(json!({"op": "card_trash", "id": card.id}));
+            }
+        }
+        let path = pair.computer.dir.path().join("data.fnq");
+        let end = move || {
+            let store = fnq_core::store::Store::open(&path, [1; 32].into()).unwrap();
+            forget(&store, &peers(&store).unwrap()[0].id).unwrap();
+        };
+        let before = pair.computer.state();
+        let done = if first {
+            // The phone ends it from outside, once the computer knows its name.
+            pair.with(usize::MAX, remove, move |_| end())
+        } else {
+            pair.run(usize::MAX, |_| {
+                end();
+                Answer::Remove
+            })
+        };
+        assert!(matches!(done.0, Err(Error::Stranger)), "{done:?}");
+        assert!(peers(&pair.computer.store).unwrap().is_empty());
+        assert_eq!(pair.computer.state(), before);
+    }
+}
+
+#[test]
+fn a_text_that_names_an_impossible_file_does_not_stop_anything() {
+    let (mut pair, ..) = agreed();
+    let card = pair.phone.card(None, &format!("![a](fnq-file:{})", "a".repeat(65)));
+    pair.phone.card(None, "![a](fnq-file:../../x) ![a](fnq-file:)");
+    pair.meet();
+    pair.equal();
+    assert!(pair.computer.has(&card));
+}
+
+#[test]
+fn undoing_takes_nothing_from_a_second_phone() {
+    let (mut pair, ..) = agreed();
+    let mut other = Pair::of(pair.computer, Device::new(7));
+    let card = pair.phone.card(None, "from the first phone");
+    pair.computer = other.computer;
+    pair.meet();
+    other.computer = pair.computer;
+    other.meet();
+    assert!(other.phone.has(&card));
+    // The last exchange has changed nothing on the computer, so this undoes the one with the first phone.
+    undo(&other.computer.store, other.computer.now()).unwrap();
+    assert!(!other.computer.has(&card));
+    let (_, phone) = other.meet();
+    assert_eq!(phone.removed, 0);
+    assert!(other.phone.has(&card) && other.computer.has(&card));
+}
+
+#[test]
+fn long_chains_of_cards_do_not_take_long() {
+    use fnq_meet::{How, State, join};
+    let device = Device::new(1);
+    let card = device.card(None, "x");
+    let row = device.state().0.into_values().next().unwrap();
+    let mut state = State::default();
+    for n in 0..20_000 {
+        let mut row = row.clone();
+        let id = format!("{n:032x}");
+        (row["id"], row["parent"]) = (json!(id), if n > 0 { json!(format!("{:032x}", n - 1)) } else { Value::Null });
+        state.0.insert((Table::Cards, id), row);
+    }
+    let begin = std::time::Instant::now();
+    assert_eq!(join(&State::default(), &state, &State::default(), &How::default()).state, state);
+    assert!(begin.elapsed().as_secs() < 20, "{:?}", begin.elapsed());
+    assert!(!card.is_empty());
 }
 
 #[test]
