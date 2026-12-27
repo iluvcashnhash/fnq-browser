@@ -141,7 +141,16 @@ pub struct Link {
 enum Role {
     /// Its secret is good until some time, and for one phone.
     Computer(Option<(Secret, i64)>),
-    Phone(Peer, Option<Secret>),
+    Phone(Peer, Option<Try>),
+}
+
+/// The phone has read a code, and has not heard yet that the computer knows it.
+struct Try {
+    secret: Secret,
+    /// The computer may have heard the name of the phone and let the code go. Then it knows the phone already,
+    /// and from now on every other try goes without the code.
+    told: bool,
+    known: bool,
 }
 
 fn clean(name: &str) -> String {
@@ -174,7 +183,7 @@ impl Link {
         let id = id_of(&code.key);
         let seen = ledger.get::<Peer>(PEER, &id)?.map_or(0, |p| p.seen);
         let peer = Peer { id, name: clean(&code.name), key: code.key, paired: now, seen, addresses: code.addresses };
-        Ok(Link { name: clean(name), role: Role::Phone(peer, Some(code.secret)) })
+        Ok(Link { name: clean(name), role: Role::Phone(peer, Some(Try { secret: code.secret, told: false, known: false })) })
     }
 
     /// The phone knows this computer already. `peer` is an id from [`peers`].
@@ -215,22 +224,30 @@ impl Link {
         Turn { store, ledger, peer, now }.serve(&mut talk, ask)
     }
 
-    /// The phone exchanges with its computer over a connection that it has made.
+    /// The phone exchanges with its computer over a connection that it has made. After an error it can be called
+    /// again with a new connection. While a code is being used, that is worth doing twice.
     pub fn exchange(&mut self, stream: impl Read + Write, store: &Store, now: i64) -> Result<Report> {
-        let Role::Phone(peer, secret) = &mut self.role else { return Err(Error::Rules("a computer does not call")) };
+        let Role::Phone(peer, pairing) = &mut self.role else { return Err(Error::Rules("a computer does not call")) };
         let ledger = Ledger::open(store)?;
         let (own, _) = ledger.own()?;
-        let channel = match &secret {
-            Some(code) => Channel::pair(stream, &own, code, &peer.key)?,
-            None => Channel::meet(stream, &own, &peer.key)?,
+        if let Some(open) = pairing {
+            open.known = open.told && !open.known;
+        }
+        let mut talk = match pairing {
+            Some(open) if !open.known => Talk { channel: Channel::pair(stream, &own, &open.secret, &peer.key)? },
+            _ => {
+                let channel = Channel::meet(stream, &own, &peer.key)?;
+                *pairing = None;
+                Talk { channel }
+            }
         };
-        let mut talk = Talk { channel };
-        if secret.is_some() {
+        if let Some(open) = pairing {
             // Before the computer lets the code go, so that no broken connection leaves a phone outside.
             ledger.put(PEER, &peer.id, peer)?;
+            open.told = true;
             talk.say(&Say::Name(self.name.clone()))?;
             let Say::Name(name) = talk.hear(MAX_WORD)? else { return Err(WRONG_TURN) };
-            *secret = None;
+            *pairing = None;
             peer.name = clean(&name);
         }
         let mut turn = Turn { store, ledger, peer: peer.clone(), now };
