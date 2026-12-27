@@ -92,12 +92,12 @@ A phone has no `sandbox-exec`. A backup or a book is somebody else's file until 
 
 ## Joining two states
 
-`crates/fnq-core/src/meet/` joins what the phone has and what the computer has. It needs no change in how folders and cards are written, so a computer with an older fnq does not disturb it.
+`crates/fnq-meet` joins what the phone has and what the computer has. It needs no change in how folders and cards are written, so a computer with an older fnq does not disturb it. It reads and writes the storage through one new file of `fnq-core` (`rows.rs`): the plain rows of the tables that are exchanged. Each side seals with its own key.
 
-- For every partner fnq remembers the state on which both last agreed, sealed, in a table of its own (`meets`). Compared with that, each side shows what it has added, changed and removed.
+- For every partner fnq remembers the state on which both last agreed, sealed, in a file of its own next to the data (`meet.fnq`). Compared with that, each side shows what it has added, changed and removed.
 - Changed on one side: taken over. Removed on one side and unchanged on the other: removed. Removed here and changed there: stays.
 - A folder is joined piece by piece: name, color, parent, and its items one by one.
-- A card is joined in two halves, its text and its place. If both sides changed the text, the later one stays and the other becomes a card next to it. No text is ever dropped.
+- A card is joined in two halves, its text and its place. If both sides changed the text, it is joined line by line; where both changed the same lines, the later text stays and the other becomes a card next to it. No text is ever dropped.
 - Pictures and files never change, so a missing one is fetched once.
 - Kinds that one side does not know are left alone and not sent.
 - What an exchange replaces or removes is kept for 30 days, and the last exchange can be undone.
@@ -129,7 +129,7 @@ Exchanged: folders, bookmarks and shelves, boards, cards, tasks and their files.
 
 ## Builds and releases
 
-- Branches `feat/phone-*`, workflow `phones.yml`. It runs for changes in `mobile/`, the crates of the core and the shared pages, never on `build/*`, `stable` or `main`, and does not touch the releases for the computer.
+- Branches `feat/phone-*`, workflows `phone-*.yml`. They run for changes in `mobile/`, the crates of the core and the shared pages, never on `build/*`, `stable` or `main`, and does not touch the releases for the computer.
 - **Android first in public:** a signed APK (arm64) at GitHub, and an own check for new versions. The signing key is made like the key for updates and stays with the owner. A workflow looks daily for a new GeckoView, builds, tests and asks for the owner's yes. From some day in 2027 Android demands that developers register also outside Google Play (25 USD and proof of identity, or a free account for up to 50 devices).
 - **Google Play later:** 25 USD, identity checked, the legal name and country are shown, 12 testers for 14 days.
 - **iPhone:** first the simulator, then the owner's own phone with a free Apple ID, where an app runs for 7 days. Everything further needs the Apple Developer Program (99 USD a year): TestFlight, App Store, being the default browser, service workers on sites, filling in passwords in other apps. In the App Store the seller is shown with the legal name.
@@ -142,14 +142,14 @@ Exchanged: folders, bookmarks and shelves, boards, cards, tasks and their files.
 | Piece | Files it may change | Needs |
 |---|---|---|
 | **C1** core for phones: `fnq-phone`, both languages, backups, shared pages | `crates/fnq-phone/`, `mobile/pages/`, one line each in `Cargo.toml` and `.gitignore`, `Cargo.lock` | the port of `crates/` as far as it makes `fnq-core` build for phones |
-| **C2** joining and exchange | `crates/fnq-core/src/meet/`, its line in `lib.rs`, tables in `store.rs`, `crates/fnq-phone/` | C1 |
+| **C2** joining and exchange | `crates/fnq-meet/`, `crates/fnq-core/src/rows.rs` and its line in `lib.rs`, one line in `Cargo.toml`, `Cargo.lock` | nothing |
 | **C3** the computer's side | `crates/fnq-host/src/phone.rs`, a hook in `main.rs`, `extension/phone.*`, a line in the options, messages | C2 and the end of the port |
 | **I1** iPhone: browser, home, folders, boards | `mobile/ios/` | C1 |
 | **A1** Android: the same | `mobile/android/` | C1 |
 | **I2, A2** exchange with the computer on the phone | their folders | C2 |
-| **W** `phones.yml`: builds and tests | `.github/workflows/phones.yml` | grows with C1, I1, A1; each adds its own job |
+| **W** builds and tests | `.github/workflows/phone-core.yml`, `phone-ios.yml`, `phone-android.yml`, one for each piece | |
 
-Heavy builds on the Mac go one at a time through the lock. C1 comes first; then iPhone, Android and C2 run side by side.
+Heavy builds on the Mac go one at a time through the lock. C1 and C2 run side by side. The apps begin with the browser itself behind a stand-in for the core and take the real one when C1 is ready.
 
 ## Risks
 
@@ -159,12 +159,21 @@ Heavy builds on the Mac go one at a time through the lock. C1 comes first; then 
 | GeckoView gets old | A daily watch; if no release came for 30 days, the app says so |
 | Blocking on the iPhone is weaker than on the computer | Said openly; the count shows only what is really blocked |
 | Apple refuses the app or the entitlement | The app is useful without the store only to the owner; no money is spent before a version that the owner likes |
-| Changes to the shared pages for the computer break the phone | The phone's tests open these pages; `phones.yml` runs when they change |
+| Changes to the shared pages for the computer break the phone | The phone's tests open these pages; `phone-core.yml` runs when they change |
 | Emulators are too heavy for the Mac | Emulators and simulators run at GitHub |
 
 ## Decisions
 
-To be filled in with the owner's answers.
+The owner chose on 2026-12-27:
+
+- **The first version has the exchange over Wi-Fi.** This narrows the earlier "no sync": straight between the owner's own devices, encrypted, without a server. Books and passwords come in the second version.
+- **Android uses GeckoView**, the engine of Firefox.
+- **Builds and tests run at GitHub.** Branches `feat/phone-*` may be pushed to the public repository. Nothing is downloaded to the Mac.
+- **For trying there is an iPhone and no Android phone.** The Android app is tried in the emulator only, and is not released before a person has tried it on a real phone.
+
+Still the owner's, asked when the time comes: the paid Apple program, the permission for app stores in the license, how the app gets onto the iPhone for the first trial (Xcode 26.3 on the Mac, or a file built at GitHub), the key that signs the Android app, any release.
+
+The builder chose: native apps over one Rust core; the canvas of the boards as the page of the computer; Noise for the connection; history and open tabs are not exchanged; phone branches start from `f463140`, the newest commit that is public already, so that the prepared release stays where it is.
 
 ## Facts and where they come from
 
