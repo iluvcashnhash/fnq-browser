@@ -11,6 +11,7 @@ use crate::{Failure, fail};
 
 /// A backup that lies in a folder.
 #[derive(Debug, Clone)]
+#[cfg_attr(feature = "bindings", derive(uniffi::Record))]
 pub struct Copy {
     pub name: String,
     /// In milliseconds.
@@ -20,6 +21,7 @@ pub struct Copy {
 }
 
 /// What came out of a backup.
+#[cfg_attr(feature = "bindings", derive(uniffi::Record))]
 pub struct Taken {
     /// The key that opens the data. The app keeps it like the one of [`crate::new_key`].
     pub key: Vec<u8>,
@@ -47,6 +49,7 @@ fn broken(e: Error) -> Failure {
 }
 
 /// The backups that lie in a folder, the latest first.
+#[cfg_attr(feature = "bindings", uniffi::export)]
 pub fn copies(dir: String) -> Result<Vec<Copy>, Failure> {
     let mut all = Vec::new();
     for thing in fs::read_dir(dir).map_err(trouble)? {
@@ -64,6 +67,7 @@ pub fn copies(dir: String) -> Result<Vec<Copy>, Failure> {
 
 /// Opens the backup `snapshot`, whose parts lie in the folder `parts`, into the empty folder `into`. Every part is
 /// checked. The app moves the folder into the place of its data afterwards. If anything is wrong, `into` is left empty.
+#[cfg_attr(feature = "bindings", uniffi::export)]
 pub fn take_copy(snapshot: String, parts: String, code: String, into: String) -> Result<Taken, Failure> {
     let into = Path::new(&into);
     fs::create_dir_all(into).map_err(trouble)?;

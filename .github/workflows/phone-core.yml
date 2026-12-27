@@ -1,9 +1,10 @@
-# The core for the iPhone and Android apps (crates/fnq-phone, mobile/). It builds and tests, and never publishes.
+# The core for the iPhone and Android apps (crates/fnq-phone, mobile/core). It builds and tests, and never publishes.
 name: Core for phones
 
 on:
   push:
     branches: [feat/phone-core]
+    paths: ["crates/fnq-core/**", "crates/fnq-phone/**", "mobile/core/**", "mobile/pages/**", "extension/**", "tests/e2e/browser.mjs", "Cargo.*", ".github/workflows/phone-core.yml"]
   workflow_dispatch:
 
 permissions:
@@ -25,33 +26,103 @@ jobs:
   ios:
     name: iPhone
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with: { persist-credentials: false }
       - run: rustup toolchain install "$RUST" --profile minimal --target aarch64-apple-ios,aarch64-apple-ios-sim && rustup default "$RUST"
-      - run: xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devices available | head -40
-      - run: cargo build --locked --keep-going -p fnq-core --target aarch64-apple-ios
-      - if: always()
-        run: cargo test --locked --no-run -p fnq-core --target aarch64-apple-ios-sim
+      - run: mobile/core/build-ios.sh && du -sh mobile/core/out/ios/*
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with: { name: core-ios, path: mobile/core/out/ios, retention-days: 14 }
+      - name: Start a simulator
+        run: |
+          phone=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl bootstatus "$phone" -b
+          echo "PHONE=$phone" >> "$GITHUB_ENV"
+      - name: Try the finished core in Swift
+        run: |
+          core=mobile/core/out/ios
+          sim=$core/FnqCore.xcframework/ios-arm64-simulator
+          xcrun --sdk iphonesimulator swiftc -target arm64-apple-ios17.0-simulator -swift-version 6 \
+            -I "$sim/Headers" -L "$sim" -lfnq_phone "$core/FnqCore.swift" mobile/core/try/main.swift -o try-ios
+          xcrun simctl spawn "$PHONE" "$PWD/try-ios"
+      - name: The Rust tests in the simulator
+        if: always() && env.PHONE != ''
+        run: |
+          mobile/core/tests.sh aarch64-apple-ios-sim tests-ios
+          failed=0
+          for program in tests-ios/*; do echo "== $program"; xcrun simctl spawn "$PHONE" "$PWD/$program" || { echo "FAILED: $program"; failed=1; }; done
+          exit $failed
 
   android:
     name: Android
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    env:
+      JNA: 5.19.1
+      JNA_SHA1: ca303052cd617c1af2e2c8d344c98a706fb63143
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with: { persist-credentials: false }
       - run: rustup toolchain install "$RUST" --profile minimal --target aarch64-linux-android,x86_64-linux-android && rustup default "$RUST"
-      - run: ls "$ANDROID_HOME/ndk"; env | grep -i android; cat "$ANDROID_NDK_LATEST_HOME/source.properties"
-      - run: |
-          bin=$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin
-          for t in aarch64 x86_64; do
-            T=$(echo "${t}_linux_android" | tr a-z A-Z)
-            { echo "CC_${t}_linux_android=$bin/${t}-linux-android26-clang"
-              echo "AR_${t}_linux_android=$bin/llvm-ar"
-              echo "CARGO_TARGET_${T}_LINKER=$bin/${t}-linux-android26-clang"; } >> "$GITHUB_ENV"
-          done
-      - run: cargo build --locked --keep-going -p fnq-core --target aarch64-linux-android
-      - if: always()
-        run: cargo test --locked --no-run -p fnq-core --target x86_64-linux-android
+      - run: mobile/core/build-android.sh && du -h mobile/core/out/android/jniLibs/*/*
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with: { name: core-android, path: mobile/core/out/android, retention-days: 14 }
+      - name: Try the finished core in Kotlin
+        run: |
+          curl -fsSL --retry 3 -o jna.jar "https://repo1.maven.org/maven2/net/java/dev/jna/jna/$JNA/jna-$JNA.jar"
+          echo "$JNA_SHA1  jna.jar" | sha1sum -c - && sha256sum jna.jar
+          kotlinc $(find mobile/core/out/android/kotlin -name '*.kt') mobile/core/try/Try.kt -cp jna.jar -include-runtime -d try.jar
+          java -Djna.library.path=target/debug -cp try.jar:jna.jar TryKt
+      - name: The Rust tests on this computer, with both languages built in
+        if: always()
+        run: cargo test --locked -p fnq-phone --features bindings
+      - name: The Rust tests for the emulator
+        if: always()
+        run: |
+          source mobile/core/ndk.sh
+          mobile/core/tests.sh x86_64-linux-android tests-android
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        if: always()
+        with: { name: tests-android, path: tests-android, retention-days: 3 }
+
+  emulator:
+    name: Emulator, ${{ matrix.name }}
+    needs: android
+    if: always() && needs.android.result != 'cancelled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Android 8, api: android-26, tag: google_apis, image: google_apis/x86_64-26_r16.zip, sha1: 0eb13cc91cf164b617eaf85e4030289cb18189de }
+          - { name: pages of 16 KB, api: android-35, tag: google_apis_ps16k, image: google_apis/x86_64-ps16k-35_r05.zip, sha1: d709cf26b375abecfbbf5803afd20749ddfa2865 }
+    env:
+      EMULATOR: emulator-linux_x64-16970787.zip
+      EMULATOR_SHA1: 5f7314368fc6c05c937f6991bb4106214dc389e7
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false, sparse-checkout: mobile/core }
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: tests-android, path: tests-android }
+      - name: Get the emulator and the phone
+        run: |
+          from=https://dl.google.com/android/repository
+          curl -fsSL --retry 3 -o emulator.zip "$from/$EMULATOR" & curl -fsSL --retry 3 -o image.zip "$from/sys-img/${{ matrix.image }}" & wait
+          printf '%s  %s\n' "$EMULATOR_SHA1" emulator.zip "${{ matrix.sha1 }}" image.zip | sha1sum -c -
+          sha256sum emulator.zip image.zip
+          to=$ANDROID_HOME/system-images/${{ matrix.api }}/${{ matrix.tag }}
+          mkdir -p "$to" && unzip -q image.zip -d "$to" && unzip -q emulator.zip -d "$ANDROID_HOME" && rm ./*.zip
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Start it
+        run: |
+          image=system-images/${{ matrix.api }}/${{ matrix.tag }}/x86_64
+          mkdir -p ~/.android/avd/fnq.avd
+          printf 'path=%s\n' "$HOME/.android/avd/fnq.avd" > ~/.android/avd/fnq.ini
+          printf '%s\n' abi.type=x86_64 hw.cpu.arch=x86_64 hw.cpu.ncore=4 hw.ramSize=3072 disk.dataPartition.size=4G "image.sysdir.1=$image/" "tag.id=${{ matrix.tag }}" > ~/.android/avd/fnq.avd/config.ini
+          "$ANDROID_HOME/emulator/emulator" -avd fnq -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect > emulator.log 2>&1 &
+          timeout 600 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { cat emulator.log; exit 1; }
+          "$ANDROID_HOME/platform-tools/adb" shell 'getprop ro.build.version.release; getconf PAGE_SIZE'
+      - run: PATH=$ANDROID_HOME/platform-tools:$PATH mobile/core/on-android.sh tests-android

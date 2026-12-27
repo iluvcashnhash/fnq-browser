@@ -4,6 +4,9 @@
 //! [`fnq_core::api`], the same that the extension on a computer speaks. Calls block, so the apps make them away
 //! from their interface.
 
+#[cfg(feature = "bindings")]
+uniffi::setup_scaffolding!();
+
 mod copy;
 
 pub use copy::{Copy, Taken, copies, take_copy};
@@ -23,6 +26,7 @@ use zeroize::Zeroizing;
 
 /// What went wrong. The interface picks its words by the code.
 #[derive(Debug, thiserror::Error)]
+#[cfg_attr(feature = "bindings", derive(uniffi::Error))]
 pub enum Failure {
     #[error("{code}: {message}")]
     Failed { code: String, message: String },
@@ -39,6 +43,7 @@ impl From<Error> for Failure {
 }
 
 /// A key for new data. The app keeps it where only this phone can read it.
+#[cfg_attr(feature = "bindings", uniffi::export)]
 pub fn new_key() -> Vec<u8> {
     let mut key = vec![0; 32];
     // Without true chance there is no key, and a weak one must never be handed out.
@@ -46,6 +51,7 @@ pub fn new_key() -> Vec<u8> {
     key
 }
 
+#[cfg_attr(feature = "bindings", uniffi::export)]
 pub fn version() -> String {
     env!("CARGO_PKG_VERSION").into()
 }
@@ -79,12 +85,15 @@ impl Desktop for Phone {
 }
 
 /// Open data.
+#[cfg_attr(feature = "bindings", derive(uniffi::Object))]
 pub struct Core {
     store: Mutex<Store>,
 }
 
+#[cfg_attr(feature = "bindings", uniffi::export)]
 impl Core {
     /// Opens the data in a folder, or makes new data there. It never makes new data in the place of old.
+    #[cfg_attr(feature = "bindings", uniffi::constructor)]
     pub fn open(dir: String, key: Vec<u8>) -> std::result::Result<Arc<Core>, Failure> {
         let (dir, key) = (PathBuf::from(dir), Zeroizing::new(key));
         let data = dir.join("data.fnq");
