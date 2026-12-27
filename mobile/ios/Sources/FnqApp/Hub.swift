@@ -209,7 +209,7 @@ struct Typing: Equatable {
         trail.go(place)
         arrived()
     }
-    private func arrived() { if case .page(let id) = place { tabs.select(id); sleepOthers() } }
+    private func arrived() { if case .page(let id) = place { tabs.select(id); pages[id]?.wake(); sleepOthers() } }
     func back() {
         if typing != nil { typing = nil; return }
         if case .page = place, let page, page.canGoBack { page.goBack(); return }

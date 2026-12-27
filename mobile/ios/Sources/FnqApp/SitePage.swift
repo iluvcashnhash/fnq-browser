@@ -47,6 +47,7 @@ public enum SelectedAction { case board, search }
     public private(set) var wanted: URL?
     public var blocked: Int { stopped.count }
     private var stopped: Set<String> = []
+    @ObservationIgnored private var gone = false
 
     public init(id: String, isPrivate: Bool, configuration: WKWebViewConfiguration, shield: Shield) {
         (self.id, self.isPrivate, self.shield) = (id, isPrivate, shield)
@@ -101,6 +102,8 @@ public enum SelectedAction { case board, search }
         view.findInteraction?.presentFindNavigator(showingReplace: false)
         #endif
     }
+    /// Someone looks at the page again.
+    func wake() { if gone { gone = false; view.reload() } }
     public func goBack() { problem = nil; view.goBack() }
     public func goForward() { problem = nil; view.goForward() }
     public func end() {
@@ -210,8 +213,8 @@ extension SitePage: WKNavigationDelegate {
         }
         host?.pageChanged(self)
     }
-    /// The system took the memory of this page away.
-    public func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { reload() }
+    /// The system took the memory of this page away. One that nobody sees waits, or all of them would ask for memory again at once.
+    public func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { if webView.window == nil { gone = true } else { reload() } }
 }
 
 extension SitePage: WKUIDelegate {
