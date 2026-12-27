@@ -93,6 +93,7 @@ test("a dropped file goes to the shelf, an unknown one is refused in words", asy
   }, [name, content]);
   await drop("notes.md", "# Заметки\n\nТекст с **жирным** словом.");
   await until(async () => (await books()).length === 5, "the dropped book is there");
+  await home.locator(".toast.show").getByText(await text("bookAdded", "notes")).waitFor(); // its message must not cover the next one
   await drop("broken.epub", "PK not an archive");
   await home.locator(".toast.show").getByText("broken.epub").waitFor();
   await drop("song.xyz", "la la");
