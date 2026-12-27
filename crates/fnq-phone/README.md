@@ -44,7 +44,7 @@ let answer = core.ask(request: #"{"op":"folder_list"}"#)     // {"ok":…} or {"
 
 ### Errors
 
-A failure is `Failure.Failed` with a `code` for the app's words and a text for the log. The text may hold paths of the phone, so it is not for reports.
+A failure is `Failure.Failed` with a `code` for the app's words and a `reason` for the log. The reason may hold paths of the phone, so it is not for reports.
 
 | Code | When |
 |---|---|
@@ -52,7 +52,6 @@ A failure is `Failure.Failed` with a `code` for the app's words and a text for t
 | `decrypt` | The key does not fit the data, or the data was changed. |
 | `data_missing` | `data.files` has files, but the database that names them is gone or empty. |
 | `invalid` | A key that has not 32 bytes; a request that fnq does not know. |
-| `newer` | A newer fnq has written the data. |
 | `storage` | The disk is full or the database cannot be read. |
 | `only_computer` | Only fnq on a computer can do this. |
 | `not_found`, `conflict`, … | Answers of the core, see `Error::code` in `fnq-core`. The extension's messages have words for them: `error_<code>`. |

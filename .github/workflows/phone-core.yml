@@ -60,7 +60,7 @@ jobs:
     timeout-minutes: 45
     env:
       JNA: 5.19.1
-      JNA_SHA1: ca303052cd617c1af2e2c8d344c98a706fb63143
+      JNA_SHA256: 4fb141dd8ef6b0585ffceea4bc49602fbc6312fa977e2c488794ea3e6aafecae
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with: { persist-credentials: false }
@@ -71,7 +71,7 @@ jobs:
       - name: Try the finished core in Kotlin
         run: |
           curl -fsSL --retry 3 -o jna.jar "https://repo1.maven.org/maven2/net/java/dev/jna/jna/$JNA/jna-$JNA.jar"
-          echo "$JNA_SHA1  jna.jar" | sha1sum -c - && sha256sum jna.jar
+          echo "$JNA_SHA256  jna.jar" | sha256sum -c -
           kotlinc $(find mobile/core/out/android/kotlin -name '*.kt') mobile/core/try/Try.kt -cp jna.jar -include-runtime -d try.jar
           java -Djna.library.path=target/debug -cp try.jar:jna.jar TryKt
       - name: The Rust tests on this computer, with both languages built in

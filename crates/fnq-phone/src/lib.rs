@@ -28,12 +28,13 @@ use zeroize::Zeroizing;
 #[derive(Debug, thiserror::Error)]
 #[cfg_attr(feature = "bindings", derive(uniffi::Error))]
 pub enum Failure {
-    #[error("{code}: {message}")]
-    Failed { code: String, message: String },
+    /// `reason` is for the log. It cannot be called `message`, which every error of Kotlin has already.
+    #[error("{code}: {reason}")]
+    Failed { code: String, reason: String },
 }
 
-fn fail(code: &str, message: impl ToString) -> Failure {
-    Failure::Failed { code: code.into(), message: message.to_string() }
+fn fail(code: &str, reason: impl ToString) -> Failure {
+    Failure::Failed { code: code.into(), reason: reason.to_string() }
 }
 
 impl From<Error> for Failure {
@@ -125,7 +126,7 @@ fn answer(work: impl FnOnce() -> std::result::Result<Value, Failure>) -> String 
     let done = catch_unwind(AssertUnwindSafe(work)).unwrap_or_else(|_| Err(fail("storage", "fnq made a mistake")));
     match done {
         Ok(value) => json!({ "ok": value }),
-        Err(Failure::Failed { code, message }) => json!({ "error": { "code": code, "message": message } }),
+        Err(Failure::Failed { code, reason }) => json!({ "error": { "code": code, "message": reason } }),
     }
     .to_string()
 }
