@@ -88,7 +88,7 @@ There is no choice: WebKit (`WKWebView`). Apple allows other engines only in the
 
 Errors keep the codes of `fnq_core::Error::code`. Calls block, and the apps make them away from the interface.
 
-A phone has no `sandbox-exec`. A backup or a book is somebody else's file until it is proven, so parsing stays in safe Rust (`unsafe_code = "forbid"`), under limits of size. Before books come to the phone, their reader gets a process of its own on Android (`isolatedProcess`).
+A phone has no `sandbox-exec`. A backup or a book is somebody else's file until it is proven, so parsing stays in safe Rust (`unsafe_code = "forbid"`), under limits of size. Before books come to the phone, their reader gets a process of its own on Android (`isolatedProcess`). `fnq-shut`, which shuts the reader in on computers, refuses on a phone and does not pretend; only the program of `fnq-book` calls it, the library does not. So the first version does not link `fnq-book` at all, and a test of `fnq-phone` holds that. An iPhone app cannot start a process of its own: how a book is shut in there is open, and books do not come to the iPhone until it is settled.
 
 ## Joining two states
 
@@ -176,7 +176,7 @@ The owner chose on 2026-12-27:
 
 Still the owner's, asked when the time comes: the paid Apple program, the permission for app stores in the license, how the app gets onto the iPhone for the first trial (Xcode 26.3 on the Mac, or a file built at GitHub), the key that signs the Android app, any release.
 
-The builder chose: native apps over one Rust core; the canvas of the boards as the page of the computer; Noise for the connection; history and open tabs are not exchanged; phone branches start from `f463140`, the newest commit that is public already, so that the prepared release stays where it is.
+The builder chose: native apps over one Rust core; the canvas of the boards as the page of the computer; Noise for the connection; history and open tabs are not exchanged; phone branches start from `7e4dc24`, the tip of `feat/port-programs`. They first started from `f463140`; but `fnq-core` there has code for the Mac only that is not gated (`quarantine.rs`), so it would not compile for a phone, and the port has gated it. The port is public at GitHub already, with the three commits of the prepared release inside it, so starting there publishes nothing new. The port is not merged anywhere yet: if it changes, the phone branches merge the change in.
 
 ## Facts and where they come from
 
