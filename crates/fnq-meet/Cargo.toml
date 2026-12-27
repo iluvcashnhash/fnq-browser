@@ -1,0 +1,25 @@
+[package]
+name = "fnq-meet"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+fnq-core = { path = "../fnq-core" }
+serde.workspace = true
+# Numbers must come back exactly as they were written, or every place on a board looks changed.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+thiserror.workspace = true
+base64 = "0.22"
+rusqlite = { version = "0.37", features = ["bundled"] }
+sha2 = "0.10"
+zeroize = { version = "1", features = ["serde"] }
+# The Noise protocol. Pinned: 0.10.2 and 0.10.3 mended security, and nobody has audited it.
+snow = { version = "=0.10.3", default-features = false, features = ["std", "use-chacha20poly1305", "use-curve25519", "use-getrandom", "use-sha2"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

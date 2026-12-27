@@ -15,6 +15,7 @@ mod picture;
 pub mod quarantine;
 pub mod replay;
 pub mod reshape;
+pub mod rows;
 pub mod search;
 pub mod shelf;
 pub mod stats;
