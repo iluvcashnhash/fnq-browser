@@ -68,7 +68,9 @@
       // A card shows its buttons, and the page takes a hand that draws for one at work, only from now on.
       return;
     }
-    if (down.size !== 2 || !first || !joins()) return;
+    if (down.size !== 2) return;
+    if (!first) { pair = measure(); return; } // one of the two has left and come back
+    if (!joins()) return;
     clearTimeout(first.timer);
     if (first.given) {
       // Back to where it began, so that nothing has moved, and then it was never meant.
@@ -101,7 +103,7 @@
   for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => {
     if (copies.has(e) || !down.has(e.pointerId)) return;
     down.delete(e.pointerId);
-    if (!first || e.pointerId !== first.start.pointerId) { swallow(e); if (!down.size) pair = null; return; }
+    if (!first || e.pointerId !== first.start.pointerId) { swallow(e); pair = null; return; }
     clearTimeout(first.timer);
     const { start, given, long } = first;
     if (given) { first = null; return; }

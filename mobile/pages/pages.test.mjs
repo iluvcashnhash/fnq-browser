@@ -222,6 +222,9 @@ test("a file that is too large to hand over is refused in words", async () => {
     return chrome.tabs.create({ url }).then(() => "opened", (e) => e.code);
   });
   assert.equal(said, "phone_large");
+  // Saving goes through a link, where nobody waits for an answer.
+  await page.evaluate(() => Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([new Uint8Array(33 * 1024 * 1024)])), download: "a.zip" }).click());
+  await page.locator(".toast.show", { hasText: "32 МБ" }).waitFor();
   assert.equal(of("phone_open").length, 0);
 });
 
@@ -338,6 +341,37 @@ test("two fingers zoom and move the board, and nothing else happens", only("chro
   }
   const [{ x, y }] = await all();
   assert.deepEqual([x, y], [0, 0]);
+});
+
+test("a finger that leaves and comes back goes on zooming, without a jump", only("chromium"), async () => {
+  await core.made("card_create", { ...fields, title: "Стоит", x: 0, y: 0 });
+  const { page, context } = await phone();
+  await card(page, "Стоит").waitFor();
+  const touch = await hand(context, page);
+  await touch.down([100, 300], [200, 400]);
+  await touch.move([100, 300], [220, 420]);
+  await touch.up([100, 300]);
+  const before = await card(page, "Стоит").boundingBox();
+  await touch.down([30, 200], [220, 420]); // the other one comes back somewhere else
+  await touch.move([30, 200], [222, 422]);
+  const now = await card(page, "Стоит").boundingBox();
+  assert.ok(Math.hypot(now.x - before.x, now.y - before.y) < 10, "no jump");
+  await touch.move([30, 200], [300, 520]);
+  assert.ok((await card(page, "Стоит").boundingBox()).width > now.width + 10, "it zooms again");
+  await touch.up();
+});
+
+test("a finger works on links, boxes and buttons of cards", only("chromium"), async () => {
+  await core.made("card_create", { ...fields, title: "Дела", body: "- [ ] Глава\n\n[сайт](https://example.com/)", x: 0, y: 0 });
+  const { page, context, of } = await phone({ answer: app });
+  const touch = await hand(context, page);
+  const tap = async (place) => { const b = await place.boundingBox(); await touch.down([b.x + b.width / 2, b.y + b.height / 2]); await touch.up(); };
+  await card(page, "Дела").waitFor();
+  await tap(page.locator(".text a"));
+  await until(() => of("phone_open").length === 1, "the link opens");
+  await tap(page.locator(".text input"));
+  await until(async () => (await all())[0].body.startsWith("- [x]"), "the box is ticked");
+  assert.equal(await page.locator("#editor").isVisible(), false);
 });
 
 test("a second finger that comes late does not lose what the first one does", only("chromium"), async () => {

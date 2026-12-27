@@ -67,17 +67,21 @@
     if (blob.size > MOST) throw failed("phone_large", `${blob.size} bytes`);
     return ask({ op: "phone_open", url: await text(blob), ...(name ? { name } : {}) });
   }
-  // The page says itself what went wrong with its own requests, but not with a link.
-  const quietly = (work) => work.catch((e) => console.warn("fnq:", e.code, e.message));
+  /** The page says itself what went wrong with its own requests, but nobody waits for a link. */
+  const orSay = (work) => work.catch(async (e) => {
+    console.warn("fnq:", e.code, e.message);
+    const { explain, toast } = await import("./lib/ui.js");
+    toast(explain(e));
+  });
   const click = HTMLElement.prototype.click;
   HTMLAnchorElement.prototype.click = function () {
-    if (this.hasAttribute("download")) quietly(open(this.href, this.download)); else click.call(this);
+    if (this.hasAttribute("download")) orSay(open(this.href, this.download)); else click.call(this);
   };
   addEventListener("click", (e) => {
     const link = e.target.closest?.("a[href]");
     if (!link || e.defaultPrevented) return;
     e.preventDefault(); // nothing takes the place of the board
-    if (/^(https?|mailto|tel):/.test(link.href)) quietly(open(link.href));
+    if (/^(https?|mailto|tel):/.test(link.href)) orSay(open(link.href));
   });
 
   /* ---------- what the page keeps ---------- */
