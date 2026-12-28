@@ -36,7 +36,10 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with: { persist-credentials: false }
       - name: Get the lists and XcodeGen, and start a simulator
+        id: ready
         run: |
+          # What the core is made of. `hashFiles` took more than two minutes for it on a slow machine and gave up.
+          echo "core=$(cd ../.. && git ls-tree -r HEAD Cargo.lock Cargo.toml crates mobile/core/build-ios.sh | grep -v '\.md$' | shasum -a 256 | cut -c 1-40)" >> "$GITHUB_OUTPUT"
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN/xcodegen.zip"
           echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP" && echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
@@ -53,8 +56,9 @@ jobs:
           path: |
             mobile/core/out/ios
             target/debug/examples/talk
-          key: core-ios-${{ env.RUST }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'crates/**', 'mobile/core/build-ios.sh') }}-2
+          key: core-ios-${{ env.RUST }}-${{ steps.ready.outputs.core }}
       - name: Build the core
+        id: made
         if: "steps.core.outputs.cache-hit != 'true'"
         run: |
           rustup toolchain install "$RUST" --profile minimal --target aarch64-apple-ios,aarch64-apple-ios-sim && rustup default "$RUST"
@@ -73,7 +77,7 @@ jobs:
         run: tools/shared.sh && FNQ_TALK="$GITHUB_WORKSPACE/target/debug/examples/talk" tools/check.sh
       - name: Build the app
         # Also after a failed test, so that one run says everything.
-        if: "!cancelled()"
+        if: "!cancelled() && steps.core.outcome == 'success' && steps.made.outcome != 'failure'"
         id: build
         run: |
           tools/project.sh
