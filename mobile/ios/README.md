@@ -63,7 +63,7 @@ With the paid program (99 dollars a year) come TestFlight, installs for a year, 
 
 ## Blocking
 
-`tools/lists.sh` puts EasyList and EasyPrivacy together from their sources. © [The EasyList authors](https://easylist.to/), taken under CC BY-SA 3.0. The app names them, and the lists with their license lie in the app. The phone turns them into rules of WebKit at the first start and keeps the result. On GitHub's Macs that took 36 to 74 seconds; until then nothing is blocked, and the shield is pale.
+`tools/lists.sh` puts EasyList and EasyPrivacy together from their sources. © [The EasyList authors](https://easylist.to/), taken under CC BY-SA 3.0. The app names them, and the lists with their license lie in the app. The phone turns them into rules of WebKit at the first start and keeps the result. On GitHub's Macs that took 28 to 84 seconds; until then nothing is blocked, and the shield is pale.
 
 - What WebKit cannot do is left out: popups, scriptlets, `:has-text` and the like. Of the lists taken now, 113,380 rules block, 1,416 allow, 24,038 hide something, and 3,970 lines are left out.
 - **The count shows only what surely was blocked:** a picture, script, style or film that failed to load and that a rule of the lists names. Requests of scripts, frames and fonts are blocked but not counted, because WebKit tells nobody about them.
