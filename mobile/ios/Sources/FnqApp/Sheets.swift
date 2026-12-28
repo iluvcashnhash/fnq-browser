@@ -193,7 +193,7 @@ struct Between: View { var body: some View { Color.line.frame(height: 1).padding
             }
         }) {
             if hub.history.visits.isEmpty { Empty(text: words("historyEmpty")) } else {
-                TextField(words("searchHistory"), text: $text).textFieldStyle(.plain).autocorrectionDisabled().padding(.horizontal, 14).frame(minHeight: 44).background(Color.raised, in: RoundedRectangle(cornerRadius: 14)).padding(.horizontal, 20).padding(.vertical, 8)
+                TextField(words("searchHistory"), text: $text).textFieldStyle(.plain).autocorrectionDisabled().padding(.horizontal, 14).frame(minHeight: 44).background(Color.raised, in: RoundedRectangle(cornerRadius: 14)).padding(.horizontal, 20).padding(.vertical, 8).accessibilityIdentifier("history-search")
                 if found.isEmpty { Empty(text: words("nothingFound")) }
                 let days = Dictionary(grouping: found) { Calendar.current.startOfDay(for: $0.when) }.sorted { $0.key > $1.key }
                 List {

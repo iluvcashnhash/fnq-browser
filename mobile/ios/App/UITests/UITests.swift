@@ -180,7 +180,7 @@ import XCTest
         visit("cookie.html")
         wait(app.webViews.staticTexts["Первый раз"])
         tap("star"); tap("tabs"); tap("key-lock"); tap("key-plus")
-        func open() { wait(app.descendants(matching: .any)["typing"].firstMatch).typeText("\(Self.site)/cookie.html\n") }
+        func open() { wait(app.descendants(matching: .any)["typing"].firstMatch).typeText("\(Self.site)/secret.html\n") }
         open()
         wait(app.webViews.staticTexts["Первый раз"])
         picture("private-page")
@@ -189,7 +189,16 @@ import XCTest
         tap("tabs"); tap("key-close"); tap("key-plus"); open()
         wait(app.webViews.staticTexts["Первый раз"])
         tap("key-more"); tap("open-history")
-        XCTAssertEqual(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'cookie' OR label CONTAINS 'Память'")).allElementsBoundByIndex.filter { $0.isHittable }.count, 1, "only the ordinary visit")
+        // The ordinary visit is there, and the private page, which has an address of its own, is not to be found.
+        wait(text("Память"))
+        let search = wait(app.descendants(matching: .any)["history-search"].firstMatch)
+        search.tap()
+        search.typeText("cookie")
+        wait(text("Память"))
+        picture("history-ordinary")
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "secret")
+        wait(text("Ничего не нашлось"))
+        picture("history-private")
     }
 
     func testDownloads() {
