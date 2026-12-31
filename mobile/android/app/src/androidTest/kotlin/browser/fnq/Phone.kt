@@ -3,6 +3,7 @@ package browser.fnq
 import android.content.Context
 import android.content.Intent
 import android.graphics.Point
+import android.graphics.Rect
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.view.View
@@ -41,8 +42,15 @@ object Phone {
     fun until(what: String, time: Long = LONG, true_: () -> Boolean) {
         val end = System.currentTimeMillis() + time
         while (System.currentTimeMillis() < end) { if (true_()) return; Thread.sleep(100) }
-        picture("failed-${what.replace(Regex("[^A-Za-zА-Яа-я0-9]+"), "-")}")
+        lost("failed", what)
         throw AssertionError("not in time: $what")
+    }
+    /** What a person would have seen at this moment, what TalkBack would have, and what the sites were asked for. */
+    private fun lost(kind: String, what: String) {
+        val name = "$kind-${what.replace(Regex("[^A-Za-zА-Яа-я0-9]+"), "-").trim('-').take(60)}"
+        picture(name)
+        runCatching { device.dumpWindowHierarchy(File(pictures, "$name.xml")) }
+        note(name, TestWeb.asked.joinToString("\n") { "${it.how} ${it.host}${it.path}" })
     }
 
     fun start(intent: Intent = Intent(Intent.ACTION_MAIN)) {
@@ -50,11 +58,23 @@ object Phone {
         until("the app is open") { main { browser.store != null } && device.hasObject(By.pkg(context.packageName)) }
         until("the blocker is there") { main { browser.engine.blocker != null } }
     }
-    fun boardAsList() { find(tag("canvas")); press(named(R.string.more)); press(line(R.string.as_list)); find(tag("cards")) }
+    /** The board is drawn by the engine, so that it is there is not enough: something has to be seen on it. */
+    fun canvas() {
+        find(tag("canvas"))
+        until("something is seen on the canvas") { colours(find(tag("canvas")).visibleBounds) > 2 }
+    }
+    private fun colours(at: Rect): Int {
+        val whole = test.uiAutomation.takeScreenshot() ?: return 0
+        val seen = HashSet<Int>()
+        for (y in at.top until minOf(at.bottom, whole.height) step 7) for (x in at.left until minOf(at.right, whole.width) step 7) seen += whole.getPixel(x, y)
+        whole.recycle()
+        return seen.size
+    }
+    fun boardAsList() { canvas(); press(named(R.string.more)); press(line(R.string.as_list)); find(tag("cards")) }
     fun open(url: String) = start(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 
     fun tag(name: String): BySelector = By.res(name)
-    fun find(what: BySelector, time: Long = LONG): UiObject2 = device.wait(Until.findObject(what), time) ?: run { picture("missing"); throw AssertionError("not on the screen: $what") }
+    fun find(what: BySelector, time: Long = LONG): UiObject2 = device.wait(Until.findObject(what), time) ?: run { lost("missing", "$what"); throw AssertionError("not on the screen: $what") }
     fun press(what: BySelector) {
         // What moves on the screen can be gone between finding and pressing.
         repeat(3) { try { find(what).click(); return } catch (_: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(300) } }
@@ -64,7 +84,14 @@ object Phone {
     /** A key or line by its name, as TalkBack reads it. */
     fun named(id: Int, vararg with: Any): BySelector = By.desc(word(id, *with))
     fun line(id: Int, vararg with: Any): BySelector = By.text(word(id, *with))
-    fun type(field: String, words: String, go: Boolean = true) { find(tag(field)); device.waitForIdle(); find(tag(field)).text = words; if (go) { Thread.sleep(300); device.pressEnter() } }
+    /** A field gets its words only after it was pressed: without that the key "Enter" would go elsewhere. */
+    fun type(field: String, words: String, go: Boolean = true) {
+        find(tag(field)); device.waitForIdle()
+        if (!find(tag(field)).isFocused) press(tag(field))
+        until("$field can be written in") { find(tag(field)).isFocused }
+        find(tag(field)).text = words
+        if (go) { Thread.sleep(300); device.pressEnter() }
+    }
 
     fun activity() = main { ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).firstOrNull() }
     private fun engineView(from: View): GeckoView? = from as? GeckoView ?: (from as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { engineView(g.getChildAt(it)) } }

@@ -27,6 +27,9 @@ run() { # <class#name> <fresh: yes|no> <key=value>...
     "$adb" logcat -d -v brief > "$out/$name.log" 2> /dev/null
   fi
   "$adb" pull "/sdcard/Android/data/$app/files/pictures/." "$out" > /dev/null 2>&1
+  # The same thing can be missing in several tests.
+  local one
+  for one in "$out"/failed-* "$out"/missing-*; do [ ! -e "$one" ] || mv "$one" "$out/$name--${one##*/}"; done
 }
 for one in "$@"; do
   read -ra parts <<< "$one"

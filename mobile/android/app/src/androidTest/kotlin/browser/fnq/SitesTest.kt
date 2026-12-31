@@ -89,10 +89,9 @@ class SitesTest {
         Phone.main { browser.engine.core = Core { asked.incrementAndGet(); real.ask(it) } }
         try {
             TestWeb.page("hostile.example/") {
-                """<title>hostile</title><iframe id=f src="${home[0]}board.html"></iframe><script src="${home[0]}transport.js" onload="tell('script','loaded')" onerror="tell('script','no')"></script>
+                // The page has its voice before it tries anything, because a script that is refused says so at once.
+                """<title>hostile</title><script>function tell(what, how) { fetch('/report?' + what + '=' + encodeURIComponent(how)); }</script><iframe id=f src="${home[0]}board.html"></iframe><script src="${home[0]}transport.js" onload="tell('script','loaded')" onerror="tell('script','no')"></script>
                 <script>
-                  const got = [];
-                  function tell(what, how) { fetch('/report?' + what + '=' + encodeURIComponent(how)); }
                   tell('runtime', typeof browser + ',' + typeof chrome + ',' + typeof fnqTransport);
                   addEventListener('message', (e) => tell('message', JSON.stringify(e.data)));
                   fetch('${home[0]}transport.js').then((r) => r.text()).then(() => tell('fetch', 'read'), () => tell('fetch', 'no'));

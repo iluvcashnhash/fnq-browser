@@ -87,6 +87,7 @@ class PicturesTest {
         Phone.main { browser.go(Place.OnBoard(board)) }
         Phone.find(Phone.tag("board"))
         Phone.until("the canvas is drawn") { Phone.main { (browser.canvas?.drawn ?: 0) > 0 } }
+        Phone.canvas()
         Thread.sleep(1_500)
         Phone.picture("$mark-6-board")
         Phone.boardAsList(); Phone.find(By.text("Денеб"))
