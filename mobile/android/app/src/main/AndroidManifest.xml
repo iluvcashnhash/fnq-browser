@@ -53,8 +53,10 @@
             </intent-filter>
         </activity>
 
+        <!-- Each thing shared has a sheet of its own. Otherwise Android takes a second one for the first, and it is lost. -->
         <activity
             android:name=".ShareActivity"
+            android:documentLaunchMode="always"
             android:excludeFromRecents="true"
             android:exported="true"
             android:taskAffinity=""

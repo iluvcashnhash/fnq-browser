@@ -29,9 +29,10 @@ class ShareActivity : ComponentActivity() {
         val what = if (intent.action == Intent.ACTION_SEND) Shared.of(intent.getStringExtra(Intent.EXTRA_SUBJECT), intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()) else null
         if (what == null) return finish()
         val browser = (application as FnqApp).browser
-        browser.notice = null
         setContent {
             var sent by remember { mutableStateOf(false) }
+            // Only the outcome of this very thing closes the sheet, not a line that was there before.
+            fun send(how: () -> Unit) { browser.notice = null; sent = true; how() }
             val notice = browser.notice
             if (sent && notice != null) {
                 val text = notice.code?.let { errorText(it) } ?: if (notice.word.isEmpty()) stringResource(notice.text) else stringResource(notice.text, notice.word)
@@ -42,8 +43,8 @@ class ShareActivity : ComponentActivity() {
                     val broken = browser.broken
                     if (broken != null) { Words(errorText(broken)); Wide(stringResource(R.string.try_again), onClick = browser::openStore) }
                     else if (browser.store != null) when (what) {
-                        is Shared.Page -> { Words(what.site.title, lines = 2); PickFolder(browser, R.string.save_into, board = false) { it?.let { to -> sent = true; browser.addTo(to, what.site) } } }
-                        is Shared.Words -> { Words(what.text, lines = 4); PickFolder(browser, R.string.to_which_board, board = true) { sent = true; browser.note(it, what.text) } }
+                        is Shared.Page -> { Words(what.site.title, lines = 2); PickFolder(browser, R.string.save_into, board = false) { it?.let { to -> send { browser.addTo(to, what.site) } } } }
+                        is Shared.Words -> { Words(what.text, lines = 4); PickFolder(browser, R.string.to_which_board, board = true) { send { browser.note(it, what.text) } } }
                     }
                 }
             }
