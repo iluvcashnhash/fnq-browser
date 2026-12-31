@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Puts the layer that lies on Helium together: fnq's patches, its own source files, and its extension as a part of the browser.
 
-Usage: layer.py <new folder> [<number of the build>]
+Usage: layer.py [--linux] <new folder> [<number of the build>]
+With --linux the patches in engine/linux/patches come after the others.
 """
 import base64
 import json
@@ -37,7 +38,10 @@ def update_key():
 
 
 def main():
-    out, build = Path(sys.argv[1]), sys.argv[2] if len(sys.argv) > 2 else ""
+    args = sys.argv[1:]
+    if linux := args[0] == "--linux":
+        args.pop(0)
+    out, build = Path(args[0]), args[1] if len(args) > 1 else ""
     out.mkdir(parents=True)
     shutil.copytree(ENGINE / "patches", out / "patches")
     updates = out / "patches/updates.patch"
@@ -45,6 +49,12 @@ def main():
     if text.count("@FNQ_UPDATE_KEY@") != 1:
         sys.exit(f"{updates} has no place for the key")
     updates.write_text(text.replace("@FNQ_UPDATE_KEY@", update_key()), encoding="utf-8")
+    if linux:
+        own = ENGINE / "linux/patches"
+        for name in (own / "series").read_text().split():
+            shutil.copy(own / name, out / "patches")
+        with (out / "patches/series").open("a") as series:
+            series.write((own / "series").read_text())
     shutil.copytree(ENGINE / "chromium", out / "chromium")
     extension = out / "chromium/third_party/fnq/extension"
     shutil.copytree(ENGINE.parent / "extension", extension, ignore=shutil.ignore_patterns(".*"))

@@ -1,0 +1,41 @@
+Finds fnq's program in the folder fnq/ next to the browser on Linux. Comes after fnq-program.patch.
+
+--- a/chrome/browser/extensions/api/messaging/launch_context.cc
++++ b/chrome/browser/extensions/api/messaging/launch_context.cc
+@@ -227,7 +227,7 @@ LaunchContext::BackgroundLaunchResult LaunchContext::LaunchInBackground(
+     // manifest file. On all other platforms the path must be absolute.
+ #if BUILDFLAG(IS_WIN)
+     host_path = manifest_path.DirName().Append(host_path);
+-#elif BUILDFLAG(IS_MAC)
++#elif BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
+     // The same for a program inside the app, which can lie in any folder.
+     host_path =
+         base::MakeAbsoluteFilePath(manifest_path.DirName().Append(host_path));
+--- a/chrome/browser/extensions/api/messaging/launch_context_posix.cc
++++ b/chrome/browser/extensions/api/messaging/launch_context_posix.cc
+@@ -7,6 +7,7 @@
+ #include <memory>
+ #include <utility>
+ 
++#include "base/base_paths.h"
+ #include "base/command_line.h"
+ #include "base/files/file_util.h"
+ #include "base/files/scoped_file.h"
+@@ -58,6 +59,17 @@ base::FilePath LaunchContext::FindManifest(const std::string& host_name,
+   result.clear();
+ #endif
+ 
++#if BUILDFLAG(IS_LINUX)
++  // The same here: fnq's program lies in a folder next to the browser.
++  if (base::PathService::Get(base::DIR_EXE, &result)) {
++    result = result.Append("fnq").Append(host_name + ".json");
++    if (base::PathExists(result)) {
++      return result;
++    }
++  }
++  result.clear();
++#endif
++
+   if (allow_user_level_hosts) {
+     result = FindManifestInDir(chrome::DIR_USER_NATIVE_MESSAGING, host_name);
+   }

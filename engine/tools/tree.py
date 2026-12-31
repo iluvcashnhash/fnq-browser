@@ -2,7 +2,7 @@
 """Makes a small Chromium tree with only the files that fnq's patches touch, each with Helium's patches in it.
 
 A whole Chromium needs more than a hundred gigabytes. This is enough to write a patch and to see that it applies.
-Usage: tree.py <checkout of helium-macos> <new folder> <file>...
+Usage: tree.py <checkout of helium-macos or helium-linux> <new folder> <file>...
 """
 import re
 import subprocess
@@ -46,7 +46,8 @@ def main():
 
     with ThreadPoolExecutor(8) as pool:
         list(pool.map(fetch, wanted))
-    for folder in (helium / "helium-chromium/patches", helium / "patches"):
+    # helium-linux has no patches of its own.
+    for folder in filter(Path.exists, (helium / "helium-chromium/patches", helium / "patches")):
         for patch in series(folder):
             for name, part in sections(patch):
                 if name in wanted:

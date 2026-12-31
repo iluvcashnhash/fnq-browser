@@ -1,0 +1,137 @@
+The name of the program, its .desktop file and icon, and folders and a key of its own on Linux, so that FnQ and Helium
+live side by side. The program is fnq-browser, because fnq/ next to it is the folder with fnq's own programs.
+
+--- a/base/version_info/nix/version_extra_utils.cc
++++ b/base/version_info/nix/version_extra_utils.cc
+@@ -112,11 +112,11 @@ std::string GetDesktopName(base::Environment& env) {
+   // Allow $CHROME_DESKTOP to override the built-in value, so that development
+   // versions can set themselves as the default without interfering with
+   // non-official, packaged versions using the built-in value.
+-  std::string name = env.GetVar("HELIUM_DESKTOP").value_or(std::string());
++  std::string name = env.GetVar("FNQ_DESKTOP").value_or(std::string());
+   if (!name.empty()) {
+     return name;
+   }
+-  return "helium.desktop";
++  return "fnq-browser.desktop";
+ #endif
+ }
+ 
+--- a/chrome/BUILD.gn
++++ b/chrome/BUILD.gn
+@@ -120,7 +120,7 @@ if (!is_android && !is_mac) {
+   if (is_win) {
+     _chrome_output_name = "chrome"
+   } else {
+-    _chrome_output_name = "helium"
++    _chrome_output_name = "fnq-browser"
+   }
+ 
+   executable("chrome_initial") {
+@@ -1918,13 +1918,13 @@ if (is_linux || is_chromeos) {
+     }
+ 
+     extract_symbols("chrome_symbols") {
+-      binary = "$root_out_dir/helium"
++      binary = "$root_out_dir/fnq-browser"
+ 
+       if (current_cpu == "x86") {
+         # GYP used "ia32" so keep that naming for back-compat.
+-        symbol_file = "$root_out_dir/helium.breakpad.ia32"
++        symbol_file = "$root_out_dir/fnq-browser.breakpad.ia32"
+       } else {
+-        symbol_file = "$root_out_dir/helium.breakpad.$current_cpu"
++        symbol_file = "$root_out_dir/fnq-browser.breakpad.$current_cpu"
+       }
+ 
+       deps = [ ":chrome" ]
+--- a/chrome/browser/memory_details_linux.cc
++++ b/chrome/browser/memory_details_linux.cc
+@@ -117,7 +117,7 @@ void MemoryDetails::CollectProcessData(
+   ProcessData current_browser =
+       GetProcessDataMemoryInformation(GetAllChildren(process_map, getpid()));
+   current_browser.name = base::ASCIIToUTF16(version_info::GetProductName());
+-  current_browser.process_name = u"helium";
++  current_browser.process_name = u"fnq-browser";
+ 
+   for (auto i = current_browser.processes.begin();
+        i != current_browser.processes.end(); ++i) {
+--- a/chrome/browser/shell_integration_linux.cc
++++ b/chrome/browser/shell_integration_linux.cc
+@@ -601,7 +601,7 @@ std::string GetProgramClassClass() {
+ }
+ 
+ std::string GetIconName() {
+-  return "helium";
++  return "fnq-browser";
+ }
+ 
+ base::FilePath GetSnapRealHome(base::Environment* env) {
+--- a/chrome/common/chrome_paths_linux.cc
++++ b/chrome/common/chrome_paths_linux.cc
+@@ -81,7 +81,7 @@ bool GetDefaultUserDataDirectory(base::FilePath* result) {
+   std::unique_ptr<base::Environment> env(base::Environment::Create());
+   base::FilePath config_dir;
+   std::optional<std::string> chrome_config_home_str =
+-      env->GetVar("HELIUM_CONFIG_HOME");
++      env->GetVar("FNQ_CONFIG_HOME");
+   if (chrome_config_home_str.has_value() &&
+       base::IsStringUTF8(chrome_config_home_str.value())) {
+     config_dir = base::FilePath::FromUTF8Unsafe(chrome_config_home_str.value());
+@@ -90,7 +90,7 @@ bool GetDefaultUserDataDirectory(base::FilePath* result) {
+         GetXDGDirectory(env.get(), kXdgConfigHomeEnvVar, kDotConfigDir);
+   }
+ 
+-  std::string data_dir_basename = "net.imput.helium";
++  std::string data_dir_basename = "browser.fnq.FnQ";
+   *result = config_dir.Append(data_dir_basename + GetChannelSuffixForDataDir());
+   return true;
+ }
+--- a/chrome/installer/linux/BUILD.gn
++++ b/chrome/installer/linux/BUILD.gn
+@@ -74,7 +74,7 @@ if (current_cpu == "x86") {
+ }
+ 
+ packaging_files_executables = [
+-  "$root_out_dir/helium",
++  "$root_out_dir/fnq-browser",
+   "$root_out_dir/helium_crashpad_handler",
+ ]
+ 
+@@ -209,7 +209,7 @@ action("merge_rpm_dependencies") {
+ }
+ 
+ strip_binary("strip_chrome_binary") {
+-  binary_input = "$root_out_dir/helium"
++  binary_input = "$root_out_dir/fnq-browser"
+   deps = [ "//chrome" ]
+ }
+ 
+--- a/components/os_crypt/async/browser/freedesktop_secret_key_provider.h
++++ b/components/os_crypt/async/browser/freedesktop_secret_key_provider.h
+@@ -172,9 +172,9 @@ class FreedesktopSecretKeyProvider : public KeyProvider {
+   static constexpr char kKeyName[] = "Chrome Safe Storage";
+   static constexpr char kAppName[] = "chrome";
+ #else
+-  static constexpr char kKWalletFolder[] = "Chromium Keys";
+-  static constexpr char kKeyName[] = "Chromium Safe Storage";
+-  static constexpr char kAppName[] = "chromium";
++  static constexpr char kKWalletFolder[] = "FnQ Keys";
++  static constexpr char kKeyName[] = "FnQ Safe Storage";
++  static constexpr char kAppName[] = "fnq-browser";
+ #endif
+ 
+   void InitializeFreedesktopSecretService();
+--- a/media/audio/pulse/pulse_util.cc
++++ b/media/audio/pulse/pulse_util.cc
+@@ -37,8 +37,8 @@ namespace {
+ constexpr char kBrowserDisplayName[] = "google-chrome";
+ #define PRODUCT_STRING "Google Chrome"
+ #else
+-constexpr char kBrowserDisplayName[] = "helium";
+-#define PRODUCT_STRING "Helium"
++constexpr char kBrowserDisplayName[] = "fnq-browser";
++#define PRODUCT_STRING "FnQ"
+ #endif
+ 
+ #if defined(DLOPEN_PULSEAUDIO)

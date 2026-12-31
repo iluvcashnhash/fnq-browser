@@ -5,7 +5,7 @@ Helium turns "Chrome" in every text of the browser into its own name and compute
 This only gives it another name, so that both keep fitting together. Every change must be found, or the script stops:
 then Helium has changed, and a person has to look.
 
-Usage: brand.py <checkout of helium-macos>
+Usage: brand.py <checkout of helium-macos or helium-linux>
 """
 import json
 import re
@@ -25,6 +25,12 @@ OWN = {
         "FnQ asks its own repository on GitHub at every start and once a day, and downloads a new version in the background. Most of them close security holes, so it is better to leave this on. Turning it off also stops updates of the browser's parts, such as lists of unsafe certificates.",
         {"ru": "FnQ при каждом запуске и раз в сутки проверяет свой репозиторий на GitHub и скачивает новую версию в фоне. Большинство обновлений закрывают дыры в безопасности, поэтому лучше не выключать. Без этого не обновятся и части браузера, например списки опасных сертификатов."}),
 }
+# The same for texts that only Linux shows.
+OWN_LINUX = {
+    "Helium will automatically check for component updates and install them. We recommend keeping this setting enabled. On Linux, browser updates are handled by your distro's package manager. Please check for Helium package updates at least every week.": (
+        "FnQ fetches new versions of the browser's parts, such as lists of unsafe certificates, through Helium services. The browser itself does not update by itself on Linux yet, so please look for a new version of FnQ on GitHub at least every week.",
+        {"ru": "FnQ скачивает новые версии частей браузера, например списки опасных сертификатов, через сервисы Helium. Сам браузер на Linux пока не обновляется, поэтому хотя бы раз в неделю проверяйте, не вышла ли новая версия FnQ на GitHub."}),
+}
 
 
 def change(path, *pairs):
@@ -40,22 +46,22 @@ def ours(text):
     return re.sub(OURS, NAME, text.replace("helium://", "fnq://"))
 
 
-def translations(folder):
+def translations(folder, own):
     """The names in Helium's own texts and in their translations."""
     source = folder / "source.gen.json"
     entries = json.loads(source.read_text(encoding="utf-8"))
-    if missing := OWN.keys() - {e["message"] for e in entries}:
+    if missing := own.keys() - {e["message"] for e in entries}:
         sys.exit(f"{source}: {missing} is not there any more")
     for entry in entries:
-        if entry["message"] in OWN:
-            entry["message"] = OWN[entry["message"]][0]
+        if entry["message"] in own:
+            entry["message"] = own[entry["message"]][0]
         entry["message"] = ours(entry["message"])
     source.write_text(json.dumps(entries, ensure_ascii=False, indent=2), encoding="utf-8")
     for path in sorted((folder / "translations").glob("*.json")):
         entries = []
         for entry in filter(None, json.loads(path.read_text(encoding="utf-8"))):
-            if entry["source"] in OWN:
-                text, said = OWN[entry["source"]]
+            if entry["source"] in own:
+                text, said = own[entry["source"]]
                 if path.stem not in said:
                     continue
                 entry["source"], entry["message"] = text, said[path.stem]
@@ -82,9 +88,13 @@ def main():
     if not check:
         sys.exit(f"{names}: the check of the names is not there any more")
     names.write_text(text.replace(check[0], check[0].replace("Helium", NAME).replace("helium://", "fnq://")), encoding="utf-8")
-    translations(helium / "i18n")
-    change(root / "devutils/shared.sh", ('"$_main_repo/patches" "$_root_dir/patches"', '"$_main_repo/patches" "$_root_dir/patches" "$_root_dir/fnq/patches"'))
+    linux = (root / "flags.linux.gn").exists()
+    translations(helium / "i18n", OWN | OWN_LINUX if linux else OWN)
     shutil.copytree(ENGINE / "branding/helium", helium / "resources/branding", dirs_exist_ok=True)
+    if linux:
+        change(root / "scripts/shared.sh", ('apply "${_src_dir}" "${_main_repo}/patches"', 'apply "${_src_dir}" "${_main_repo}/patches" "${_root_dir}/fnq/patches"'))
+        return
+    change(root / "devutils/shared.sh", ('"$_main_repo/patches" "$_root_dir/patches"', '"$_main_repo/patches" "$_root_dir/patches" "$_root_dir/fnq/patches"'))
     shutil.copytree(ENGINE / "branding/mac", root / "resources/assets", dirs_exist_ok=True)
 
 

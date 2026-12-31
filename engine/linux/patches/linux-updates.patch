@@ -1,0 +1,41 @@
+On Linux nothing updates FnQ yet, and the settings and the setup page say so. The switch for the parts of the browser is
+back among Helium's services, where updates.patch took it away for systems on which FnQ updates itself.
+
+--- a/chrome/app/settings_strings.grdp
++++ b/chrome/app/settings_strings.grdp
+@@ -1824,7 +1824,7 @@
+         Allow automatic component updates
+       </message>
+       <message name="IDS_SETTINGS_HELIUM_SERVICES_UPDATE_DESCRIPTION" desc="Description of the toggle for automatic update downloads">
+-        Helium will automatically check for component updates and install them. We recommend keeping this setting enabled. On Linux, browser updates are handled by your distro's package manager. Please check for Helium package updates at least every week.
++        FnQ fetches new versions of the browser's parts, such as lists of unsafe certificates, through Helium services. The browser itself does not update by itself on Linux yet, so please look for a new version of FnQ on GitHub at least every week.
+       </message>
+     </if>
+     <message name="IDS_SETTINGS_HELIUM_SERVICES_UBO" desc="Description of the toggle for uBO filter lists">
+--- a/chrome/browser/resources/settings/privacy_page/services_page.html
++++ b/chrome/browser/resources/settings/privacy_page/services_page.html
+@@ -105,6 +105,13 @@
+                     sub-label="$i18n{heliumSpellcheckToggleDescription}">
+                 </settings-toggle-button>
+             </if>
++            <if expr="is_linux">
++                <settings-toggle-button id="updatesToggleButton"
++                    pref-key="helium.services.browser_updates"
++                    label="$i18n{heliumUpdatesToggle}"
++                    sub-label="$i18n{heliumUpdatesToggleDescription}">
++                </settings-toggle-button>
++            </if>
+             <settings-toggle-button id="filterlistToggleButton"
+                 pref-key="helium.services.ublock_assets"
+                 label="$i18n{heliumUboToggle}"
+--- a/components/helium_onboarding/helium_onboarding_strings.grdp
++++ b/components/helium_onboarding/helium_onboarding_strings.grdp
+@@ -87,7 +87,7 @@
+   Allow automatic component updates
+ </message>
+ <message name="IDS_HELIUM_ONBOARDING_SERVICES_AUTOUPDATES_DESC_LINUX" desc="Description of the toggle for automatic component updates on Linux.">
+-  Helium will automatically check for component updates and install them. We recommend keeping this setting enabled. On Linux, browser updates are handled by your distro's package manager. Please check for Helium package updates at least every week.
++  FnQ fetches new versions of the browser's parts, such as lists of unsafe certificates, through Helium services. The browser itself does not update by itself on Linux yet, so please look for a new version of FnQ on GitHub at least every week.
+ </message>
+ <message name="IDS_HELIUM_ONBOARDING_SERVICES_SPELLCHECK_TITLE" desc="Title of the toggle for downloading spell check dictionary files.">
+   Allow downloading dictionary files for spell checking

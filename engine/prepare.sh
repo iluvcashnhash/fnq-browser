@@ -1,16 +1,20 @@
 #!/bin/bash
-# Turns a checkout of helium-macos into the sources of FnQ:  engine/prepare.sh <checkout> [<number of the build>]
-# Afterwards Helium's own steps build it. The checkout must be fresh, at the commit in engine/helium.txt.
+# Turns a checkout of helium-macos or helium-linux into the sources of FnQ:  engine/prepare.sh <checkout> [<number of the build>]
+# Afterwards Helium's own steps build it. The checkout must be fresh, at the commit in engine/helium.txt or
+# engine/helium-linux.txt.
 set -euo pipefail
 engine=$(cd "$(dirname "$0")" && pwd)
-helium=$(cd "${1:?usage: prepare.sh <checkout of helium-macos> [<number of the build>]}" && pwd)
-[ "$(git -C "$helium" rev-parse HEAD)" = "$(cat "$engine/helium.txt")" ] || { echo "the checkout is at another commit than engine/helium.txt" >&2; exit 1; }
+helium=$(cd "${1:?usage: prepare.sh <checkout of helium-macos or helium-linux> [<number of the build>]}" && pwd)
+linux=; commit=helium.txt
+if [ -e "$helium/flags.linux.gn" ]; then linux=--linux; commit=helium-linux.txt; fi
+[ "$(git -C "$helium" rev-parse HEAD)" = "$(cat "$engine/$commit")" ] || { echo "the checkout is at another commit than engine/$commit" >&2; exit 1; }
 [ ! -e "$helium/fnq" ] || { echo "$helium is prepared already" >&2; exit 1; }
-python3 "$engine/tools/layer.py" "$helium/fnq" "${2:-}"
+python3 "$engine/tools/layer.py" $linux "$helium/fnq" "${2:-}"
 python3 "$engine/tools/brand.py" "$helium"
 # Helium's own last number starts anew with each of its versions. Ours is the number of the build, so that every build
 # is newer than the one before it, also on the same Helium.
 if [ -n "${2:-}" ]; then echo "$2" > "$helium/revision.txt"; fi
+[ -z "$linux" ] || exit 0
 
 # macOS 26 takes the icon from Assets.car and older versions from app.icns. The first needs the whole Xcode.
 assets="$helium/resources/assets"
