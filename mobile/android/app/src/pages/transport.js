@@ -8,7 +8,8 @@
   const listeners = new Set();
   const port = browser.runtime.connectNative("fnq");
   port.onMessage.addListener((event) => { for (const listener of listeners) listener(event); });
-  const ask = async (request) => (await browser.runtime.sendNativeMessage("fnq", request)) ?? { error: { code: "host_stopped", message: "no answer" } };
+  // Text both ways: the engine would lose lists of lists on the way there, and all JSON on the way back.
+  const ask = async (request) => JSON.parse((await browser.runtime.sendNativeMessage("fnq", JSON.stringify(request))) ?? '{"error":{"code":"host_stopped","message":"no answer"}}');
   async function file({ url, name }) {
     const comma = url.indexOf(",");
     const [type, ...more] = url.slice(5, comma).split(";");

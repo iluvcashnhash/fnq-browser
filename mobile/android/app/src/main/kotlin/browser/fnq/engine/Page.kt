@@ -96,6 +96,7 @@ class Page(val tab: String, val space: Space, private val engine: Engine, privat
 
     /** The engine opens those sessions itself that a site has asked for. */
     fun open(to: String? = null, from: String? = null) {
+        if (own) engine.openDoor(session)
         session.open(engine.runtime)
         to?.let { url = it; if (!own) progress = 0 }
         engine.whenReady {

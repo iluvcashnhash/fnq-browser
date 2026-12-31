@@ -13,6 +13,7 @@ import browser.fnq.logic.Door
 import browser.fnq.logic.Parts
 import java.io.File
 import java.util.concurrent.Executor
+import org.json.JSONException
 import org.json.JSONObject
 import org.mozilla.geckoview.ContentBlocking
 import org.mozilla.geckoview.GeckoResult
@@ -94,7 +95,6 @@ class Engine(app: Application, private val work: Executor, trial: Trial = Trial(
                 go()
             }, { blockerFailed = true; go() })
         extensions.ensureBuiltIn("resource://android/assets/pages/", PAGES).accept({ got ->
-            got!!.setMessageDelegate(Bridge(got), "fnq")
             pages = got
             tellPages()
         }, { pagesFailed = true; tellPages() })
@@ -106,6 +106,8 @@ class Engine(app: Application, private val work: Executor, trial: Trial = Trial(
     fun whenReady(what: () -> Unit) { if (blocker != null || blockerFailed) what() else waiting += what }
     /** Gives the address of fnq's own pages, or null if they cannot be opened. */
     fun withPages(what: (String?) -> Unit) { if (pages != null || pagesFailed) what(pages?.metaData?.baseUrl) else waitingForPages += what }
+    /** Messages of a page in a tab come to that tab alone. So the door is only in the tabs of fnq's own pages, and in the tab of a site there is none. */
+    fun openDoor(session: GeckoSession) { pages?.let { session.webExtensionController.setMessageDelegate(it, Bridge(it), "fnq") } }
     fun isOwn(url: String) = pages?.metaData?.baseUrl?.let(url::startsWith) == true
 
     private val screen = Handler(Looper.getMainLooper())
@@ -123,17 +125,19 @@ class Engine(app: Application, private val work: Executor, trial: Trial = Trial(
             val now = core ?: return null
             val door = door(now)
             if (!door.lets(asker(sender))) return null
-            val request = message as? JSONObject ?: return null
+            // Both ways go as text: the engine passes on no JSON in an answer, and no lists of lists in a question.
+            val text = message as? String ?: return null
+            val request = try { JSONObject(text) } catch (_: JSONException) { return null }
             val op = request.optString("op")
-            if (op == "phone_open" || op == "phone_copy") { onPageAsks(sender.session, request); return GeckoResult.fromValue(JSONObject(FINE)) }
+            if (op == "phone_open" || op == "phone_copy") { onPageAsks(sender.session, request); return GeckoResult.fromValue(FINE) }
             val answer = GeckoResult<Any>()
             work.execute {
                 val said = when {
-                    op == "phone_part" -> part(sender.session, request)
-                    op.startsWith("phone_") -> error("invalid", "the app does not know this")
-                    else -> door.ask(asker(sender), request.toString())?.let(::JSONObject)
+                    op == "phone_part" -> part(sender.session, request).toString()
+                    op.startsWith("phone_") -> error("invalid", "the app does not know this").toString()
+                    else -> door.ask(asker(sender), text)
                 }
-                if (said?.has("ok") == true && Door.changes(op) && !op.startsWith("phone_")) screen.post { onPageChanged() }
+                if (said != null && Door.changes(op) && !op.startsWith("phone_") && JSONObject(said).has("ok")) screen.post { onPageChanged() }
                 answer.complete(said)
             }
             return answer
