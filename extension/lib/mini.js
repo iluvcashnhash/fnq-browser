@@ -108,6 +108,7 @@ async function look(order, change, what, own, here) {
   if (!book || now.status === "download") return null;
   const at = await place(book);
   const elsewhere = Boolean(at) && at.tab !== here;
+  if (!own) holders[elsewhere ? "delete" : "add"](here);
   if (elsewhere && !own) return null;
   const { id, title, chapter, next, sleep, cover, done, media = false, tab } = book;
   return { media, title, chapter, next, sleep, cover, done, status: now.book ? now.status : "paused", error: now.book ? now.error : null, speed: now.settings.speed, speeds: now.speeds, ...(own ? { id, tab, elsewhere, ask: !asked && !on } : {}) };
@@ -136,8 +137,10 @@ export async function changed() {
   } catch (e) { shown = undefined; console.warn("fnq:", e.code, e.message); } finally { going = false; }
 }
 
+/** Tabs with a web page that has the player. One that another page covers for a moment only never learns that it was hidden. */
+const holders = new Set();
 async function tellSites() {
-  for (const tab of await front()) chrome.tabs.sendMessage(tab.id, { event: "reading" }, { frameId: 0 }).catch(() => {});
+  for (const id of new Set([...holders, ...(await front()).map((tab) => tab.id)])) chrome.tabs.sendMessage(id, { event: "reading" }, { frameId: 0 }).catch(() => holders.delete(id));
 }
 
 async function appear(on) {
