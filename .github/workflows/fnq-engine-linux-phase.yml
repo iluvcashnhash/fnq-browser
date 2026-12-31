@@ -1,0 +1,84 @@
+name: One part of the build of FnQ for Linux
+
+on:
+  workflow_call:
+    inputs:
+      first: { required: false, type: boolean, default: false }
+    outputs:
+      status:
+        value: ${{ jobs.build.outputs.status }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    outputs:
+      status: ${{ steps.build.outputs.status }}
+    steps:
+      # The build stops by itself 50 minutes before GitHub's limit of six hours: that is for packing and uploading.
+      - run: echo "STOP=$(($(date +%s) + 310 * 60))" >> "$GITHUB_ENV"
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false, sparse-checkout: engine }
+      - run: engine/linux/make-room.sh
+
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: container }
+      - run: |
+          set -o pipefail
+          zstd -dc container.tar.zst | docker load
+          rm container.tar.zst
+      - name: Get what is built so far
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: progress, path: progress }
+      # A broken download can end without an error. The sums come last, so without them it was cut short.
+      - name: Get it again if the download was cut short
+        if: ${{ hashFiles('progress/sums.txt') == '' }}
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: progress, path: progress }
+      - run: engine/linux/progress.sh unpack
+
+      # A mistake in one of our patches must show in the first hours, and not after days.
+      - name: Compile the files that fnq changes
+        if: ${{ inputs.first }}
+        run: engine/linux/in-container.sh helium try "$((STOP - $(date +%s)))"
+
+      - name: Build
+        id: build
+        run: |
+          set -o pipefail
+          df -h /; nproc; free -h
+          rm -f helium/build/status
+          engine/linux/in-container.sh helium build "$((STOP - $(date +%s)))" 2>&1 | tee build.log
+          echo "status=$(cat helium/build/status)" >> "$GITHUB_OUTPUT"
+      - name: Tell how it went
+        if: ${{ always() }}
+        run: |
+          df -h /; free -h
+          { echo '```'; tail -n 25 build.log | tr '\r' '\n' | tail -n 25 | cut -c1-300; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Pack what is built so far
+        if: ${{ steps.build.outputs.status == 'running' }}
+        run: engine/linux/progress.sh pack
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        if: ${{ steps.build.outputs.status == 'running' }}
+        with: { name: progress, path: progress/, overwrite: true, compression-level: 0, retention-days: 7 }
+
+      - name: Pack the browser
+        if: ${{ steps.build.outputs.status == 'finished' }}
+        run: |
+          set -o pipefail
+          engine/linux/in-container.sh helium collect
+          mkdir browser
+          tar -C helium/build -cf - fnq-browser version.txt | zstd -10 -T0 -o browser/browser.tar.zst
+          (cd browser && sha256sum browser.tar.zst > browser.sha256 && ls -lh)
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        if: ${{ steps.build.outputs.status == 'finished' }}
+        with: { name: browser, path: browser/, compression-level: 0, retention-days: 30 }

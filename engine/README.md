@@ -2,7 +2,7 @@
 
 *Fast and Cute FnQ*, in the Dock just **FnQ**, is [Helium](https://github.com/imputnet/helium) with fnq built in. Nothing has to be installed on top.
 
-> Status: ready for Macs with Apple silicon, see [Download](../README.md#download). Linux and Windows are being prepared ([design](../docs/design/specs/2026-12-27-releases-design.md)).
+> Status: ready for Macs with Apple silicon, see [Download](../README.md#download). Linux is being built, see [below](#linux), and Windows is being prepared ([design](../docs/design/specs/2026-12-27-releases-design.md)).
 
 ## How it is made
 
@@ -45,6 +45,30 @@ Helium is a set of patches on Chromium, and it gets a new version about twice a 
 GitHub builds it: a push to a branch `build/*` starts `.github/workflows/fnq-engine.yml`. It takes many hours, in parts of up to six. The files that our patches change are compiled first, so a mistake shows early.
 
 The app has no Apple certificate. macOS asks before its first start.
+
+## Linux
+
+Linux x64 is built from `helium-linux`, which lies on the same Chromium with the same patches of Helium as `helium-macos`. `.github/workflows/fnq-engine-linux.yml` does it, started by a push to `feat/engine-linux` or by hand, and it never publishes anything.
+
+| Part | What it does |
+|---|---|
+| `helium-linux.txt` | the commit of `helium-linux` that FnQ is built from |
+| `linux/patches/` | what only Linux needs, laid over `patches/` |
+| `linux/build.sh`, `linux/in-container.sh` | the steps of the build, in Helium's own container |
+| `linux/programs.sh`, `linux/package.sh` | fnq's programs, and the `.deb` and the AppImage |
+| `linux/try-install.sh` | installs the `.deb` on clean systems |
+| `tools/try-patches.sh` | sees in a minute whether all patches still fit |
+| `tools/try-restart.mjs` | sees that folders and boards are there after a restart |
+
+`prepare.sh` knows by the checkout which system it is for. The Mac gets exactly the same layer as without all this.
+
+- **Names.** The program, its icon and its `.desktop` file are called `fnq-browser`. The `.deb` puts it into `/opt/fnq-browser`. The profile is in `~/.config/browser.fnq.FnQ`, and the key of the browser's own passwords is called "FnQ Safe Storage", so nothing is shared with Helium or Chromium.
+- **fnq's programs** are in `fnq/` next to the browser, with the file that names them. The browser looks there first, before any other place. The files of the extension that it needs on the disk are in `resources/fnq/`.
+- **No updates yet.** Nothing updates FnQ on Linux, and the settings say so.
+- **Ubuntu since 23.10** lets only programs that it knows shut pages in. The `.deb` brings the rule for that. The AppImage asks once for the password to add it.
+- It needs glibc 2.35 or newer: Ubuntu 22.04, Debian 12.
+
+What nobody has tried on a real computer is listed in [the plan](../docs/design/plans/2026-12-31-engine-linux.md).
 
 ## Updates
 

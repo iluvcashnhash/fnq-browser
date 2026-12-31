@@ -1,0 +1,278 @@
+name: FnQ for Linux
+
+# Builds helium-linux with fnq's layer on it (engine/README.md), for x64. What can be checked in minutes comes first. The
+# browser itself takes far longer than the six hours of one job, so the build goes on in the next part. Then it is packed
+# and tried. Nothing gets out of here: what comes of it lies at the run, for a person to try.
+# The versions end with the number of the run, so this file must keep its name: a new one would count from 1 again.
+on:
+  push:
+    branches: [feat/engine-linux]
+    paths: ["engine/**", ".github/workflows/fnq-engine-linux.yml", ".github/workflows/fnq-engine-linux-phase.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fnq-engine-linux-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  RUST: "1.96.0"
+
+jobs:
+  layer:
+    name: See that the patches fit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      helium: ${{ steps.helium.outputs.commit }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - id: helium
+        run: echo "commit=$(cat engine/helium-linux.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: imputnet/helium-linux
+          ref: ${{ steps.helium.outputs.commit }}
+          submodules: true
+          path: helium
+          persist-credentials: false
+      - run: engine/prepare.sh helium "$GITHUB_RUN_NUMBER"
+      - run: engine/tools/try-patches.sh helium "$RUNNER_TEMP/patches"
+
+  programs:
+    name: fnq's programs
+    # They run on systems that are as new as this one, or newer.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false, submodules: recursive }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with: { node-version: 24 }
+      - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST"
+      - run: engine/linux/programs.sh programs
+      - run: tar -czf programs.tar.gz programs
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with: { name: programs, path: programs.tar.gz, compression-level: 0, retention-days: 14 }
+
+  test-programs:
+    name: fnq's programs for the tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST"
+      - run: cargo build --locked -p fnq-host -p fnq-book --features fnq-host/insecure-test-key --target-dir target/e2e
+      - run: tar -czf test-programs.tar.gz target/e2e/debug/fnq-{host,book}
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with: { name: test-programs, path: test-programs.tar.gz, compression-level: 0, retention-days: 14 }
+
+  # A mistake here must show before the long build, and not after it.
+  rehearse:
+    name: Pack an empty browser and install it
+    needs: programs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: programs }
+      - run: |
+          tar -xzf programs.tar.gz
+          sudo apt-get update -qq && sudo apt-get install -y -qq squashfs-tools desktop-file-utils
+          mkdir empty
+          cp /bin/true empty/fnq-browser
+          cp engine/branding/helium/app_icon/raw.png empty/product_logo_256.png
+          engine/linux/package.sh empty programs result "0.0.0.$GITHUB_RUN_NUMBER" "$GITHUB_RUN_NUMBER"
+          desktop-file-validate engine/linux/fnq-browser.desktop
+          engine/linux/try-install.sh result/*.deb ubuntu:22.04 debian:12 ubuntu:24.04
+      - name: Open the AppImage
+        run: |
+          (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/result/FnQ-x86_64.AppImage" --appimage-extract > /dev/null)
+          diff -r "$RUNNER_TEMP/squashfs-root/opt/fnq-browser" empty
+
+  source:
+    name: Get and patch the source
+    needs: layer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: imputnet/helium-linux
+          ref: ${{ needs.layer.outputs.helium }}
+          submodules: true
+          path: helium
+          persist-credentials: false
+      - run: engine/linux/make-room.sh
+      - name: Lay fnq on Helium
+        run: engine/prepare.sh helium "$GITHUB_RUN_NUMBER"
+      # Every part of the build runs in the same container, or the tools would differ between them.
+      - name: Make Helium's container for the build
+        run: |
+          set -o pipefail
+          docker build --build-arg "UID=$(id -u)" --build-arg "GID=$(id -g)" -t chromium-builder:fnq -f helium/docker/build.Dockerfile helium/docker
+          docker save chromium-builder:fnq | zstd -3 -T0 -o container.tar.zst
+          ls -lh container.tar.zst
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with: { name: container, path: container.tar.zst, compression-level: 0, retention-days: 7 }
+      - run: rm container.tar.zst
+      - name: Download, patch, and see that the build can be configured
+        run: engine/linux/in-container.sh helium prepare
+      - run: df -h /
+      - run: engine/linux/progress.sh pack
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with: { name: progress, path: progress/, compression-level: 0, retention-days: 7 }
+
+  part1:
+    name: Part 1
+    needs: [source, rehearse]
+    uses: ./.github/workflows/fnq-engine-linux-phase.yml
+    with: { first: true }
+
+  part2:
+    name: Part 2
+    needs: part1
+    if: ${{ needs.part1.outputs.status == 'running' }}
+    uses: ./.github/workflows/fnq-engine-linux-phase.yml
+
+  part3:
+    name: Part 3
+    needs: part2
+    if: ${{ needs.part2.outputs.status == 'running' }}
+    uses: ./.github/workflows/fnq-engine-linux-phase.yml
+
+  part4:
+    name: Part 4
+    needs: part3
+    if: ${{ needs.part3.outputs.status == 'running' }}
+    uses: ./.github/workflows/fnq-engine-linux-phase.yml
+
+  part5:
+    name: Part 5
+    needs: part4
+    if: ${{ needs.part4.outputs.status == 'running' }}
+    uses: ./.github/workflows/fnq-engine-linux-phase.yml
+
+  part6:
+    name: Part 6
+    needs: part5
+    if: ${{ needs.part5.outputs.status == 'running' }}
+    uses: ./.github/workflows/fnq-engine-linux-phase.yml
+
+  part7:
+    name: Part 7
+    needs: part6
+    if: ${{ needs.part6.outputs.status == 'running' }}
+    uses: ./.github/workflows/fnq-engine-linux-phase.yml
+
+  part8:
+    name: Part 8
+    needs: part7
+    if: ${{ needs.part7.outputs.status == 'running' }}
+    uses: ./.github/workflows/fnq-engine-linux-phase.yml
+
+  part9:
+    name: Part 9
+    needs: part8
+    if: ${{ needs.part8.outputs.status == 'running' }}
+    uses: ./.github/workflows/fnq-engine-linux-phase.yml
+
+  part10:
+    name: Part 10
+    needs: part9
+    if: ${{ needs.part9.outputs.status == 'running' }}
+    uses: ./.github/workflows/fnq-engine-linux-phase.yml
+
+  package:
+    name: Package
+    needs: [programs, part1, part2, part3, part4, part5, part6, part7, part8, part9, part10]
+    if: ${{ !cancelled() && needs.programs.result == 'success' && (needs.part1.outputs.status == 'finished' || needs.part2.outputs.status == 'finished' || needs.part3.outputs.status == 'finished' || needs.part4.outputs.status == 'finished' || needs.part5.outputs.status == 'finished' || needs.part6.outputs.status == 'finished' || needs.part7.outputs.status == 'finished' || needs.part8.outputs.status == 'finished' || needs.part9.outputs.status == 'finished' || needs.part10.outputs.status == 'finished') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: browser }
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: programs }
+      - run: |
+          set -o pipefail
+          sha256sum -c browser.sha256 && zstd -dc browser.tar.zst | tar -xf - && tar -xzf programs.tar.gz
+          sudo apt-get update -qq && sudo apt-get install -y -qq squashfs-tools
+          engine/linux/package.sh fnq-browser programs result "$(cat version.txt)" "$GITHUB_RUN_NUMBER"
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with: { name: FnQ-linux-x64, path: result/, compression-level: 0, retention-days: 30 }
+
+  try:
+    name: Try the finished browser
+    needs: [package, test-programs]
+    # Parts that were not needed count as skipped, and without this line everything after them would be skipped too.
+    if: ${{ !cancelled() && needs.package.result == 'success' && needs.test-programs.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: FnQ-linux-x64, path: result }
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: test-programs }
+      - run: (cd result && sha256sum -c sha256.txt) && chmod +x result/FnQ-x86_64.AppImage
+      - name: Install it on clean systems and let it show a page
+        run: START=1 engine/linux/try-install.sh result/*.deb ubuntu:22.04 debian:12 ubuntu:24.04
+      - name: Install it here, and start it as a person would, with pages shut in
+        run: |
+          set -o pipefail
+          cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns || true
+          sudo apt-get update -qq && sudo apt-get install -y -qq ./result/*.deb
+          export HOME="$RUNNER_TEMP/home"; mkdir "$HOME"; unset XDG_CONFIG_HOME
+          timeout 120 fnq-browser --headless --dump-dom "data:text/html,<p>it shows pages" | grep "it shows pages"
+          test -d "$HOME/.config/browser.fnq.FnQ"
+          test ! -e "$HOME/.config/net.imput.helium"
+      - name: The AppImage has the same in it, and starts
+        run: |
+          set -o pipefail
+          (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/result/FnQ-x86_64.AppImage" --appimage-extract > /dev/null)
+          diff -r "$RUNNER_TEMP/squashfs-root/opt/fnq-browser" /opt/fnq-browser
+          # Nobody is here to answer the window that asks for a password, and sudo needs none.
+          sudo rm -f /usr/bin/pkexec
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          timeout 180 result/FnQ-x86_64.AppImage --headless --user-data-dir="$RUNNER_TEMP/image" --dump-dom "data:text/html,<p>it shows pages" | grep "it shows pages"
+      - name: Give a copy of it programs for tests
+        run: |
+          cp -r /opt/fnq-browser app
+          tar -xzf test-programs.tar.gz
+          target/e2e/debug/fnq-host bundle "$PWD/app"
+          cd tests/e2e && npm ci
+      - run: mkdir shots && node engine/tools/try-app.mjs app shots
+      - name: Folders and boards are there after a restart
+        run: node engine/tools/try-restart.mjs app
+      # These suit the fnq that is built in, and a system without the programs that only the Mac has.
+      - name: Folders, boards and kept windows
+        working-directory: tests/e2e
+        env: { FNQ_INSIDE: "1", FNQ_WAIT: "30000" }
+        run: |
+          export FNQ_CHROMIUM="$GITHUB_WORKSPACE/app/fnq-browser"
+          node --test --test-timeout=300000 --test-concurrency=1 --test-force-exit nested.test.mjs nested-folders.test.mjs shelves.test.mjs keep.test.mjs
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        if: always()
+        with: { name: shots, path: shots/, if-no-files-found: ignore, retention-days: 14 }
