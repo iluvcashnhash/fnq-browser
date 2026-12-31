@@ -18,6 +18,8 @@ const view = () => inside((m) => m.picture.view);
 const go = (iso) => inside((m, when) => { if (!m.time.paused) m.time.toggle(); m.time.go(new Date(when)); }, iso);
 const settled = async () => { let last; await until(async () => { const now = JSON.stringify(await view()); const same = now === last; last = now; return same; }, "the camera stands still"); };
 const search = async (text) => { await page.locator("#find input").fill(text); await page.keyboard.press("Enter"); await settled(); };
+/** The language of the browser is that of the computer. */
+const russian = () => page.evaluate(() => chrome.i18n.getUILanguage().startsWith("ru"));
 const about = () => page.locator("#about").innerText();
 const free = () => page.evaluate(() => document.activeElement.blur());
 
@@ -102,8 +104,7 @@ test("search finds, turns and tells", async () => {
 });
 
 test("what is below the horizon says when it rises, and only the button changes the time", async () => {
-  await search("венера");
-  if (!await page.locator("#about").isVisible()) await search("venus");
+  await search(await russian() ? "венера" : "venus");
   assert.equal(await at(), NIGHT);
   const { altitude } = await view();
   assert.ok(altitude < 0, "the camera looks below the horizon");
@@ -294,7 +295,7 @@ test("the new tab leads here", async () => {
   await home.waitForURL(/planetarium\.html/);
   await home.locator("#home").click();
   await home.waitForURL(/newtab\.html/);
-  for (const word of ["планетарий", "небо", "planetarium"]) {
+  for (const word of await russian() ? ["планетарий", "небо", "planetarium"] : ["planetarium", "sky"]) {
     await home.locator("#go textarea").fill(word);
     await home.locator("#hits .hit", { hasText: await msg("planetarium") }).waitFor();
   }

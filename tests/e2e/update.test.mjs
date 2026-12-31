@@ -68,7 +68,11 @@ test("text that could not be saved is not given up for an update", async () => {
   const board = pageAt(url("board.html"));
   await board.bringToFront();
   board.on("dialog", (dialog) => dialog.dismiss()); // stays on the page
-  await board.locator("#view").dblclick({ position: { x: 300, y: 300 } });
+  // The page was loaded anew, and a click that comes before its script is lost.
+  await until(async () => {
+    await board.locator("#view").dblclick({ position: { x: 300, y: 300 } });
+    return board.locator("#title").waitFor({ timeout: 3000 }).then(() => true, () => false);
+  }, "a new card is open");
   await board.locator("#title").fill("Saved");
   await until(async () => /./.test(await board.locator("#state").textContent()), "the card is saved");
   await board.evaluate(() => {
