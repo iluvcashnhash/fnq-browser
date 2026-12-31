@@ -86,7 +86,7 @@
 
 ## Decided here
 
-- **Filter lists come with the app and are not fetched by it**, because the app may speak only to opened sites. New lists come with new versions.
+- **Filter lists come with the app and are not fetched by it**, because the app may speak only to opened sites. New lists come with new versions. Lists for one language (Russian, German and others) and the one for phones are not packed, so they stay off until a person turns them on in the settings of uBlock Origin, which then fetches them.
 - **No safe-browsing lists of Google**, for the same reason. The price is said in the README.
 - **Web push is off**: it would hold a connection to Mozilla.
 - At most six tabs are alive; others keep their state and load again when shown. Private tabs always stay alive, because their data exists only in memory.
