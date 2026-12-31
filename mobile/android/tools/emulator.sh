@@ -42,7 +42,7 @@ hw.gpu.mode=swiftshader_indirect
 hw.camera.back=none
 hw.camera.front=none
 disk.dataPartition.size=6G
-image.sysdir.1=$system/
+image.sysdir.1=$system/x86_64/
 tag.id=$kind
 END
 [ -w /dev/kvm ] || sudo chmod 666 /dev/kvm
