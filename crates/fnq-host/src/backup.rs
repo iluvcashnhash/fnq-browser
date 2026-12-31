@@ -16,9 +16,16 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use zeroize::Zeroizing;
 
-use crate::desktop::Mac;
-use crate::drive::{Drive, Login, read_client, sign_in, sign_out};
-use crate::places::{Folder, Icloud, Place, fail, home, in_icloud, is_cloud, same_disk, trouble};
+use crate::desktop::System;
+#[cfg(target_os = "macos")]
+use crate::drive::Drive;
+use crate::drive::{Login, read_client, sign_in, sign_out};
+#[cfg(target_os = "macos")]
+use crate::places::Icloud;
+use crate::places::{Folder, Place, fail, home, trouble};
+#[cfg(target_os = "macos")]
+use crate::system::in_icloud;
+use crate::system::{is_cloud, same_disk};
 use crate::{Failure, Output, data_dir, key, notice, open_store, reply, restore, storage};
 
 const HOUR: i64 = 3_600_000;
@@ -35,7 +42,8 @@ enum Where {
 }
 
 impl Where {
-    const ALL: [Where; 3] = [Where::Folder, Where::Icloud, Where::Drive];
+    /// The places that this computer can reach.
+    const ALL: &[Where] = if cfg!(target_os = "macos") { &[Where::Folder, Where::Icloud, Where::Drive] } else { &[Where::Folder] };
 
     fn name(self) -> &'static str {
         match self {
@@ -84,6 +92,19 @@ enum BackupRequest {
     BackupOpen { place: Where, name: String, code: Zeroizing<String> },
     /// Fetches all parts of the opened backup. The swap comes when this program starts the next time.
     BackupRestore {},
+}
+
+impl BackupRequest {
+    /// Whether it is about a place that this computer can reach.
+    fn is_here(&self) -> bool {
+        let place = match self {
+            Self::BackupDriveClient {} | Self::BackupDriveSignin { .. } | Self::BackupDriveSignout {} => Some(Where::Drive),
+            Self::BackupSet { place, .. } => *place,
+            Self::BackupList { place, .. } | Self::BackupOpen { place, .. } => Some(*place),
+            _ => None,
+        };
+        place.is_none_or(|p| Where::ALL.contains(&p))
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -135,6 +156,9 @@ impl State {
 
     fn run(self: &Arc<Self>, request: BackupRequest) -> Result<Value, Failure> {
         let dir = data_dir().map_err(storage)?;
+        if !request.is_here() {
+            return Err(Error::NotHere.into());
+        }
         match request {
             BackupRequest::BackupState {} => return self.state(&dir),
             BackupRequest::BackupPrepare {} => {
@@ -153,7 +177,7 @@ impl State {
                     let was = all.on;
                     all.on = on.unwrap_or(was) && !all.public.is_empty();
                     if all.on && !was {
-                        all.since = Mac.now_ms();
+                        all.since = System.now_ms();
                     }
                     all.every = every.unwrap_or(all.every);
                     all.keep = keep.unwrap_or(all.keep);
@@ -169,7 +193,7 @@ impl State {
                 })?;
             }
             BackupRequest::BackupPick {} => {
-                let Some(path) = Mac.pick(Pick::AnyFolder)? else { return Ok(json!({ "cancelled": true })) };
+                let Some(path) = System.pick(Pick::AnyFolder)? else { return Ok(json!({ "cancelled": true })) };
                 check_folder(&path, &dir)?;
                 Settings::change(&open_store()?, |all| {
                     all.folder = Goal { on: true, path: Some(path), ..Goal::default() };
@@ -178,7 +202,7 @@ impl State {
             }
             BackupRequest::BackupRun { settings, now } => return self.begin(settings, now),
             BackupRequest::BackupDriveClient {} => {
-                let Some(path) = Mac.pick(Pick::File)? else { return Ok(json!({ "cancelled": true })) };
+                let Some(path) = System.pick(Pick::File)? else { return Ok(json!({ "cancelled": true })) };
                 self.keep_login(Some(read_client(&path)?))?;
             }
             BackupRequest::BackupDriveSignin { done } => {
@@ -276,11 +300,11 @@ impl State {
         }
         Settings::change(&open_store()?, |all| {
             if !all.on {
-                all.since = Mac.now_ms();
+                all.since = System.now_ms();
             }
             all.on = true;
             all.public = public;
-            for place in Where::ALL {
+            for &place in Where::ALL {
                 place.of(all).error = None;
                 place.of(all).failing = 0;
             }
@@ -311,7 +335,11 @@ impl State {
     fn place(&self, place: Where, folder: Option<&Path>) -> Result<Box<dyn Place>, Failure> {
         Ok(match place {
             Where::Folder => Box::new(Folder::new(folder.ok_or_else(|| fail("backup_missing", "no folder was chosen"))?)),
+            #[cfg(not(target_os = "macos"))]
+            Where::Icloud | Where::Drive => return Err(Error::NotHere.into()),
+            #[cfg(target_os = "macos")]
             Where::Icloud => Box::new(Icloud::new()?),
+            #[cfg(target_os = "macos")]
             Where::Drive => Box::new(Drive::new(self.login().filter(|l| l.refresh.is_some()).ok_or_else(|| fail("backup_signin", "not signed in"))?)),
         })
     }
@@ -340,8 +368,8 @@ impl State {
 
     fn begin(self: &Arc<Self>, settings: Value, now: bool) -> Result<Value, Failure> {
         let mut all = Settings::load(&open_store()?)?;
-        let (on, every, time) = (all.on, all.every, Mac.now_ms());
-        let places: Vec<Where> = Where::ALL.into_iter().filter(|p| on && is_due(p.of(&mut all), every, now, time)).collect();
+        let (on, every, time) = (all.on, all.every, System.now_ms());
+        let places: Vec<Where> = Where::ALL.iter().copied().filter(|p| on && is_due(p.of(&mut all), every, now, time)).collect();
         let Some(&first) = places.first() else {
             return if now { Err(fail("backup_nowhere", "no place was chosen")) } else { Ok(json!({ "begun": false })) };
         };
@@ -359,7 +387,7 @@ impl State {
                     let _ = open_store().and_then(|store| {
                         Ok(Settings::change(&store, |all| {
                             let goal = place.of(all);
-                            goal.tried = Mac.now_ms();
+                            goal.tried = System.now_ms();
                             goal.error = result.err().map(|e| e.code.to_owned());
                             if goal.error.is_none() {
                                 goal.last = goal.tried;
@@ -403,7 +431,7 @@ impl State {
             key: &key::load(&dir, &dir.join("data.fnq"))?,
             vault: Some(vault.as_path()).filter(|v| v.exists() && if cloud { all.vault_cloud } else { all.vault_near }),
             settings,
-            now: Mac.now_ms(),
+            now: System.now_ms(),
         };
         let mut made = backup::make(&store, &work.0, &order)?;
         // A file that is deleted at this very moment is not in a newer snapshot.
@@ -413,7 +441,7 @@ impl State {
             if tries == 4 {
                 return Err(fail("backup_failed", "files keep changing"));
             }
-            made = backup::make(&store, &work.0, &Order { now: Mac.now_ms(), ..order })?;
+            made = backup::make(&store, &work.0, &Order { now: System.now_ms(), ..order })?;
         }
         let new: Vec<_> = made.head.parts.iter().filter(|p| !is_there(&found, &p.name, p.size)).collect();
         self.step(|w| w.all = new.len() + 1);
@@ -438,7 +466,7 @@ impl State {
     fn list(&self, place: Where, pick: bool) -> Result<Value, Failure> {
         let settings = open_store().ok().and_then(|s| Settings::load(&s).ok()).unwrap_or_default();
         if place == Where::Folder && pick {
-            let Some(path) = Mac.pick(Pick::AnyFolder)? else { return Ok(json!({ "cancelled": true })) };
+            let Some(path) = System.pick(Pick::AnyFolder)? else { return Ok(json!({ "cancelled": true })) };
             *lock(&self.looked) = Some(path);
         }
         let folder = self.folder(&settings);
@@ -522,8 +550,8 @@ fn code_changed(file: &Path, all: &Settings) -> Result<bool, Failure> {
 }
 
 fn check_folder(path: &Path, dir: &Path) -> Result<(), Failure> {
-    let home = home()?;
-    if in_icloud(path, &home) {
+    #[cfg(target_os = "macos")]
+    if in_icloud(path, &home()?) {
         // It has a switch of its own, and a permission that lasts.
         return Err(fail("backup_use_icloud", "the folder is in iCloud Drive"));
     }
@@ -583,7 +611,7 @@ fn tidy(place: &dyn Place, all: &Settings, last: &Head) -> Result<(), Failure> {
         place.remove(name)?;
     }
     let mut named: HashSet<String> = last.parts.iter().map(|p| p.name.clone()).collect();
-    let old = |name: &str, written: i64| backup::is_part(name) && Mac.now_ms() - written > YOUNG;
+    let old = |name: &str, written: i64| backup::is_part(name) && System.now_ms() - written > YOUNG;
     if !things.iter().any(|t| old(&t.name, t.written) && !named.contains(&t.name)) {
         return Ok(());
     }
@@ -671,7 +699,7 @@ mod tests {
             file.push(made.to_string().as_bytes()).unwrap();
             let id = file.finish().unwrap();
             let card = json!({"op": "card_create", "folder": null, "title": "", "body": "", "x": 0.0, "y": 0.0, "art": {"kind": "media", "file": id, "name": "a", "mime": "image/png", "bytes": 1}});
-            let card = fnq_core::api::handle(&store, serde_json::from_value(card).unwrap(), &Mac).unwrap();
+            let card = fnq_core::api::handle(&store, serde_json::from_value(card).unwrap(), &System).unwrap();
             let order = Order { public: &public, source, key: &[3; 32].into(), vault: None, settings: &Value::Null, now: made };
             let made = backup::make(&store, work.path(), &order).unwrap();
             for part in &made.head.parts {
@@ -683,7 +711,7 @@ mod tests {
             head = Some(made.head);
             (made.name, part)
         };
-        let now = Mac.now_ms();
+        let now = System.now_ms();
         let old = one(now - 40 * DAY, "aa");
         let other = one(now - 41 * DAY, "bb");
         let young = one(now - 39 * DAY, "aa");

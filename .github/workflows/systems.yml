@@ -1,0 +1,106 @@
+# fnq's own programs on Linux and Windows: their tests, the real stores of keys, the attempts to get out of being shut
+# in, and what people see of all this in a browser.
+name: Linux and Windows
+
+on:
+  push:
+    branches: [main, "release/**", feat/port-programs]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: systems-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  RUST: "1.96.0"
+  CARGO_TERM_COLOR: never
+
+jobs:
+  rust:
+    name: Rust tests, ${{ matrix.system }}
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 60
+    env:
+      PACKAGES: -p fnq-core -p fnq-shut -p fnq-book -p fnq-host -p fnq-wire
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST"
+      - run: cargo test --locked --no-fail-fast $PACKAGES
+      - if: runner.os == 'Windows'
+        run: cargo test --locked -p fnq-windows
+      - name: A real keyring, a screen that locks, and a real clipboard
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq gnome-keyring xvfb xclip
+          dbus-run-session -- bash -euc '
+            printf test | gnome-keyring-daemon --unlock --components=secrets > /dev/null
+            cargo test --locked -p fnq-host -- --ignored'
+          echo "A keyring that stays closed, and none at all: fnq must refuse, and say which it is."
+          dbus-run-session -- cargo test --locked -p fnq-host -- --ignored round_trip 2>&1 | tee closed.txt || true
+          grep -q '"keychain: ' closed.txt
+          sudo rm /usr/share/dbus-1/services/org.freedesktop.secrets.service
+          dbus-run-session -- cargo test --locked -p fnq-host -- --ignored round_trip 2>&1 | tee none.txt || true
+          grep -q '"keychain_missing: ' none.txt
+          cargo build --locked -p fnq-host
+          xvfb-run -a bash -euc '
+            printf "a secret" | target/debug/fnq-host copy > said.txt &
+            sleep 5
+            grep -q ok said.txt
+            test "$(xclip -o -selection clipboard)" = "a secret"
+            xclip -o -selection clipboard -t TARGETS | grep -q x-kde-passwordManagerHint
+            sleep 45
+            ! xclip -o -selection clipboard | grep -q "a secret"'
+      - name: The real store of keys and a real clipboard
+        if: runner.os == 'Windows'
+        run: |
+          cargo test --locked -p fnq-host -- --ignored
+          cargo build --locked -p fnq-host
+          printf "a secret" | target/debug/fnq-host copy > said.txt &
+          sleep 5
+          grep -q ok said.txt
+          test "$(powershell -NoProfile -Command Get-Clipboard | tr -d '\r')" = "a secret"
+          sleep 45
+          ! powershell -NoProfile -Command Get-Clipboard | grep -q "a secret"
+
+  browser:
+    name: Browser tests, ${{ matrix.system }}
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST"
+      - run: cargo build --locked -p fnq-host -p fnq-book --features fnq-host/insecure-test-key --target-dir target/e2e
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with: { node-version: 24 }
+      - name: Get Chromium
+        working-directory: tests/e2e
+        run: |
+          npm ci
+          npx playwright-core install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
+          node --input-type=module -e 'import { chromium } from "playwright-core"; console.log(`FNQ_CHROMIUM=${chromium.executablePath()}`)' >> "$GITHUB_ENV"
+      - name: Test
+        working-directory: tests/e2e
+        timeout-minutes: 25
+        env: { FNQ_SHOTS: "${{ github.workspace }}/shots" }
+        run: mkdir -p "$FNQ_SHOTS" && npm run test:pc
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        if: always()
+        with: { name: "shots-${{ matrix.system }}", path: shots/, if-no-files-found: ignore, retention-days: 7 }

@@ -33,6 +33,11 @@ struct Order {
 }
 
 fn main() -> ExitCode {
+    // Before a single byte of the book is read.
+    if let Err(e) = fnq_shut::enter() {
+        eprintln!("fnq-book: {e}");
+        return fnq_shut::NOT_SHUT.into();
+    }
     let mode = std::env::args().nth(1).unwrap_or_default();
     // Nested files need more room than the first thread has.
     let work = std::thread::Builder::new().stack_size(64 * 1024 * 1024).spawn(move || match mode.as_str() {

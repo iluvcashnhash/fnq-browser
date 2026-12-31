@@ -81,6 +81,7 @@ test("tasks are added, ticked, changed, removed and brought back", async () => {
   await until(async () => (await body()) === "- [x] milk\n- [ ] bread and salt\n- [ ] call Ann", "back in its place");
   await page.locator("#tasks-clear").click();
   await until(async () => (await body()) === "- [ ] bread and salt\n- [ ] call Ann", "done ones are gone");
+  await until(async () => (await texts()).join() === "bread and salt,call Ann", "also from the page");
 });
 
 test("a task gets a day, waits under Later, and comes up when its day is there", async () => {
@@ -250,6 +251,7 @@ test("in a narrow window the column waits behind a button", async () => {
   assert.ok(await page.locator("#side").isVisible());
 });
 
+const mac = process.platform === "darwin";
 test("the new tab asks one thing at a time, and an answer takes the question away for good", async () => {
   const ask = page.locator("#ask"), title = ask.locator("h2");
   assert.equal(await title.innerText(), await msg("loginTitle"));
@@ -265,16 +267,19 @@ test("the new tab asks one thing at a time, and an answer takes the question awa
   await page.locator("#options").waitFor();
   await page.locator("#options [data-part=video] code").waitFor(); // the step that only a person can do
   await page.keyboard.press("Escape");
-  await until(async () => await title.innerText() === await msg("miniTitle"), "the fourth question");
+  await until(async () => await title.innerText() === await msg(mac ? "miniTitle" : "eyesTitle"), "the fourth question");
   await options(page, "video", flip);
   await until(async () => !(await b.send(page, { action: "video" })).ok.on, "it is off");
-  await ask.locator(".no").click();
-  await until(async () => await title.innerText() === await msg("uploadTitle"), "the fifth question, and not the one about videos again");
-  await ask.locator(".no").click();
+  // Without a voice and clean uploads nobody is asked about them.
+  if (mac) {
+    await ask.locator(".no").click();
+    await until(async () => await title.innerText() === await msg("uploadTitle"), "the fifth question, and not the one about videos again");
+    await ask.locator(".no").click();
+  }
   await until(async () => await title.innerText() === await msg("eyesTitle"), "the fifth question");
   await ask.locator(".no").click();
   await until(async () => await title.innerText() === await msg("blockedTitle"), "the last question");
-  assert.equal(await page.evaluate(async () => (await chrome.storage.local.get("mini")).mini.asked), true, "the player does not ask again over a book");
+  if (mac) assert.equal(await page.evaluate(async () => (await chrome.storage.local.get("mini")).mini.asked), true, "the player does not ask again over a book");
   await ask.locator(".no").click();
   await ask.waitFor({ state: "hidden" });
   await page.reload();

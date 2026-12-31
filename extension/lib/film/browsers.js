@@ -4,6 +4,7 @@
  * background, and what is wanted and what came of it stand after the # of its address. Another browser than FnQ does
  * not answer, and then there are only the passwords and cards.
  */
+import { MAC, has } from "../system.js";
 import { host } from "../ui.js";
 
 const SETUP = "chrome://setup/";
@@ -71,14 +72,14 @@ export function merge(found, vaults, files = true) {
     // Numbers that could not be read are `null`, and then it is worth a try.
     Object.assign(source, { vault: v.id, size: (v.logins ?? 0) + (v.cards ?? 0), masked: v.masked ?? 0, takes: `${source.takes}${v.logins === 0 ? "" : "p"}${v.cards === 0 ? "" : "c"}` });
   }
-  if (files && !all.some((s) => s.browser === "Safari")) all.push({ browser: "Safari", file: FILES.Safari, takes: FILES.Safari, size: 0, guess: true });
+  if (files && MAC && !all.some((s) => s.browser === "Safari")) all.push({ browser: "Safari", file: FILES.Safari, takes: FILES.Safari, size: 0, guess: true });
   const some = all.filter((s) => s.takes).sort((a, b) => b.size - a.size);
   for (const s of some) s.name = some.some((o) => o !== s && o.browser === s.browser) && s.profile ? `${s.browser}: ${s.profile}` : s.browser;
   return some;
 }
 
 export async function sources() {
-  const [found, vaults] = await Promise.all([ask("#fnq-list", PATIENCE), host("vault_browsers").then((a) => a.sources, (e) => { console.warn("fnq:", e.code, e.message); return null; })]);
+  const [found, vaults] = await Promise.all([ask("#fnq-list", PATIENCE), (has("browser-passwords") ? host("vault_browsers") : Promise.resolve({ sources: [] })).then((a) => a.sources, (e) => { console.warn("fnq:", e.code, e.message); return null; })]);
   if (!found) await close();
   return { list: merge(found ?? [], vaults ?? [], vaults !== null), helps: found !== null };
 }

@@ -1121,7 +1121,7 @@ fn pick_item(store: &Store, desktop: &dyn Desktop, folder: &str, what: Pick) -> 
         .file_name()
         .and_then(|n| n.to_str())
         .ok_or(Error::Invalid("unsupported file name"))?;
-    let title = title.strip_suffix(".app").unwrap_or(title).to_owned();
+    let title = [".app", ".desktop", ".lnk", ".exe"].iter().filter(|_| what == Pick::App).find_map(|end| title.strip_suffix(end)).unwrap_or(title).to_owned();
     let path = path.to_str().ok_or(Error::Invalid("unsupported file name"))?.to_owned();
     let target = match what {
         Pick::App => Target::App { path },

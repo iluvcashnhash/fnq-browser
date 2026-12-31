@@ -7,6 +7,9 @@ use fnq_core::{Error, Result};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 
+/// A path without one is not whole on Windows.
+const DISK: &str = if cfg!(windows) { "C:" } else { "" };
+
 struct Nobody;
 
 impl Desktop for Nobody {
@@ -38,7 +41,7 @@ impl Env {
     }
 
     fn film(&self, name: &str, now: i64) -> Media {
-        put(&self.store, Path::new(&format!("/films/{name}")), Kind::Video, now).unwrap()
+        put(&self.store, Path::new(&format!("{DISK}/films/{name}")), Kind::Video, now).unwrap()
     }
 }
 
@@ -81,7 +84,7 @@ fn a_title_that_the_owner_gave_stays() {
     env.call(json!({"op": "media_rename", "id": film.id, "title": "Mine"})).unwrap();
     let again = learn(&env.store, &film.id, Some(&facts("From the file")), None).unwrap();
     assert_eq!((again.title.as_str(), again.artist.as_str(), again.length), ("Mine", "Someone", 7.0));
-    assert_eq!(moved(&env.store, &film.id, Path::new("/new/a.mkv")).unwrap().path, "/new/a.mkv");
+    assert_eq!(moved(&env.store, &film.id, Path::new(&format!("{DISK}/new/a.mkv"))).unwrap().path, format!("{DISK}/new/a.mkv"));
 }
 
 #[test]

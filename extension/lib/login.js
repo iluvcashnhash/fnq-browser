@@ -121,8 +121,8 @@ export async function look(tab, offer) {
   if (offer) return lookAtOffer(tab);
   const { asked, used } = await about(tab);
   if (!asked || !await isThere(tab, asked.document)) return { mode: "gone" };
-  const { exists, unlocked, touch } = await hands.request({ op: "vault_status" });
-  const seen = { mode: asked.what, site: asked.site, exists, locked: !unlocked, touch, logins: [] };
+  const { exists, unlocked, touch, password } = await hands.request({ op: "vault_status" });
+  const seen = { mode: asked.what, site: asked.site, exists, locked: !unlocked, touch, password, logins: [] };
   if (!unlocked) return seen;
   const { logins: all } = await hands.request({ op: "vault_for_site", site: asked.site });
   seen.logins = asked.what === "code" ? all.filter((l) => l.otp) : all;
@@ -285,8 +285,8 @@ async function lookAtOffer(tab) {
   if (!offer) return { mode: failed ? "gone" : "late" };
   try {
     const asks = await hands.request({ op: "vault_offer", offer: offer.id });
-    const { exists, touch } = await hands.request({ op: "vault_status" });
-    return { mode: "offer", id: offer.id, ...asks, exists, touch };
+    const { exists, touch, password } = await hands.request({ op: "vault_status" });
+    return { mode: "offer", id: offer.id, ...asks, exists, touch, password };
   } catch (e) {
     if (e.code !== "not_found") throw e;
     await forget(tab, offer.id);

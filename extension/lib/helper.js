@@ -2,6 +2,8 @@
  * The worker's part of the sign next to selected text: whether and where it shows, and what it may ask for.
  * Stored are only the switch and the names of the sites where it is hidden.
  */
+import { has } from "./system.js";
+
 export const PAGES = { origins: ["http://*/*", "https://*/*"] };
 const SCRIPT = { id: "helper", js: ["helper-page.js"], matches: PAGES.origins, allFrames: true, runAt: "document_idle" };
 const LONGEST = 50_000;
@@ -32,7 +34,7 @@ async function appear() {
 export const turn = (on) => inOrder(async () => {
   if (on && !await chrome.permissions.contains(PAGES)) throw Object.assign(new Error("no access"), { code: "helper_access" });
   // The voices need the graphics part of an Apple silicon Mac.
-  await write({ on, voice: (await chrome.runtime.getPlatformInfo()).arch.startsWith("arm") });
+  await write({ on, voice: has("voice") && (await chrome.runtime.getPlatformInfo()).arch.startsWith("arm"), translate: has("translate") });
   if (on) await appear();
   else await chrome.scripting.unregisterContentScripts({ ids: [SCRIPT.id] }).catch(() => {});
 });

@@ -11,6 +11,7 @@ import { LEARNED, pickRound, questionFor, rank, Round, roundsToday, daysUntil, X
 import { loadOptions, showOptions } from "./learn-options.js";
 import { effect, music } from "./sound.js";
 import { say, silence } from "./voice.js";
+import { has } from "../system.js";
 
 const area = chrome.storage.local;
 const TYPED = new Set(["written", "blank"]);
@@ -171,7 +172,7 @@ export async function startLearning({ box, key, cards: pool, chosen, sets, nameO
     const { kind, prompt, card } = asked;
     return [el("article", { class: "flash learn-card" },
       el("div", { class: "top" }, el("span", {}, t(`ask_${kind}`)), nameOf ? el("span", { class: "of ellipsis" }, nameOf(card)) : null,
-        el("span", { class: "row" }, square("sound", "learnSay", () => aloud(answer || turned ? asked.right : prompt)), star(card))),
+        el("span", { class: "row" }, has("voice") ? square("sound", "learnSay", () => aloud(answer || turned ? asked.right : prompt)) : null, star(card))),
       el("div", { class: "side front" }, ...markdown(prompt)),
       answer ? result() : FORMS[kind]())];
   }

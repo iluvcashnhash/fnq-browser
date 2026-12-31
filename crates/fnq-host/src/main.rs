@@ -5,27 +5,40 @@
 #[cfg(all(feature = "trial-data", feature = "insecure-test-key"))]
 compile_error!("a trial by hand needs the real key");
 
+#[cfg(target_os = "macos")]
 mod agent;
+#[cfg(target_os = "macos")]
 mod agent_setup;
+#[cfg(target_os = "macos")]
 mod antivirus;
 mod backup;
 mod books;
+#[cfg(target_os = "macos")]
 mod calendar;
+#[cfg(target_os = "macos")]
 mod clean;
 mod desktop;
 mod drive;
+#[cfg(target_os = "macos")]
 mod flash;
+#[cfg_attr(not(target_os = "macos"), path = "install_beside.rs")]
 mod install;
 mod key;
+#[cfg(target_os = "macos")]
 mod mcp;
+#[cfg(target_os = "macos")]
 mod media;
 mod memory;
+#[cfg(target_os = "macos")]
 mod models;
 mod obsidian;
 mod places;
 mod restore;
+mod system;
+#[cfg(target_os = "macos")]
 mod translate;
 mod vault;
+#[cfg(target_os = "macos")]
 mod voice;
 mod wire;
 
@@ -48,6 +61,7 @@ struct Envelope {
     request: Value,
 }
 
+#[derive(Debug)]
 pub(crate) struct Failure {
     code: &'static str,
     message: String,
@@ -64,7 +78,10 @@ pub(crate) type Output = Arc<Mutex<io::Stdout>>;
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result = match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        #[cfg(target_os = "macos")]
         ["agent"] => mcp::run(),
+        #[cfg(not(target_os = "macos"))]
+        ["copy"] => system::clipboard::run(),
         ["install"] => install::install(None),
         ["install", "--profile", dir] => install::install(Some(dir.into())),
         ["bundle", app] => install::bundle(app.as_ref()),
@@ -72,7 +89,7 @@ fn main() -> ExitCode {
         ["uninstall", "--profile", dir] => install::uninstall(Some(dir.into())),
         [origin, ..] if origin == format!("chrome-extension://{EXTENSION_ID}/") => serve(),
         _ => Err(io::Error::other(
-            "usage: fnq-host install | uninstall [--profile <browser data folder>] | bundle <app> | agent",
+            "usage: fnq-host install | uninstall [--profile <browser data folder>] | bundle <folder of the browser>",
         )),
     };
     match result {
@@ -93,7 +110,7 @@ pub fn data_dir() -> io::Result<PathBuf> {
     if let Some(dir) = std::env::var_os("FNQ_TEST_DIR") {
         return Ok(dir.into());
     }
-    Ok(home()?.join("Library/Application Support").join(NAME))
+    Ok(system::data_home()?.join(NAME))
 }
 
 pub fn home() -> io::Result<PathBuf> {
@@ -106,6 +123,7 @@ fn serve() -> io::Result<()> {
     let dir = data_dir()?;
     install::private_dir(&dir)?;
     // Without these two only the calendar and copies to iCloud Drive are missing.
+    #[cfg(target_os = "macos")]
     if let Err(e) = install::put_permitted() {
         eprintln!("fnq-host: {e}");
     }
@@ -114,24 +132,14 @@ fn serve() -> io::Result<()> {
     // Opened on first use and again after a failure, so a denied Keychain
     // prompt can be retried without restarting the browser.
     let mut store: Option<Store> = None;
-    let vault = vault::Service::start(Arc::clone(&out))?;
-    let antivirus = antivirus::Service::new(Arc::clone(&out));
-    let clean = clean::Service::new(Arc::clone(&out));
-    let agents = agent::Service::new(Arc::clone(&out));
-    let voice = voice::Service::new(Arc::clone(&out));
-    let books = books::Service::new(Arc::clone(&out));
-    let flash = flash::Service::new(Arc::clone(&out));
-    let calendar = calendar::Service::new(Arc::clone(&out));
-    let backup = backup::Service::new(Arc::clone(&out));
-    let media = media::Service::new(Arc::clone(&out));
-    let memory = memory::Service::new(Arc::clone(&out));
+    let services = Services::start(&out)?;
     while let Some(message) = wire::read(&mut input)? {
         // One bad message must not end the program: the vault would lock and running checks would stop.
         let (id, failure) = match message {
             wire::Message::TooLarge { id } => (id, Failure { code: "too_large", message: "the message is too large".into() }),
             wire::Message::Whole(bytes) => match serde_json::from_slice(&bytes) {
                 Ok(Envelope { id, request }) => {
-                    dispatch(&out, &vault, &antivirus, &clean, &agents, &voice, &books, &flash, &calendar, &backup, &media, &memory, &mut store, id, request)?;
+                    dispatch(&out, &services, &mut store, id, request)?;
                     continue;
                 }
                 Err(e) => (wire::id_of(&bytes[..]), Failure { code: "invalid", message: e.to_string() }),
@@ -145,77 +153,98 @@ fn serve() -> io::Result<()> {
     Ok(())
 }
 
-fn dispatch(
-    out: &Output,
-    vault: &vault::Service,
-    antivirus: &antivirus::Service,
-    clean: &clean::Service,
-    agents: &agent::Service,
-    voice: &voice::Service,
-    books: &books::Service,
-    flash: &flash::Service,
-    calendar: &calendar::Service,
-    backup: &backup::Service,
-    media: &media::Service,
-    memory: &memory::Service,
-    store: &mut Option<Store>,
-    id: u64,
-    request: Value,
-) -> io::Result<()> {
-    if request["op"].as_str().is_some_and(|op| op.starts_with("vault_")) {
-        vault.handle(id, request);
-        return Ok(());
+/// Whoever answers requests in threads of their own.
+struct Services {
+    vault: vault::Service,
+    books: books::Service,
+    backup: backup::Service,
+    memory: memory::Service,
+    #[cfg(target_os = "macos")]
+    antivirus: antivirus::Service,
+    #[cfg(target_os = "macos")]
+    clean: clean::Service,
+    #[cfg(target_os = "macos")]
+    agents: agent::Service,
+    #[cfg(target_os = "macos")]
+    voice: voice::Service,
+    #[cfg(target_os = "macos")]
+    flash: flash::Service,
+    #[cfg(target_os = "macos")]
+    calendar: calendar::Service,
+    #[cfg(target_os = "macos")]
+    media: media::Service,
+}
+
+impl Services {
+    fn start(out: &Output) -> io::Result<Self> {
+        let out = || Arc::clone(out);
+        Ok(Services {
+            vault: vault::Service::start(out())?,
+            #[cfg(target_os = "macos")]
+            antivirus: antivirus::Service::new(out()),
+            #[cfg(target_os = "macos")]
+            clean: clean::Service::new(out()),
+            #[cfg(target_os = "macos")]
+            agents: agent::Service::new(out()),
+            #[cfg(target_os = "macos")]
+            voice: voice::Service::new(out()),
+            books: books::Service::new(out()),
+            #[cfg(target_os = "macos")]
+            flash: flash::Service::new(out()),
+            #[cfg(target_os = "macos")]
+            calendar: calendar::Service::new(out()),
+            backup: backup::Service::new(out()),
+            #[cfg(target_os = "macos")]
+            media: media::Service::new(out()),
+            memory: memory::Service::new(out()),
+        })
     }
-    if request["op"].as_str().is_some_and(|op| op.starts_with("av_")) {
-        antivirus.handle(id, request);
-        return Ok(());
+}
+
+/// What only the Mac has so far. Asking for it elsewhere gets a clear answer.
+const ONLY_ON_MAC: [&str; 8] = ["av_", "clean_", "agent_", "voice_", "mac_", "translate_", "media_", "flash_"];
+
+/// Why nobody understood a request.
+fn unknown(op: &str, e: &serde_json::Error) -> Failure {
+    if cfg!(not(target_os = "macos")) && ONLY_ON_MAC.iter().any(|p| op.starts_with(p)) && e.to_string().starts_with("unknown variant") {
+        return fnq_core::Error::NotHere.into();
     }
-    if request["op"].as_str().is_some_and(|op| op.starts_with("clean_")) {
-        clean.handle(id, request);
-        return Ok(());
+    Failure { code: "invalid", message: e.to_string() }
+}
+
+fn dispatch(out: &Output, services: &Services, store: &mut Option<Store>, id: u64, request: Value) -> io::Result<()> {
+    let op = request["op"].as_str().unwrap_or_default();
+    match op {
+        op if op.starts_with("vault_") => services.vault.handle(id, request),
+        op if books::handles(op) => services.books.handle(id, request),
+        op if op.starts_with("backup_") => services.backup.handle(id, request),
+        op if op.starts_with("memory_") => services.memory.handle(id, request),
+        #[cfg(target_os = "macos")]
+        op if op.starts_with("av_") => services.antivirus.handle(id, request),
+        #[cfg(target_os = "macos")]
+        op if op.starts_with("clean_") => services.clean.handle(id, request),
+        #[cfg(target_os = "macos")]
+        op if op.starts_with("agent_") => services.agents.handle(id, request),
+        #[cfg(target_os = "macos")]
+        op if op.starts_with("voice_") => services.voice.handle(id, request),
+        #[cfg(target_os = "macos")]
+        op if flash::handles(op) => services.flash.handle(id, request),
+        #[cfg(target_os = "macos")]
+        op if op.starts_with("mac_") => services.calendar.handle(id, request),
+        #[cfg(target_os = "macos")]
+        op if op.starts_with("translate_") => translate::handle(out, id, request),
+        #[cfg(target_os = "macos")]
+        op if media::handles(op) => services.media.handle(id, request),
+        _ => return core(out, store, id, request),
     }
-    if request["op"].as_str().is_some_and(|op| op.starts_with("agent_")) {
-        agents.handle(id, request);
-        return Ok(());
-    }
-    if request["op"].as_str().is_some_and(|op| op.starts_with("voice_")) {
-        voice.handle(id, request);
-        return Ok(());
-    }
-    if request["op"].as_str().is_some_and(books::handles) {
-        books.handle(id, request);
-        return Ok(());
-    }
-    if request["op"].as_str().is_some_and(flash::handles) {
-        flash.handle(id, request);
-        return Ok(());
-    }
-    if request["op"].as_str().is_some_and(|op| op.starts_with("mac_")) {
-        calendar.handle(id, request);
-        return Ok(());
-    }
-    if request["op"].as_str().is_some_and(|op| op.starts_with("translate_")) {
-        translate::handle(out, id, request);
-        return Ok(());
-    }
-    if request["op"].as_str().is_some_and(|op| op.starts_with("backup_")) {
-        backup.handle(id, request);
-        return Ok(());
-    }
-    if request["op"].as_str().is_some_and(media::handles) {
-        media.handle(id, request);
-        return Ok(());
-    }
-    if request["op"].as_str().is_some_and(|op| op.starts_with("memory_")) {
-        memory.handle(id, request);
-        return Ok(());
-    }
+    Ok(())
+}
+
+fn core(out: &Output, store: &mut Option<Store>, id: u64, request: Value) -> io::Result<()> {
+    let op = request["op"].as_str().unwrap_or_default().to_owned();
     let request: Request = match serde_json::from_value(request) {
         Ok(r) => r,
-        Err(e) => {
-            reply(out, id, Err(Failure { code: "invalid", message: e.to_string() }))?;
-            return Ok(());
-        }
+        Err(e) => return reply(out, id, Err(unknown(&op, &e))),
     };
     if takes_long(&request) {
         // A picker can stay open for minutes, and a search reads a whole book. Other requests must not wait for them.
@@ -238,7 +267,7 @@ fn takes_long(request: &Request) -> bool {
 }
 
 fn run(store: &Store, request: Request) -> Result<Value, Failure> {
-    Ok(handle(store, request, &desktop::Mac)?)
+    Ok(handle(store, request, &desktop::System)?)
 }
 
 pub(crate) fn open_store() -> Result<Store, Failure> {
@@ -284,6 +313,20 @@ fn send(out: &Output, bytes: &[u8]) -> io::Result<()> {
 
 #[cfg(all(test, not(feature = "insecure-test-key")))]
 mod tests {
+    #[test]
+    fn what_is_missing_here_is_told_from_what_nobody_knows() {
+        let code = |request: serde_json::Value| {
+            let op = request["op"].as_str().unwrap().to_owned();
+            super::unknown(&op, &serde_json::from_value::<fnq_core::api::Request>(request).err().unwrap()).code
+        };
+        let missing = if cfg!(target_os = "macos") { "invalid" } else { "not_here" };
+        assert_eq!(code(serde_json::json!({ "op": "voice_state" })), missing);
+        assert_eq!(code(serde_json::json!({ "op": "flash_make" })), missing);
+        assert_eq!(code(serde_json::json!({ "op": "nonsense" })), "invalid");
+        // The cards themselves are there, and only this request is wrong.
+        assert_eq!(code(serde_json::json!({ "op": "flash_grade", "id": 5 })), "invalid");
+    }
+
     #[test]
     fn a_trial_has_its_own_data() {
         let name = if cfg!(feature = "trial-data") { "fnq-trial" } else { "fnq" };

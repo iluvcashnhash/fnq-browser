@@ -9,6 +9,7 @@ repository.workspace = true
 boko = { version = "0.6.0", default-features = false }
 chardetng = "1.0.0"
 djvu-rs = { version = "=1.0.0-rc.3", default-features = false, features = ["std"] }
+fnq-shut = { path = "../fnq-shut" }
 encoding_rs = "0.8.44"
 hayro = "0.10.0"
 html5ever = "0.40.1"

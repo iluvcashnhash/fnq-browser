@@ -6,8 +6,9 @@
 import { CUT, redact } from "../redact.js";
 import { say } from "../tab-badge.js";
 import { literal } from "./values.js";
+import { message } from "../system.js";
 
-const t = chrome.i18n.getMessage;
+const t = message;
 const area = chrome.storage.session;
 const KEY = "replayDraft";
 const SCRIPT = { id: "replay", js: ["replay-signs.js", "replay-pill.js", "replay-record.js"], allFrames: true, runAt: "document_start", persistAcrossSessions: false };

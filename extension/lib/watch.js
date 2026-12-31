@@ -4,8 +4,9 @@
  */
 import { redact } from "./redact.js";
 import { QUIET, said } from "./watch-view.js";
+import { message } from "./system.js";
 
-const t = (name, ...values) => chrome.i18n.getMessage(name, values.map(String));
+const t = (name, ...values) => message(name, values.map(String));
 const ALARM = "watch";
 const MINUTE = 60_000;
 /** Between two visits to one site. */

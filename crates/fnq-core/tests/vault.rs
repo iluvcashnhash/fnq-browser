@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use fnq_core::{Error, Result};
-use fnq_core::vault::{Vault, new_password, new_recovery, slots, testing};
-use fnq_core::vault_api::{IDLE_MS, VaultRequest};
+use fnq_core::vault::{SlotKind, Vault, new_password, new_recovery, slots, testing};
+use fnq_core::vault_api::{IDLE_MS, VaultRequest, Way};
 use serde_json::{Value, json};
 
 mod common;
@@ -17,7 +17,7 @@ fn nothing_is_saved_until_the_code_is_typed_back() {
     assert!(!env.path().exists());
     env.call(json!({"op": "vault_confirm", "code": code.to_lowercase().replace('-', " ")})).unwrap();
     let status = env.call(json!({"op": "vault_status"})).unwrap();
-    assert_eq!(status, json!({"exists": true, "unlocked": true, "touch": true}));
+    assert_eq!(status, json!({"exists": true, "unlocked": true, "touch": true, "password": false, "way": "touch"}));
     let files: Vec<_> = std::fs::read_dir(env.dir.path()).unwrap().map(|e| e.unwrap().file_name()).collect();
     assert!(files.iter().all(|f| !f.to_string_lossy().contains(".new")), "{files:?}");
 }
@@ -50,6 +50,107 @@ fn a_mac_without_touch_id_still_gets_a_vault() {
     let code = env.code();
     assert_eq!(env.call(json!({"op": "vault_confirm", "code": code})).unwrap()["touch"], false);
     assert!(matches!(env.call(json!({"op": "vault_unlock"})), Err(Error::NotFound)));
+}
+
+/// A computer without Touch ID, with a vault that opens with a password as well.
+fn with_password() -> (Env, String) {
+    let env = Env::empty();
+    env.fake.way.set(Way::Password);
+    let code = env.code();
+    assert_eq!(env.call(json!({"op": "vault_confirm", "code": code})).unwrap()["touch"], false);
+    env.call(json!({"op": "vault_set_password", "password": OWN})).unwrap();
+    env.login("example.com", "pw");
+    env.call(json!({"op": "vault_lock"})).unwrap();
+    (env, code)
+}
+
+const OWN: &str = "Три зелёных чайника";
+
+fn try_password(env: &Env, password: &str) -> Result<Value> {
+    env.call(json!({"op": "vault_unlock_password", "password": password}))
+}
+
+#[test]
+fn a_password_opens_the_vault_and_a_wrong_one_does_not() {
+    let (env, code) = with_password();
+    assert_eq!(env.call(json!({"op": "vault_status"})).unwrap(), json!({"exists": true, "unlocked": false, "touch": false, "password": true, "way": "password"}));
+    assert!(matches!(try_password(&env, "Три зелёных чайникa"), Err(Error::WrongPassword)), "the last letter is Latin");
+    assert!(matches!(env.list(), Err(Error::Locked)));
+    try_password(&env, OWN).unwrap();
+    assert_eq!(env.list().unwrap().len(), 1);
+    env.call(json!({"op": "vault_lock"})).unwrap();
+    env.call(json!({"op": "vault_unlock_code", "code": code})).unwrap();
+    assert_eq!(env.list().unwrap().len(), 1);
+}
+
+#[test]
+fn a_new_password_retires_the_old_one() {
+    let (env, _) = with_password();
+    let new = json!({"op": "vault_set_password", "password": "seven Loud kettles"});
+    assert!(matches!(env.call(new.clone()), Err(Error::Locked)), "only somebody who is in can change it");
+    try_password(&env, OWN).unwrap();
+    env.call(new).unwrap();
+    env.call(json!({"op": "vault_lock"})).unwrap();
+    assert!(matches!(try_password(&env, OWN), Err(Error::WrongPassword)));
+    try_password(&env, "seven Loud kettles").unwrap();
+    assert_eq!(slots(&env.path()).unwrap().len(), 2);
+}
+
+#[test]
+fn a_password_that_is_easy_to_guess_is_refused() {
+    let (env, _) = with_password();
+    try_password(&env, OWN).unwrap();
+    for weak in ["", "kettle", "12345678901234567890"] {
+        assert!(matches!(env.call(json!({"op": "vault_set_password", "password": weak})), Err(Error::WeakPassword)), "{weak}");
+    }
+    env.call(json!({"op": "vault_lock"})).unwrap();
+    try_password(&env, OWN).unwrap();
+}
+
+#[test]
+fn a_copied_vault_does_not_open_with_the_password_elsewhere() {
+    let (env, code) = with_password();
+    for other in [None, Some(b"another computer".to_vec())] {
+        *env.fake.computer.borrow_mut() = other;
+        assert!(matches!(try_password(&env, OWN), Err(Error::OtherComputer)));
+    }
+    env.call(json!({"op": "vault_unlock_code", "code": code})).unwrap();
+    assert_eq!(env.list().unwrap().len(), 1);
+}
+
+#[test]
+fn a_vault_with_a_password_moves_to_a_mac_and_back() {
+    let (env, code) = with_password();
+    // The Mac does not take the password for Touch ID, and Touch ID takes its place.
+    env.fake.way.set(Way::Touch);
+    let status = || env.call(json!({"op": "vault_status"})).unwrap();
+    assert_eq!((status()["touch"].clone(), status()["way"].clone()), (json!(false), json!("touch")));
+    assert!(matches!(env.call(json!({"op": "vault_unlock"})), Err(Error::NotFound)));
+    env.call(json!({"op": "vault_unlock_code", "code": code})).unwrap();
+    assert!(matches!(env.call(json!({"op": "vault_set_password", "password": OWN})), Err(Error::NotHere)));
+    env.call(json!({"op": "vault_enable_touch"})).unwrap();
+    assert_eq!((status()["touch"].clone(), status()["password"].clone()), (json!(true), json!(false)));
+    env.call(json!({"op": "vault_lock"})).unwrap();
+    env.call(json!({"op": "vault_unlock"})).unwrap();
+    // And back.
+    env.fake.way.set(Way::Password);
+    assert!(matches!(env.call(json!({"op": "vault_enable_touch"})), Err(Error::NotHere)));
+    env.call(json!({"op": "vault_set_password", "password": OWN})).unwrap();
+    env.call(json!({"op": "vault_lock"})).unwrap();
+    try_password(&env, OWN).unwrap();
+    assert_eq!(env.list().unwrap().len(), 1);
+}
+
+#[test]
+fn an_older_fnq_reads_the_slot_of_a_password() {
+    let (env, _) = with_password();
+    // It knows two kinds of slots and would not open a file with a third.
+    let kinds: Vec<Value> = slots(&env.path()).unwrap().iter().map(|s| json!(s)["kind"].clone()).collect();
+    assert!(kinds.iter().all(|k| k == "recovery" || k == "enclave"), "{kinds:?}");
+    let blobs: Vec<Vec<u8>> = slots(&env.path()).unwrap().into_iter().filter_map(|s| if let SlotKind::Enclave { blob } = s.kind { Some(blob) } else { None }).collect();
+    assert!(blobs.len() == 1 && blobs[0].starts_with(b"fnq password 1"));
+    let file = std::fs::read(env.path()).unwrap();
+    assert!(!file.windows(OWN.len()).any(|w| w == OWN.as_bytes()));
 }
 
 #[test]

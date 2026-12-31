@@ -3,6 +3,9 @@
 //! fnq asks for `drive.file` only: it sees the files that it has made itself and no others. The `curl` of macOS
 //! does the talking. Everything secret reaches it through standard input, never as an argument that others could read.
 
+// The first previews for Linux and Windows do without it and only keep its settings.
+#![cfg_attr(not(target_os = "macos"), allow(dead_code))]
+
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fs::{self, File};

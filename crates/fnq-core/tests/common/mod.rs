@@ -7,7 +7,7 @@ use std::sync::Mutex;
 
 use fnq_core::api::{Desktop, Pick};
 use fnq_core::vault::{Key, Method, testing};
-use fnq_core::vault_api::{Session, VaultDesktop, VaultRequest, handle};
+use fnq_core::vault_api::{Session, VaultDesktop, VaultRequest, Way, handle};
 use fnq_core::{Error, Result};
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -21,6 +21,9 @@ pub struct Fake {
     pub csv: PathBuf,
     pub cancel: Cell<bool>,
     pub no_enclave: Cell<bool>,
+    pub way: Cell<Way>,
+    /// What only this computer knows.
+    pub computer: RefCell<Option<Vec<u8>>>,
     pub copied: RefCell<String>,
     /// Where the made-up browsers lie.
     pub home: PathBuf,
@@ -44,6 +47,16 @@ impl Desktop for Fake {
 }
 
 impl VaultDesktop for Fake {
+    fn way(&self) -> Way {
+        self.way.get()
+    }
+    fn computer_secret(&self, make: bool) -> Result<Option<Zeroizing<Vec<u8>>>> {
+        let mut kept = self.computer.borrow_mut();
+        if make && kept.is_none() {
+            *kept = Some(fnq_core::new_id()?.into_bytes());
+        }
+        Ok(kept.clone().map(Zeroizing::new))
+    }
     fn enclave_create(&self) -> Result<Method> {
         self.wait();
         if self.no_enclave.get() { Err(Error::Desktop("none".into())) } else { Ok(testing::software_method()) }
@@ -89,6 +102,8 @@ impl Env {
             csv: dir.path().join("export.csv"),
             cancel: Cell::new(false),
             no_enclave: Cell::new(false),
+            way: Cell::new(Way::Touch),
+            computer: RefCell::default(),
             copied: RefCell::default(),
             home: dir.path().join("home"),
             asked: RefCell::default(),

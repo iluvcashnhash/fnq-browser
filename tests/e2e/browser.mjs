@@ -8,6 +8,8 @@ import { join, resolve } from "node:path";
 import { chromium } from "playwright-core";
 
 const root = resolve(import.meta.dirname, "../..");
+/** What only a Mac has is tried only there. */
+export const onlyMac = { skip: process.platform !== "darwin" && "only a Mac has this" };
 /**
  * What a test plays must not turn up in "Now Playing" of this Mac and take its media keys. The browser hears only the
  * last list of this kind, so this one also has what Playwright turns off.
@@ -64,14 +66,14 @@ export async function start({ answer, prepare = () => {}, manifest: change = () 
     for (const [path, body] of Object.entries(files)) writeFileSync(join(tmp, name, path), typeof body === "string" ? body : JSON.stringify(body));
     return join(tmp, name);
   })].join(",");
-  execFileSync(join(root, "target/e2e/debug/fnq-host"), ["install", "--profile", join(tmp, "profile")], { env });
+  execFileSync(join(root, `target/e2e/debug/fnq-host${process.platform === "win32" ? ".exe" : ""}`), ["install", "--profile", join(tmp, "profile")], { env });
   // What the browser finds in its settings when it starts for the first time.
   if (settings) { mkdirSync(join(tmp, "profile/Default"), { recursive: true }); writeFileSync(join(tmp, "profile/Default/Preferences"), JSON.stringify(settings)); }
   const site = createServer((req, res) => res.setHeader("content-type", "text/html; charset=utf-8").end(answer(req.url)));
   await new Promise((r) => site.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${site.address().port}`;
   let context;
-  const stop = async () => { await context?.close(); site.close(); rmSync(tmp, { recursive: true, force: true }); };
+  const stop = async () => { await context?.close(); site.close(); rmSync(tmp, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }); };
   try {
   context = await browser(join(tmp, "profile"), {
     executablePath: process.env.FNQ_CHROMIUM, headless: true, env, viewport: { width: 1280, height: 800 },

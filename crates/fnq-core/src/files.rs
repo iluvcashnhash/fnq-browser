@@ -65,7 +65,8 @@ pub fn put(store: &Store, id: &str, part: u64, plain: &[u8]) -> Result<()> {
 pub fn keep(store: &Store, id: &str) -> Result<u64> {
     let (from, to) = (path(store, id, true)?, path(store, id, false)?);
     if !to.exists() {
-        File::open(&from).and_then(|f| f.sync_all()).map_err(io)?;
+        // Windows writes a file down only for those who may write to it.
+        File::options().write(true).open(&from).and_then(|f| f.sync_all()).map_err(io)?;
         fs::rename(&from, &to).map_err(io)?;
     }
     size(store, id)

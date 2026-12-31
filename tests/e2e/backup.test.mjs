@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, afterEach, before, test } from "node:test";
-import { APART, browser, start, until, url } from "./browser.mjs";
+import { APART, browser, onlyMac, start, until, url } from "./browser.mjs";
 import { CLIENT, google } from "./drive.mjs";
 
 let b, g, context, page, code;
@@ -16,7 +16,8 @@ const disk = (...path) => join(b.tmp, "disk", ...path);
 const cloud = (...path) => data("home/Library/Mobile Documents/com~apple~CloudDocs", ...path);
 /** What the system's window for choosing would answer. */
 const pick = (to) => { rmSync(data("pick"), { force: true }); symlinkSync(to, data("pick")); };
-const t = (key, ...values) => page.evaluate(([k, v]) => chrome.i18n.getMessage(k, v), [key, values.map(String)]);
+const mac = process.platform === "darwin";
+const t = (key, ...values) => page.evaluate(([k, v, pc]) => (pc && chrome.i18n.getMessage(`${k}_pc`, v)) || chrome.i18n.getMessage(k, v), [key, values.map(String), !mac]);
 const state = () => b.host(page, "backup_state");
 const part = () => page.locator("#options [data-part=backup]");
 const step = () => page.locator("#backup-step");
@@ -85,9 +86,11 @@ test("a folder gets a whole sealed copy, and next time only what is new", async 
   pick(data());
   await place("folder").locator("input").click();
   await until(async () => (await page.locator(".toast.show").textContent().catch(() => "")).includes(await t("error_backup_inside")), "not into fnq's own data");
-  pick(cloud());
-  await click(place("folder"), "backupChoose");
-  await until(async () => (await page.locator(".toast.show").textContent()).includes(await t("error_backup_use_icloud")), "iCloud has its own switch");
+  if (mac) {
+    pick(cloud());
+    await click(place("folder"), "backupChoose");
+    await until(async () => (await page.locator(".toast.show").textContent()).includes(await t("error_backup_use_icloud")), "iCloud has its own switch");
+  }
   pick(disk());
   await place("folder").locator("input").click();
   await place("folder").locator(".path").waitFor();
@@ -110,7 +113,7 @@ test("a folder gets a whole sealed copy, and next time only what is new", async 
 
 test("a disk that is away is told, and does no harm", async () => {
   rmSync(data("pick"));
-  symlinkSync(join(b.tmp, "gone"), data("pick"));
+  symlinkSync(join(b.tmp, "gone"), data("pick"), "dir");
   await copyNow();
   assert.equal((await state()).folder.error, "backup_missing");
   await place("folder").locator(".problem").waitFor();
@@ -120,7 +123,7 @@ test("a disk that is away is told, and does no harm", async () => {
   assert.equal((await state()).folder.error, null);
 });
 
-test("iCloud Drive", async () => {
+test("iCloud Drive", onlyMac, async () => {
   await place("icloud").locator("input").click();
   await until(async () => (await state()).icloud.on, "turned on");
   await copyNow();
@@ -129,7 +132,7 @@ test("iCloud Drive", async () => {
   assert.deepEqual([snapshots(names).length, parts(names).length], [1, 1]);
 });
 
-test("Google Drive: the key, the sign-in, a line that breaks", async () => {
+test("Google Drive: the key, the sign-in, a line that breaks", onlyMac, async () => {
   writeFileSync(join(b.tmp, "web.json"), JSON.stringify({ web: { client_id: CLIENT.id, client_secret: CLIENT.secret } }));
   writeFileSync(join(b.tmp, "key.json"), JSON.stringify({ installed: { client_id: CLIENT.id, client_secret: CLIENT.secret, redirect_uris: ["http://localhost"] } }));
   // The folder is not looked at meanwhile: here one name stands for both choices.
@@ -166,8 +169,8 @@ test("Google Drive: the key, the sign-in, a line that breaks", async () => {
   await page.setViewportSize({ width: 1280, height: 800 });
 });
 
-test("what Google does wrong or refuses is told in words", async () => {
-  const fails = async (error) => { await copyNow(); assert.equal((await state()).drive.error, error); await place("drive").locator(".problem").waitFor(); assert.equal(await place("drive").locator(".problem").textContent(), await t(`error_${error}`)); };
+test("what Google does wrong or refuses is told in words", onlyMac, async () => {
+  const fails = async (error) => { await copyNow(); assert.equal((await state()).drive.error, error); const words = await t(`error_${error}`); await until(async () => await place("drive").locator(".problem").textContent() === words, `told about ${error}`); };
   const good = g.names();
   g.trouble.alters = 1;
   await fails("backup_altered");
@@ -193,7 +196,7 @@ const newtab = () => context.pages().find((p) => p.url() === url("newtab.html"))
 /** Chooses the latest copy of a place and brings it back. */
 async function bringBack(key) {
   await click(part(), "backupRestore");
-  await click(step(), `backup_${key}`);
+  if (mac) await click(step(), `backup_${key}`); // elsewhere there is only the folder
 }
 async function openWith(text) {
   await step().locator("input[name=code]").fill(text);
@@ -206,7 +209,7 @@ async function back() {
   }, "the data is back after a restart");
 }
 
-test("a copy from Google takes the place of what is there, and that is put aside", async () => {
+test("a copy from Google takes the place of what is there, and that is put aside", onlyMac, async () => {
   const [folder] = await b.host(page, "folder_list");
   await b.host(page, "folder_delete", { id: folder.id });
   await b.host(page, "folder_create", { name: "LATERFOLDER" });
@@ -235,7 +238,7 @@ test("a copy from Google takes the place of what is there, and that is put aside
   assert.equal(existsSync(data("restore")), false);
 });
 
-test("on a Mac that has lost its key a copy brings back both", async () => {
+test("on a computer that has lost its key a copy brings back both", async () => {
   await context.close();
   rmSync(data("insecure-test.key"));
   pick(disk());
@@ -259,7 +262,7 @@ test("on a Mac that has lost its key a copy brings back both", async () => {
   assert.equal((await state()).closed, undefined);
 });
 
-test("with a vault its own code counts, and passwords go only where they may", async () => {
+test("with a vault its own code counts, and passwords go only where they may", onlyMac, async () => {
   // Passwords in a vault with a code of its own, as it is when the vault comes after the backups.
   const { code: own } = await b.host(page, "vault_prepare");
   await b.host(page, "vault_confirm", { code: own });

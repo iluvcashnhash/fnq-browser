@@ -176,7 +176,7 @@ function draw() {
     place();
   }, icon("more"));
   const actions = el("div", { className: "bar", hidden: true },
-    ...(state.voice ? [act("read", "sound", "helperRead")] : []), ...(length <= 40_000 ? [translate] : []), board,
+    ...(state.voice ? [act("read", "sound", "helperRead")] : []), ...(length <= 40_000 && state.translate !== false ? [translate] : []), board,
     ...(length <= 1000 ? [act("task", "check", "helperTask")] : []), ...(length <= 5000 ? [act("sticker", "pin", "helperSticker")] : []), more);
   const sign = button({ className: "sign", ariaLabel: "fnq", title: "fnq", ariaExpanded: "false" }, (b) => {
     actions.hidden = !actions.hidden;

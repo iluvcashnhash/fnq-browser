@@ -12,7 +12,7 @@ use zeroize::Zeroizing;
 use crate::api::{Desktop, MAX_NAME, Pick, clip, page, web_url};
 use crate::browsers::{Found, sources};
 use crate::store::Record;
-use crate::vault::{Key, Method, Slot, SlotKind, Vault, new_password, new_recovery, slots};
+use crate::vault::{Key, Method, Slot, SlotKind, Vault, is_password, new_password, new_recovery, password_agree, password_method, slots};
 use crate::vault_hold::{Held, Waiting, belongs, brief, has_password, logins_of, name, same_name};
 use crate::vault_item::{Secret, VaultData, VaultItem};
 use crate::{Error, Result, new_id, otp};
@@ -26,18 +26,41 @@ const MAX_SITES: usize = 50;
 const OLD_PASSWORDS: usize = 5;
 const MAX_CSV: u64 = 20 * 1024 * 1024;
 
+/// How this computer opens a vault without the recovery code.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Way {
+    Touch,
+    Password,
+}
+
 pub trait VaultDesktop: Desktop {
+    fn way(&self) -> Way {
+        Way::Touch
+    }
+    /// A random secret that stays on this computer. It is made when `make` says so and there is none.
+    fn computer_secret(&self, _make: bool) -> Result<Option<Zeroizing<Vec<u8>>>> {
+        Err(Error::NotHere)
+    }
     /// A key inside the Secure Enclave that needs the person's presence.
-    fn enclave_create(&self) -> Result<Method>;
+    fn enclave_create(&self) -> Result<Method> {
+        Err(Error::NotHere)
+    }
     /// Asks for Touch ID. `None` means the person cancelled.
-    fn enclave_agree(&self, blob: &[u8], ephemeral: &[u8]) -> Result<Option<Key>>;
+    fn enclave_agree(&self, _blob: &[u8], _ephemeral: &[u8]) -> Result<Option<Key>> {
+        Err(Error::NotHere)
+    }
     /// Copies without leaving traces in clipboard managers, and clears it later.
     fn copy_secret(&self, text: &str) -> Result<()>;
     /// The home folder, where other browsers keep their profiles.
-    fn home(&self) -> Result<PathBuf>;
+    fn home(&self) -> Result<PathBuf> {
+        Err(Error::NotHere)
+    }
     /// Another browser's password in the Keychain. macOS asks the person, and a refusal
     /// is [`Error::BrowserKeyDenied`].
-    fn browser_password(&self, service: &str, account: &str) -> Result<Zeroizing<Vec<u8>>>;
+    fn browser_password(&self, _service: &str, _account: &str) -> Result<Zeroizing<Vec<u8>>> {
+        Err(Error::NotHere)
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -49,8 +72,11 @@ pub enum VaultRequest {
     VaultConfirm { code: Secret },
     VaultUnlock {},
     VaultUnlockCode { code: Secret },
+    VaultUnlockPassword { password: Secret },
     VaultLock {},
     VaultEnableTouch {},
+    /// The first password, or a new one. Not on a computer with Touch ID.
+    VaultSetPassword { password: Secret },
     VaultList { offset: usize },
     /// For the owner's agents: titles and sites of logins and nothing more.
     VaultNames { offset: usize },
@@ -177,7 +203,9 @@ pub fn handle(session: &Mutex<Session>, request: VaultRequest, desktop: &dyn Vau
             Ok(json!({
                 "exists": !methods.is_empty(),
                 "unlocked": s.open.is_some(),
-                "touch": methods.iter().any(|m| matches!(m.kind, SlotKind::Enclave { .. })),
+                "touch": methods.iter().any(|m| is_touch(&m.kind)),
+                "password": methods.iter().any(|m| is_password(&m.kind)),
+                "way": desktop.way(),
             }))
         }
         VaultRequest::VaultPrepare {} => {
@@ -195,7 +223,7 @@ pub fn handle(session: &Mutex<Session>, request: VaultRequest, desktop: &dyn Vau
             let (path, slot, locks) = {
                 let s = enter(session)?;
                 let slot: Option<Slot> =
-                    slots(&s.path)?.into_iter().find(|m| matches!(m.kind, SlotKind::Enclave { .. }));
+                    slots(&s.path)?.into_iter().find(|m| is_touch(&m.kind));
                 (s.path.clone(), slot.ok_or(Error::NotFound)?, s.locks)
             };
             let SlotKind::Enclave { blob } = &slot.kind else { return Err(Error::NotFound) };
@@ -211,14 +239,46 @@ pub fn handle(session: &Mutex<Session>, request: VaultRequest, desktop: &dyn Vau
             };
             opened(session, Vault::unlock_with_code(&path, code.expose())?, locks, desktop)
         }
+        VaultRequest::VaultUnlockPassword { password } => {
+            let (path, slot, locks) = {
+                let s = enter(session)?;
+                let slot = slots(&s.path)?.into_iter().find(|m| is_password(&m.kind));
+                (s.path.clone(), slot.ok_or(Error::NotFound)?, s.locks)
+            };
+            // Without its secret this is another computer, or one that was set up anew.
+            let computer = desktop.computer_secret(false)?.ok_or(Error::OtherComputer)?;
+            let shared = password_agree(&slot, password.expose(), &computer)?;
+            let vault = Vault::unlock(&path, &slot, &shared).map_err(|e| if matches!(e, Error::Decrypt) { Error::WrongPassword } else { e })?;
+            opened(session, vault, locks, desktop)
+        }
         VaultRequest::VaultLock {} => {
             enter(session)?.shut();
             Ok(Value::Null)
         }
         VaultRequest::VaultEnableTouch {} => {
+            if desktop.way() != Way::Touch {
+                return Err(Error::NotHere);
+            }
             enter(session)?.vault(now())?;
             let method = desktop.enclave_create()?;
             // An old enclave slot may belong to another Mac, so it goes away.
+            enter(session)?
+                .vault(now())?
+                .replace(|kind| matches!(kind, SlotKind::Enclave { .. }), vec![method])?;
+            Ok(Value::Null)
+        }
+        VaultRequest::VaultSetPassword { password } => {
+            if desktop.way() != Way::Password {
+                return Err(Error::NotHere);
+            }
+            check_len(password.expose())?;
+            if is_weak(password.expose()) {
+                return Err(Error::WeakPassword);
+            }
+            enter(session)?.vault(now())?;
+            // Both take a moment, and one may ask the person to open the key store.
+            let computer = desktop.computer_secret(true)?.ok_or(Error::NotHere)?;
+            let method = password_method(password.expose(), &computer)?;
             enter(session)?
                 .vault(now())?
                 .replace(|kind| matches!(kind, SlotKind::Enclave { .. }), vec![method])?;
@@ -528,7 +588,7 @@ fn confirm(session: &Mutex<Session>, typed: &Secret, desktop: &dyn VaultDesktop)
     drop(s);
     let mut methods = vec![method.clone()];
     // A Mac without Touch ID still gets a vault that opens with the code.
-    let touch = desktop.enclave_create();
+    let touch = if desktop.way() == Way::Touch { desktop.enclave_create() } else { Err(Error::NotHere) };
     let has_touch = touch.is_ok();
     methods.extend(touch);
     match Vault::create(&path, methods) {
@@ -539,6 +599,10 @@ fn confirm(session: &Mutex<Session>, typed: &Secret, desktop: &dyn VaultDesktop)
         }
     };
     Ok(json!({ "touch": has_touch }))
+}
+
+fn is_touch(kind: &SlotKind) -> bool {
+    matches!(kind, SlotKind::Enclave { .. }) && !is_password(kind)
 }
 
 fn opened(session: &Mutex<Session>, vault: Vault, locks: u64, desktop: &dyn VaultDesktop) -> Result<Value> {

@@ -30,10 +30,6 @@ struct Ready {
     new_key: bool,
 }
 
-fn keychain(message: String) -> Failure {
-    fail("keychain", message)
-}
-
 pub fn is_waiting(dir: &Path) -> bool {
     dir.join(READY).exists()
 }
@@ -62,9 +58,9 @@ pub fn prepare(dir: &Path, keys: &impl KeyStore, opened: Opened) -> Result<(), F
     if room.join("data.fnq-wal").exists() {
         return Err(fail("backup_failed", "the restored data is still open"));
     }
-    let new_key = keys.get(NOW).map_err(keychain)?.as_deref() != Some(key.as_slice());
+    let new_key = keys.get(NOW)?.as_deref() != Some(key.as_slice());
     if new_key {
-        keys.set(NEXT, key.as_slice()).map_err(keychain)?;
+        keys.set(NEXT, key.as_slice())?;
     }
     let ready = Ready { aside: free_name(dir, made), vault: room.join("vault.fnq").exists(), new_key };
     let fresh = dir.join("restore.json.new");
@@ -138,17 +134,17 @@ fn swap(dir: &Path, keys: &impl KeyStore) -> Result<(), Failure> {
         }
     }
     if ready.new_key
-        && let Some(next) = keys.get(NEXT).map_err(keychain)?
+        && let Some(next) = keys.get(NEXT)?
     {
         // The data that was put aside opens with this one.
         let old_name = format!("{NOW} {}", ready.aside);
-        if let Some(old) = keys.get(NOW).map_err(keychain)?
+        if let Some(old) = keys.get(NOW)?
             && old != next
         {
-            keys.set(&old_name, &old).map_err(keychain)?;
+            keys.set(&old_name, &old)?;
         }
-        keys.set(NOW, &next).map_err(keychain)?;
-        keys.delete(NEXT).map_err(keychain)?;
+        keys.set(NOW, &next)?;
+        keys.delete(NEXT)?;
     }
     fs::remove_file(dir.join(READY)).map_err(trouble)?;
     let _ = fs::remove_dir_all(room);
@@ -230,21 +226,21 @@ mod tests {
     /// Keys that fail at the n-th call, as if the Mac went off there.
     struct Weak<'a>(&'a Fake, Cell<u32>);
     impl Weak<'_> {
-        fn step(&self) -> Result<(), String> {
+        fn step(&self) -> Result<(), Failure> {
             self.1.set(self.1.get().wrapping_sub(1));
-            if self.1.get() == 0 { Err("off".into()) } else { Ok(()) }
+            if self.1.get() == 0 { Err(fail("keychain", "off")) } else { Ok(()) }
         }
     }
     impl KeyStore for Weak<'_> {
-        fn get(&self, name: &str) -> Result<Option<Vec<u8>>, String> {
+        fn get(&self, name: &str) -> Result<Option<Vec<u8>>, Failure> {
             self.step()?;
             self.0.get(name)
         }
-        fn set(&self, name: &str, key: &[u8]) -> Result<(), String> {
+        fn set(&self, name: &str, key: &[u8]) -> Result<(), Failure> {
             self.step()?;
             self.0.set(name, key)
         }
-        fn delete(&self, name: &str) -> Result<(), String> {
+        fn delete(&self, name: &str) -> Result<(), Failure> {
             self.step()?;
             self.0.delete(name)
         }

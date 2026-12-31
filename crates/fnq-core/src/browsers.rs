@@ -6,6 +6,7 @@
 use std::collections::BTreeMap;
 use std::fs::{self, DirBuilder};
 use std::io::ErrorKind;
+#[cfg(unix)]
 use std::os::unix::fs::{DirBuilderExt, MetadataExt};
 use std::path::{Component, Path, PathBuf};
 use std::time::Duration;
@@ -156,7 +157,11 @@ impl Copies {
             }
         }
         let dir = room.join(format!("{COPIES}{}", new_id()?));
-        DirBuilder::new().mode(0o700).create(&dir).map_err(io)?;
+        #[cfg_attr(windows, allow(unused_mut))]
+        let mut new = DirBuilder::new();
+        #[cfg(unix)]
+        new.mode(0o700);
+        new.create(&dir).map_err(io)?;
         Ok(Copies(dir))
     }
 
@@ -199,10 +204,19 @@ impl Drop for Copies {
     }
 }
 
+#[cfg(unix)]
+type Stamp = (u64, u64, i64, i64);
+#[cfg(windows)]
+type Stamp = (u64, Option<std::time::SystemTime>);
+
 /// Tells whether a file has changed. `None` if it is not there.
-fn stamp(path: &Path) -> std::io::Result<Option<(u64, u64, i64, i64)>> {
+fn stamp(path: &Path) -> std::io::Result<Option<Stamp>> {
+    #[cfg(unix)]
+    let of = |m: fs::Metadata| (m.ino(), m.len(), m.mtime(), m.mtime_nsec());
+    #[cfg(windows)]
+    let of = |m: fs::Metadata| (m.len(), m.modified().ok());
     match fs::metadata(path) {
-        Ok(m) => Ok(m.is_file().then(|| (m.ino(), m.len(), m.mtime(), m.mtime_nsec()))),
+        Ok(m) => Ok(m.is_file().then(|| of(m))),
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
         Err(e) => Err(e),
     }
@@ -403,7 +417,7 @@ impl Key {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;

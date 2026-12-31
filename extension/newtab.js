@@ -1,4 +1,5 @@
 import { CHATS } from "./lib/chat.js";
+import { has } from "./lib/system.js";
 import { attempt, el, explain, favicon, host, icon, offerUpdate, onEvent, send, t, toast, translate } from "./lib/ui.js";
 import { find } from "./lib/find.js";
 import { openWindow, typedUrl } from "./lib/web.js";
@@ -161,7 +162,7 @@ const ACTIONS = [
   ["passwords", "lock", showPage("vault")], ["antivirus", "shield", showPage("antivirus")], ["archive", "archive", showPage("archive")],
   ["calendar", "calendar", showPage("calendar")], ["watch", "eye", showPage("watch")], ["replayTitle", "repeat", showPage("replay"), t("replayWords")], ["stats", "stats", openStats],
   ["history", "history", openHistory], ["agents", "robot", openAgents], ["columnsMenu", "columns", sideBySide], ["openPanel", "folder", openPanel], ["books", "books", () => shelf.show()], ["media", "media", () => mediaShelf.show(), t("mediaWordsToFind")], ["goalTitle", "clock", askGoal], ["flashcards", "flash", () => location.assign("flash.html")], ["planetarium", "planet", () => location.assign("planetarium.html"), t("planetariumWords")], ["flightOpen", "planet", () => location.assign("planetarium.html#flight"), t("flightWords")],
-].map(([name, picture, run, words]) => ({ title: t(name), icon: picture, run, words }))
+].filter(([name]) => has(name)).map(([name, picture, run, words]) => ({ title: t(name), icon: picture, run, words }))
   .concat(Object.entries(CHATS).map(([chat, { name }]) => ({ title: name, icon: "chat", run: attempt(() => send({ action: "chat", windowId, chat })) })));
 $("#add").addEventListener("click", openPanel);
 $("#board").addEventListener("click", openBoard);

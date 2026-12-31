@@ -164,6 +164,16 @@ FnQ has no Apple certificate, so macOS stops it the first time. Open *System Set
 
 For [Helium](https://github.com/imputnet/helium-macos/releases) without FnQ there is an older package, [fnq 0.1.0](https://github.com/iluvcashnhash/fnq-browser/releases/tag/v0.1.0). Its `INSTALL.md` lists the steps. On an Intel Mac, build fnq yourself.
 
+## Linux and Windows
+
+There is no FnQ for these systems yet. The programs that hold your data run on both, for x64, and GitHub tests them there after every change. Nobody has used them on a real computer so far.
+
+- **There:** folders, boards, books, the password vault, and backups to a folder or a disk.
+- **Not there, and not shown:** reading aloud, the antivirus, translation, calendars of the system, clean uploads, films, music and photos, Codex and Claude Code, iCloud Drive and Google Drive.
+- **The key** that encrypts your data lies in the Secret Service on Linux (GNOME Keyring, KWallet or KeePassXC), and on Windows it is sealed with your account (DPAPI). Without such a place fnq keeps nothing and says so. This protects a lost disk. **It is weaker than on a Mac:** a program that already runs under your account can ask for the key as well.
+- **The vault** has no Touch ID there. It opens with a password of your own, on that computer only, or with the recovery code. The key does not open it.
+- **A stranger's book** is read by a program that is shut in: by seccomp on Linux, in an AppContainer on Windows. It gets the bytes of the book and nothing else. If the system cannot do that, the book does not open.
+
 ## Build it yourself
 
 You need macOS 13 or later, [Rust](https://rustup.rs), Apple's command line tools (`xcode-select --install`) and [Helium](https://github.com/imputnet/helium-macos/releases).

@@ -1,5 +1,6 @@
 /** The scene in which somebody moves in from another browser: what to take, the code of the vault, and how it goes. */
 import { attempt, el, explain, host, t, toast } from "../ui.js";
+import { choosePassword, enterPassword } from "../vault-password.js";
 import { ENGINES, chooseEngine } from "../web.js";
 import { bring, close, sources } from "./browsers.js";
 import { page, sky } from "./night.js";
@@ -46,7 +47,7 @@ export function moveScene(film) {
 
   /** Opens the vault, or makes one. `false` if somebody changed their mind. */
   async function open() {
-    const { exists, unlocked, touch } = await host("vault_status");
+    const { exists, unlocked, touch, password, way } = await host("vault_status");
     if (unlocked) return true;
     if (!exists) {
       const { code } = await host("vault_prepare");
@@ -55,9 +56,14 @@ export function moveScene(film) {
         (done) => wide(t("filmCodeKept"), () => done(true)), (done) => quiet(t("back"), () => done(false)));
       if (!kept) return false;
       await host("vault_confirm", { code });
+      if (way === "password") await ask(part("vaultPasswordNew", el("p", { class: "hint" }, t("vaultPasswordText"))), (done) => choosePassword(() => done(true), "wide"), (done) => quiet(t("later"), () => done(false)));
       return true;
     }
     if (touch && !(await host("vault_unlock")).cancelled) return true;
+    if (password) {
+      const way = await ask((done) => part("vaultPassword", enterPassword(() => done("open"), "wide")), (done) => quiet(t("useCode"), () => done("code")), (done) => quiet(t("back"), () => done(null)));
+      if (way !== "code") return way === "open";
+    }
     const code = await ask((done) => el("form", { onsubmit: (e) => { e.preventDefault(); done(new FormData(e.target).get("code")); } },
       part("codeEnter", el("input", { name: "code", required: true, autocomplete: "off", spellcheck: false, "aria-label": t("codeEnter"), placeholder: "XXXX-XXXX-…" })), el("button", { class: "wide" }, t("unlock"))),
     (done) => quiet(t("back"), () => done(false)));

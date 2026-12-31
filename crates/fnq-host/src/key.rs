@@ -1,4 +1,4 @@
-//! The storage key lives in the macOS Keychain, never next to the data.
+//! The storage key lives in the store of the system, never open next to the data.
 
 use std::fs::File;
 use std::path::Path;
@@ -14,14 +14,18 @@ pub const NOW: &str = "storage-key";
 /// The key of restored data that has not taken its place yet.
 pub const NEXT: &str = "storage-key-next";
 
+/// Belongs to the password of the vault, and to this computer alone.
+#[cfg(any(not(target_os = "macos"), feature = "insecure-test-key"))]
+const COMPUTER: &str = "vault-computer";
+
 /// Keys by their names.
 pub trait KeyStore {
-    fn get(&self, name: &str) -> Result<Option<Vec<u8>>, String>;
-    fn set(&self, name: &str, key: &[u8]) -> Result<(), String>;
-    fn delete(&self, name: &str) -> Result<(), String>;
+    fn get(&self, name: &str) -> Result<Option<Vec<u8>>, Failure>;
+    fn set(&self, name: &str, key: &[u8]) -> Result<(), Failure>;
+    fn delete(&self, name: &str) -> Result<(), Failure>;
 }
 
-/// Where the keys lie in the Keychain.
+/// Where the keys lie in the store of the system.
 #[cfg(not(feature = "insecure-test-key"))]
 const SERVICE: &str = if cfg!(feature = "trial-data") { "fnq-browser-trial" } else { "fnq-browser" };
 
@@ -30,8 +34,8 @@ pub fn keys(dir: &Path) -> impl KeyStore {
     TestFile(dir.join("insecure-test.key"))
 }
 #[cfg(not(feature = "insecure-test-key"))]
-pub fn keys(_: &Path) -> impl KeyStore {
-    Keychain(SERVICE)
+pub fn keys(dir: &Path) -> impl KeyStore {
+    crate::system::Keys::new(SERVICE, dir)
 }
 
 pub fn load(dir: &Path, data: &Path) -> Result<Key, Failure> {
@@ -42,53 +46,50 @@ pub fn load(dir: &Path, data: &Path) -> Result<Key, Failure> {
 }
 
 fn load_from(keys: &impl KeyStore, has_data: bool) -> Result<Key, Failure> {
-    let keychain = |message| Failure { code: "keychain", message };
-    if let Some(bytes) = keys.get(NOW).map_err(keychain)? {
+    if let Some(bytes) = keys.get(NOW)? {
         let bytes = Zeroizing::new(bytes);
         let key = bytes
             .as_slice()
             .try_into()
-            .map_err(|_| keychain("the saved key has the wrong size".into()))?;
+            .map_err(|_| Failure { code: "keychain", message: "the saved key has the wrong size".into() })?;
         return Ok(Zeroizing::new(key));
     }
     if has_data {
         // A new key would make the existing data look empty or broken.
         return Err(Failure {
             code: "key_missing",
-            message: "fnq data exists but its key is not in the Keychain".into(),
+            message: "fnq data exists but its key is not in the store of the system".into(),
         });
     }
-    let mut key = Zeroizing::new([0u8; 32]);
-    getrandom::fill(&mut *key).map_err(|e| keychain(e.to_string()))?;
-    keys.set(NOW, &*key).map_err(keychain)?;
+    let key = fresh()?;
+    keys.set(NOW, &*key)?;
     Ok(key)
 }
 
-#[cfg(not(feature = "insecure-test-key"))]
-pub const NOT_FOUND: i32 = -25300;
+fn fresh() -> Result<Key, Failure> {
+    let mut key = Zeroizing::new([0u8; 32]);
+    getrandom::fill(&mut *key).map_err(|e| Failure { code: "keychain", message: e.to_string() })?;
+    Ok(key)
+}
 
-#[cfg(not(feature = "insecure-test-key"))]
-struct Keychain(&'static str);
-
-#[cfg(not(feature = "insecure-test-key"))]
-impl KeyStore for Keychain {
-    fn get(&self, name: &str) -> Result<Option<Vec<u8>>, String> {
-        match security_framework::passwords::get_generic_password(self.0, name) {
-            Ok(bytes) => Ok(Some(bytes)),
-            Err(e) if e.code() == NOT_FOUND => Ok(None),
-            Err(e) => Err(e.to_string()),
-        }
+/// What the password of the vault needs besides the password. `make` makes one if there is none.
+#[cfg(any(not(target_os = "macos"), feature = "insecure-test-key"))]
+pub fn computer(dir: &Path, make: bool) -> Result<Option<Zeroizing<Vec<u8>>>, Failure> {
+    let lock = File::create(dir.join("key.lock")).map_err(storage)?;
+    lock.lock().map_err(storage)?;
+    let keys = keys(dir);
+    match keys.get(COMPUTER) {
+        Ok(None) => {}
+        // One that does not open is of no use any more, and the recovery code opens the vault without it.
+        Err(e) if e.code == "key_missing" => {}
+        other => return Ok(other?.map(Zeroizing::new)),
     }
-    fn set(&self, name: &str, key: &[u8]) -> Result<(), String> {
-        security_framework::passwords::set_generic_password(self.0, name, key)
-            .map_err(|e| e.to_string())
+    if !make {
+        return Ok(None);
     }
-    fn delete(&self, name: &str) -> Result<(), String> {
-        match security_framework::passwords::delete_generic_password(self.0, name) {
-            Err(e) if e.code() != NOT_FOUND => Err(e.to_string()),
-            _ => Ok(()),
-        }
-    }
+    let key = fresh()?;
+    keys.set(COMPUTER, &*key)?;
+    Ok(Some(Zeroizing::new(key.to_vec())))
 }
 
 #[cfg(feature = "insecure-test-key")]
@@ -103,13 +104,13 @@ impl TestFile {
 
 #[cfg(feature = "insecure-test-key")]
 impl KeyStore for TestFile {
-    fn get(&self, name: &str) -> Result<Option<Vec<u8>>, String> {
+    fn get(&self, name: &str) -> Result<Option<Vec<u8>>, Failure> {
         Ok(std::fs::read(self.path(name)).ok())
     }
-    fn set(&self, name: &str, key: &[u8]) -> Result<(), String> {
-        std::fs::write(self.path(name), key).map_err(|e| e.to_string())
+    fn set(&self, name: &str, key: &[u8]) -> Result<(), Failure> {
+        std::fs::write(self.path(name), key).map_err(storage)
     }
-    fn delete(&self, name: &str) -> Result<(), String> {
+    fn delete(&self, name: &str) -> Result<(), Failure> {
         let _ = std::fs::remove_file(self.path(name));
         Ok(())
     }
@@ -125,14 +126,14 @@ pub mod tests {
     pub struct Fake(pub RefCell<HashMap<String, Vec<u8>>>);
 
     impl KeyStore for Fake {
-        fn get(&self, name: &str) -> Result<Option<Vec<u8>>, String> {
+        fn get(&self, name: &str) -> Result<Option<Vec<u8>>, Failure> {
             Ok(self.0.borrow().get(name).cloned())
         }
-        fn set(&self, name: &str, key: &[u8]) -> Result<(), String> {
+        fn set(&self, name: &str, key: &[u8]) -> Result<(), Failure> {
             self.0.borrow_mut().insert(name.into(), key.into());
             Ok(())
         }
-        fn delete(&self, name: &str) -> Result<(), String> {
+        fn delete(&self, name: &str) -> Result<(), Failure> {
             self.0.borrow_mut().remove(name);
             Ok(())
         }
@@ -153,16 +154,30 @@ pub mod tests {
         assert!(keys.0.borrow().is_empty(), "no replacement key may be written");
     }
 
-    /// Uses the real login Keychain under a separate name and cleans up after itself.
+    /// Uses the real store of the system under a separate name and cleans up after itself.
     #[cfg(not(feature = "insecure-test-key"))]
     #[test]
-    #[ignore = "touches the login Keychain; run with --ignored"]
-    fn keychain_round_trip() {
+    #[ignore = "touches the real store of keys; run with --ignored"]
+    fn round_trip_in_the_real_store() {
         const NAME: &str = "fnq-browser-test";
-        let first = load_from(&Keychain(NAME), false).ok().unwrap();
-        let again = load_from(&Keychain(NAME), true).ok().unwrap();
-        security_framework::passwords::delete_generic_password(NAME, "storage-key").unwrap();
-        assert_eq!(*first, *again);
-        assert_eq!(load_from(&Keychain(NAME), true).err().unwrap().code, "key_missing");
+        let dir = tempfile::tempdir().unwrap();
+        let keys = || crate::system::Keys::new(NAME, dir.path());
+        let told = |f: Failure| format!("{}: {}", f.code, f.message);
+        let _ = keys().delete(NOW);
+        let first = load_from(&keys(), false).map_err(told).unwrap();
+        assert_eq!(*first, *load_from(&keys(), true).map_err(told).unwrap());
+        // Another one in the same place, as after restoring a backup, and a second name beside it.
+        keys().set(NOW, &[7; 32]).map_err(told).unwrap();
+        keys().set(NEXT, &[8; 32]).map_err(told).unwrap();
+        assert_eq!(keys().get(NOW).map_err(told).unwrap().unwrap(), [7; 32]);
+        assert_eq!(keys().get(NEXT).map_err(told).unwrap().unwrap(), [8; 32]);
+        for file in std::fs::read_dir(dir.path()).unwrap() {
+            let bytes = std::fs::read(file.unwrap().path()).unwrap();
+            assert!(!bytes.windows(32).any(|w| w == [7; 32]), "a key lies open on the disk");
+        }
+        keys().delete(NOW).map_err(told).unwrap();
+        keys().delete(NEXT).map_err(told).unwrap();
+        keys().delete(NOW).map_err(told).unwrap();
+        assert_eq!(load_from(&keys(), true).err().unwrap().code, "key_missing");
     }
 }

@@ -13,7 +13,7 @@ import { after, before } from "node:test";
 import { APART, browser, loading, UNWANTED } from "./browser.mjs";
 
 export const root = resolve(import.meta.dirname, "../..");
-export const hostBin = join(root, "target/e2e/debug/fnq-host");
+export const hostBin = join(root, `target/e2e/debug/fnq-host${process.platform === "win32" ? ".exe" : ""}`);
 const id = /EXTENSION_ID: &str = "(\w+)"/.exec(readFileSync(join(root, "crates/fnq-host/src/main.rs"), "utf8"))[1];
 export const url = (page) => `chrome-extension://${id}/${page}`;
 export const tmp = mkdtempSync(join(tmpdir(), "fnq-e2e-"));
@@ -92,14 +92,14 @@ before(async () => {
   base = `http://127.0.0.1:${site.address().port}`;
   await launch();
 });
-after(async () => { await context?.close(); site?.close(); rmSync(tmp, { recursive: true, force: true }); });
+after(async () => { await context?.close(); site?.close(); rmSync(tmp, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }); });
 }
 
 /** Makes the host known to the browser, as a person does once. */
 export const install = () => execFileSync(hostBin, ["install", "--profile", join(tmp, "profile")], { env });
 
 /** The interface follows the system language, so expected text comes from the same place. */
-export const msg = (page, key) => page.evaluate((k) => chrome.i18n.getMessage(k), key);
+export const msg = (page, key) => page.evaluate(([k, pc]) => (pc && chrome.i18n.getMessage(`${k}_pc`)) || chrome.i18n.getMessage(k), [key, process.platform !== "darwin"]);
 export const send = (page, message) => page.evaluate((m) => chrome.runtime.sendMessage(m), message);
 export async function host(page, op, fields = {}) {
   const answer = await send(page, { action: "host", request: { op, ...fields } });

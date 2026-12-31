@@ -4,6 +4,7 @@ import { showDialog } from "../dialog.js";
 import { setField } from "./sets.js";
 import { formulas } from "../math/find.js";
 import { markdown } from "../markdown.js";
+import { command } from "../system.js";
 
 export const sides = (front, back) => [["front", front, 2000], ["back", back, 8000]].map(([name, value, maxLength]) =>
   el("textarea", { name, value, maxLength, rows: 2, required: true, placeholder: t(`flash_${name}`), "aria-label": t(`flash_${name}`) }));
@@ -33,7 +34,7 @@ export function editFlash({ front = "", back = "", set }, sets, save) {
     if (target?.name === "") return into.node.querySelector("input").focus();
     await save(a, b, target);
     dialog.close();
-  }), onkeydown: (e) => { if (e.key === "Enter" && e.metaKey) { e.preventDefault(); e.currentTarget.requestSubmit(); } } },
+  }), onkeydown: (e) => { if (e.key === "Enter" && command(e)) { e.preventDefault(); e.currentTarget.requestSubmit(); } } },
   ...fields.flatMap((f) => [f, preview(f)]), into.node, el("div", { class: "row end" }, el("button", { type: "button", class: "button", onclick: () => dialog.close() }, t("cancel")), el("button", { class: "button main", id: "save" }, t("save")))));
   showDialog(dialog);
   fields[0].focus();

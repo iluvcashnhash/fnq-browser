@@ -93,7 +93,7 @@ fn call(store: &Store, v: Value) -> Value {
 fn everything_that_goes_in_comes_out() {
     let env = Env::new();
     let file = env.fill();
-    let film = fnq_core::media::put(&env.store, Path::new("/films/a.mkv"), fnq_core::media::Kind::Video, 1).unwrap().id;
+    let film = fnq_core::media::put(&env.store, Path::new(if cfg!(windows) { "C:/films/a.mkv" } else { "/films/a.mkv" }), fnq_core::media::Kind::Video, 1).unwrap().id;
     fnq_core::media::learn(&env.store, &film, None, Some(("image/jpeg", b"cover"))).unwrap();
     let db = rusqlite::Connection::open(env.path("t.fnq")).unwrap();
     db.execute_batch("CREATE TABLE later (id TEXT PRIMARY KEY, x) WITHOUT ROWID; INSERT INTO later VALUES ('new', 5)").unwrap();

@@ -458,7 +458,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = Store::open(&dir.path().join("t.fnq"), [7; 32].into()).unwrap();
         let call = |v: Value| handle(&store, serde_json::from_value::<Request>(v).unwrap(), &Nobody).unwrap();
-        let film = put(&store, Path::new("/films/a.mkv"), Kind::Video, 1).unwrap().id;
+        let film = put(&store, Path::new(if cfg!(windows) { "C:/films/a.mkv" } else { "/films/a.mkv" }), Kind::Video, 1).unwrap().id;
         learn(&store, &film, None, Some(("image/jpeg", b"picture"))).unwrap();
         call(json!({"op": "media_playlist_save", "name": "Evening", "items": [film]}));
         let folder = call(json!({"op": "folder_create", "name": "Films"}))["id"].as_str().unwrap().to_owned();

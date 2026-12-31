@@ -12,8 +12,9 @@ import { CUT, redact } from "./redact.js";
 import { cardsOf, noteOf as splitNote } from "./note.js";
 import { shelved } from "./shelved.js";
 import { HOME, HOME_TASKS, addSticker, editTasks, homeNames, placeOf, taskLine, tasksOf, ticked } from "./tasks.js";
+import { message } from "./system.js";
 
-const t = chrome.i18n.getMessage;
+const t = message;
 const area = chrome.storage.session;
 const PART = 48_000; // characters in one answer, about what an agent accepts at once
 const LONGEST = 2_000_000; // more text of one page than this is never looked at

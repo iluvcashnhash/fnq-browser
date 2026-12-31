@@ -8,8 +8,9 @@ import { redact } from "../redact.js";
 import { coded, comesFrom, mayUse, originOf } from "./record.js";
 import { expand, questions, tidyName } from "./values.js";
 import { risk } from "./words.js";
+import { message } from "../system.js";
 
-const t = chrome.i18n.getMessage;
+const t = message;
 const area = chrome.storage.session;
 const KEY = "replayRun";
 const LIMIT = 30_000; // so long a page that has come to rest may lack what is looked for

@@ -1,4 +1,9 @@
-export const t = (name, ...values) => chrome.i18n.getMessage(name, values.map(String)) || name;
+import { has, message } from "./system.js";
+
+export const t = (name, ...values) => message(name, values.map(String)) || name;
+
+/** What this system does not have, for the rule in ui.css. */
+document.documentElement.dataset.without = ["voice", "antivirus", "translate", "calendar", "media", "agents"].filter((name) => !has(name)).join(" ");
 
 export function translate(root = document) {
   document.documentElement.lang = chrome.i18n.getUILanguage();
@@ -43,7 +48,7 @@ export async function send(message) {
 export const host = (op, fields = {}) => send({ action: "host", request: { op, ...fields } });
 
 export function explain(e) {
-  return chrome.i18n.getMessage(`error_${e.code}`) || t("error_unknown", e.message);
+  return message(`error_${e.code}`) || t("error_unknown", e.message);
 }
 
 let hide;

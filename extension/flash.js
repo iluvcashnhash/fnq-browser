@@ -14,6 +14,7 @@ import { allFlashes } from "./lib/flash/make.js";
 import { chance, loadSets, nameOf, setField } from "./lib/flash/sets.js";
 import { startLearning } from "./lib/flash/learn.js";
 import { shuffled } from "./lib/flash/plan.js";
+import { command } from "./lib/system.js";
 
 const $ = (s) => document.querySelector(s);
 const GRADES = [["again", "red"], ["hard", "orange"], ["good", "green"], ["easy", "blue"]];
@@ -351,7 +352,7 @@ $("#home").addEventListener("click", () => location.assign("newtab.html"));
 document.addEventListener("keydown", (e) => {
   if (e.isComposing || e.repeat || $("#ask").hidden || document.querySelector("dialog:modal") || e.target.closest?.("input, textarea")) return;
   // Places of keys, so that they also work in a Russian layout.
-  if (e.code === "KeyZ" && e.metaKey && !e.shiftKey) { e.preventDefault(); return undo(); }
+  if (e.code === "KeyZ" && command(e) && !e.shiftKey) { e.preventDefault(); return undo(); }
   if (e.metaKey || e.ctrlKey || e.altKey || !now) return;
   const digit = Number(/^(?:Digit|Numpad)([1-4])$/.exec(e.code)?.[1]);
   if (shown && digit) {

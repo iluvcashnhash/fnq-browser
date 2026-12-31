@@ -13,6 +13,7 @@ trial-data = []
 
 [dependencies]
 fnq-core = { path = "../fnq-core" }
+fnq-shut = { path = "../fnq-shut" }
 fnq-wire = { path = "../fnq-wire" }
 serde.workspace = true
 serde_json.workspace = true
@@ -24,6 +25,15 @@ base64 = "0.22"
 [target.'cfg(target_os = "macos")'.dependencies]
 security-framework = "3"
 nix = { version = "0.32", default-features = false, features = ["socket"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+arboard = { version = "3.7", default-features = false, features = ["wayland-data-control"] }
+secret-service = { version = "6", default-features = false, features = ["rt-default", "crypto-rust"] }
+zbus = { version = "6.9", default-features = false, features = ["default-rt", "proxy"] }
+
+[target.'cfg(windows)'.dependencies]
+arboard = { version = "3.7", default-features = false }
+fnq-windows = { path = "../fnq-windows" }
 
 [dev-dependencies]
 tempfile = "3"

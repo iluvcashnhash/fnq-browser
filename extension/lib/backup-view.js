@@ -1,7 +1,8 @@
 /** Backups in the settings of fnq: where they go, how often, and the way back. Every step that asks for something has a window of its own. */
 import { attempt, el, explain, host, icon, onEvent, send, t, toast } from "./ui.js";
+import { has, message } from "./system.js";
 
-const PLACES = ["folder", "icloud", "drive"];
+const PLACES = ["folder", "icloud", "drive"].filter(has);
 const CONSOLE = "https://console.cloud.google.com/auth/clients";
 const API = "https://console.cloud.google.com/apis/library/drive.googleapis.com";
 const AUDIENCE = "https://console.cloud.google.com/auth/audience";
@@ -10,7 +11,7 @@ const root = el("section", { data: { part: "backup" } });
 const step = document.querySelector("#backup-step");
 let state;
 
-const reason = (code) => chrome.i18n.getMessage(`error_${code}`) || t("backupLateUnknown");
+const reason = (code) => message(`error_${code}`) || t("backupLateUnknown");
 const day = (ms) => new Date(ms).toDateString();
 function time(ms) {
   const language = chrome.i18n.getUILanguage();
@@ -88,7 +89,7 @@ function draw() {
     el("div", { class: "keep", role: "group", "aria-label": t("backupKeep") }, el("span", {}, t("backupKeep")), ...["days", "weeks", "months"].map(number)),
     ...(state.has_vault ? [el("div", { class: "keep", role: "group", "aria-label": t("backupVault") }, el("span", {}, t("backupVault")),
       tick(t("backupVaultNear"), state.vault_near, (e) => change({ vault_near: e.target.checked })()),
-      tick(t("backupVaultCloud"), state.vault_cloud, (e) => change({ vault_cloud: e.target.checked })()))] : []),
+      has("drive") || state.folder.cloud ? tick(t("backupVaultCloud"), state.vault_cloud, (e) => change({ vault_cloud: e.target.checked })()) : null)] : []),
     el("div", { class: "row" }, el("button", { type: "button", class: "button main", disabled: Boolean(state.work) || !PLACES.some((key) => state[key].on), onclick: attempt(async () => { await send({ action: "backup_run" }); await load(); }) }, t("backupNow")), back));
 }
 
@@ -157,6 +158,7 @@ async function connect() {
 /* ---------- the way back ---------- */
 
 function askPlace() {
+  if (PLACES.length === 1) return list(PLACES[0]);
   open("backupRestoreTitle", el("p", { class: "muted" }, t("backupFrom")),
     el("div", { class: "stack" }, ...PLACES.map((key) => el("button", { type: "button", class: "button wide", onclick: attempt(() => list(key)) }, t(`backup_${key}`)))));
 }
@@ -171,13 +173,13 @@ async function list(key, picked = false) {
   if (!step.contains(looking)) return; // closed meanwhile
   const other = key === "folder" ? button("backupOtherFolder", () => list(key, true)) : null;
   if (!found.copies.length) {
-    open("backupRestoreTitle", el("p", { role: "status" }, found.problem ?? t("backupNoCopies")), el("div", { class: "row end" }, other, button("back", askPlace)));
+    open("backupRestoreTitle", el("p", { role: "status" }, found.problem ?? t("backupNoCopies")), el("div", { class: "row end" }, other, PLACES.length > 1 ? button("back", askPlace) : null));
     return;
   }
   const names = el("select", { name: "name", "aria-label": t("backupCopy") }, ...found.copies.map(({ name, made, mine }) => el("option", { value: name }, mine ? time(made) : t("backupOther", time(made)))));
   open("backupRestoreTitle", found.path ? el("p", { class: "muted small path", title: found.path }, found.path) : null,
     form("backupOpen", async (data) => confirm(await host("backup_open", { place: key, name: data.get("name"), code: data.get("code") })), names, codeField()),
-    el("div", { class: "row" }, other, button("back", askPlace)));
+    el("div", { class: "row" }, other, PLACES.length > 1 ? button("back", askPlace) : null));
 }
 
 function confirm({ made, summary: s }) {

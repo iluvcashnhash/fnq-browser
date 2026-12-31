@@ -1,5 +1,6 @@
 /** fnq's window for signing in. A web page can neither see it nor draw over it. */
 import { attempt, el, explain, favicon, host, icon, onEvent, send, t, translate } from "./lib/ui.js";
+import { enterPassword } from "./lib/vault-password.js";
 
 const WAIT = 500; // a click or a key meant for the page must not answer here
 const view = document.querySelector("#view");
@@ -34,7 +35,9 @@ async function openVault(site) {
 }
 const vaultButton = (label, site) => el("button", { class: "button main", onclick: attempt(() => openVault(site)) }, t(label));
 
-/** Opens the vault with the recovery code, and then goes on with `then`. */
+/** Opens the vault with what the person types, and then goes on with `then`. */
+const byHand = (password, then) => (password ? show(el("h1", {}, t("vaultLocked")), enterPassword(then), el("button", { class: "button", onclick: () => byCode(then) }, t("useCode"))) : byCode(then));
+/** The recovery code always opens it. */
 function byCode(then) {
   const field = el("input", { name: "code", required: true, autocomplete: "off", spellcheck: false, placeholder: "XXXX-XXXX-…", "aria-label": t("codeTitle") });
   show(el("h1", {}, t("codeEnter")), el("form", { onsubmit: attempt(async (e) => { e.preventDefault(); await host("vault_unlock_code", { code: field.value }); await then(); }) }, field, el("button", { class: "button main" }, t("unlock"))));
@@ -45,9 +48,9 @@ async function unlock() {
   const { cancelled } = await send({ action: "login_unlock", tab });
   if (!cancelled) await draw();
 }
-function locked({ touch }) {
+function locked({ touch, password }) {
   const code = () => byCode(draw);
-  if (!touch) return code();
+  if (!touch) return byHand(password, draw);
   show(el("h1", {}, t("vaultLocked")), el("button", { class: "button main", onclick: attempt(unlock) }, t("unlockTouch")), el("button", { class: "button", onclick: code }, t("useCode")));
   if (!asked) { asked = true; attempt(unlock)(); }
 }
@@ -79,11 +82,12 @@ const same = () => { ending = true; show(el("p", { role: "status" }, t("offerSam
 const late = () => show(el("p", {}, t("offerLate")), el("button", { class: "button main", onclick: close }, t("close")));
 
 let shown; // the number of the offer on the screen: an answer is for this one only
+let password = false; // whether the vault has one
 async function keep(login, username) {
   let said;
   try { said = await send({ action: "login_keep", tab, offer: shown, login, username }); } catch (e) {
     if (e.code !== "vault_locked") throw e;
-    return byCode(async () => { ending = false; before = ""; await draw(); });
+    return byHand(password, async () => { ending = false; before = ""; await draw(); });
   }
   if (said.done === "same") return same();
   if (said.done) return close();
@@ -118,6 +122,7 @@ function whose(now) {
 }
 function drawOffer(now) {
   shown = now.id;
+  password = Boolean(now.password);
   // The recovery code has opened the vault, and there is nothing new.
   if (now.ask === "none") { same(); return attempt(() => send({ action: "login_drop", tab, offer: shown }))(); }
   quiet = true;
