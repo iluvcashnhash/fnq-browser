@@ -139,7 +139,7 @@ Answers: the popup opens by itself and survives Touch ID and redirects. Windows 
 - **Browser, with test pages:** one page and two steps, a page that never reloads, wrong password, "Forgot password?" after a wrong one, change of password with two and three fields and with a form that stays, a sign-in window that closes itself, a code in one field and in six, sign-in through a neighbouring host, a newsletter field, hidden and covered fields, clicks made by a page, a page that covers the star, a page that leaves while the window is open, and an agent that types and clicks.
 - **A vault for trying out.** Today every build with real Touch ID opens the real vault, in whatever profile it runs. So a build switch comes first that keeps Touch ID and uses a data folder of its own. It is never part of a release.
 - **By hand, before installing:** Touch ID with the owner, on test pages and with that separate vault.
-- **By hand, after installing with the owner's yes and a backup of the vault:** five or so real sites with the owner's own accounts. The owner types and clicks, and Claude does not see passwords.
+- **By hand, after installing with the owner's yes and a backup of the vault:** five or so real sites with the owner's own accounts. The owner types and clicks, and nobody else sees passwords.
 
 Tests make no sound, and heavy runs go one at a time.
 

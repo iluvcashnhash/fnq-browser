@@ -1,14 +1,12 @@
 # First release of FnQ for the Mac: plan
 
-> **For agentic workers:** the owner said to begin, so this is carried out in one session, task by task (superpowers:executing-plans).
-
 **Goal:** the build that was tried becomes the first public FnQ, without building it again.
 
 **Architecture:** `fnq-publish.yml` is started by hand on `stable` with the number of a run. `finished.mjs` decides whether this run may come out, and `publish.sh` does the rest as before.
 
 **Tech stack:** Node without packages, bash, GitHub Actions.
 
-**Spec:** `docs/superpowers/specs/2026-12-27-releases-design.md`
+**Spec:** `docs/design/specs/2026-12-27-releases-design.md`
 
 ## Global constraints
 

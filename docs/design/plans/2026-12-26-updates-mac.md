@@ -1,14 +1,12 @@
 # Updates of FnQ on the Mac: plan
 
-> **For agentic workers:** the owner said to begin, so this is carried out in one session, task by task (superpowers:executing-plans).
-
 **Goal:** a copy of FnQ on a Mac finds, checks and installs new versions from our repository by itself, and the repository follows Helium by itself.
 
 **Architecture:** Helium's updater (Sparkle) is switched on by our patch and pointed at one release of our repository, `updates`, that holds only the feed. The build signs the image and writes the feed. A daily run compares Helium's newest release with the branch `stable`.
 
 **Tech stack:** Chromium patches, Node without packages, GitHub Actions.
 
-**Spec:** `docs/superpowers/specs/2026-12-26-updates-design.md`
+**Spec:** `docs/design/specs/2026-12-26-updates-design.md`
 
 ## Global constraints
 
