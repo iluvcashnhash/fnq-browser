@@ -1,0 +1,46 @@
+#!/bin/sh
+# Copyright 2025 The Helium Authors
+# Copyright 2026 The fnq Authors
+# You can use, redistribute, and/or modify this source code under
+# the terms of the GPL-3.0 license that can be found in the LICENSE file.
+#
+# Starts FnQ out of its AppImage. Made after Helium's package/helium-wrapper-appimage.sh.
+HERE="$(dirname "$(readlink -f "$0")")"
+# Shortcuts that the browser makes must lead to the AppImage, and not into the folder where it is open right now.
+export CHROME_WRAPPER="${APPIMAGE:-$HERE/AppRun}"
+export CHROME_VERSION_EXTRA=appimage
+
+PROFILE=/etc/apparmor.d/fnq-browser-appimage
+USERNS=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
+
+has() { command -v "$1" > /dev/null 2>&1; }
+
+as_root() {
+    if [ "$(id -u)" = 0 ]; then "$@"
+    elif has pkexec; then pkexec "$@"
+    elif has sudo; then sudo "$@"
+    else return 1
+    fi
+}
+
+profile() {
+    printf 'abi <abi/4.0>,\ninclude <tunables/global>\n\nprofile fnq-browser-appimage "%s" flags=(default_allow) {\n  userns,\n  include if exists <local/fnq-browser-appimage>\n}\n' "$APPIMAGE"
+}
+
+# Ubuntu lets only programs that it knows make the closed rooms in which the browser keeps pages. Without them the
+# browser does not start, so the AppImage is made known once, and again after it was moved.
+if [ "$FNQ_KNOWN" != 1 ] && [ -n "$APPIMAGE" ] && [ -d /etc/apparmor.d ] && has apparmor_parser \
+    && [ "$(cat "$USERNS" 2> /dev/null || echo 0)" != 0 ] && [ "$(profile)" != "$(cat "$PROFILE" 2> /dev/null)" ]; then
+    # Signs that mean something in such a rule must not get into it.
+    case "$APPIMAGE" in
+        *[\"\\*?{}@^]* | *\[* | *\]* | *"
+"*)
+            echo "FnQ: AppArmor cannot take this path: $APPIMAGE. Please move the AppImage to a folder with a plain name." >&2 ;;
+        *)
+            echo "FnQ: this system uses AppArmor and has to be told once that FnQ may shut pages in. It asks for your password." >&2
+            profile | as_root tee "$PROFILE" > /dev/null && as_root chmod 644 "$PROFILE" && as_root apparmor_parser -r "$PROFILE" \
+                && FNQ_KNOWN=1 exec "$APPIMAGE" "$@" ;;
+    esac
+fi
+
+exec "$HERE/opt/fnq-browser/fnq-browser" "$@"

@@ -1,6 +1,6 @@
 /**
  * Starts the finished browser without a window and with empty data, and looks at what is ours in it.
- *   node engine/tools/try-app.mjs FnQ.app [folder for pictures]
+ *   node engine/tools/try-app.mjs <FnQ.app, or the folder of the browser on Linux> [folder for pictures]
  * The app must be a copy with the programs that `cargo build --features fnq-host/insecure-test-key` makes:
  * those of a real build would ask the Keychain and use the real data.
  */
@@ -9,6 +9,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { browserOf } from "./app.mjs";
 
 const { chromium } = createRequire(resolve(import.meta.dirname, "../../tests/e2e/browser.mjs"))("playwright-core");
 const id = "ingainpadcimlnhjclcblcfhojochglh";
@@ -21,7 +22,7 @@ const check = async (what, act) => {
   catch (e) { bad++; console.log(`WRONG ${what}: ${String(e.message ?? e).split("\n").slice(0, 6).join(" | ")}`); }
 };
 const context = await chromium.launchPersistentContext(join(tmp, "profile"), {
-  executablePath: join(app, "Contents/MacOS/FnQ"), headless: true, viewport: { width: 1280, height: 800 },
+  executablePath: browserOf(app), headless: true, viewport: { width: 1280, height: 800 },
   env: { ...process.env, FNQ_TEST_DIR: join(tmp, "data") },
   ignoreDefaultArgs: ["--disable-extensions", "--disable-component-extensions-with-background-pages"],
 });

@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+if [ "$1" = remove ] || [ "$1" = purge ]; then
+    if [ -f /etc/apparmor.d/fnq-browser ]; then
+        command -v apparmor_parser > /dev/null 2>&1 && apparmor_parser -R /etc/apparmor.d/fnq-browser || :
+        rm -f /etc/apparmor.d/fnq-browser
+    fi
+fi

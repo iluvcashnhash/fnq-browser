@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+# Only where AppArmor knows such rules. A file that it cannot read would trouble the whole system.
+if [ "$1" = configure ] && command -v apparmor_parser > /dev/null 2>&1 && [ -e /etc/apparmor.d/abi/4.0 ]; then
+    cp /opt/fnq-browser/apparmor.cfg /etc/apparmor.d/fnq-browser
+    chmod 644 /etc/apparmor.d/fnq-browser
+    apparmor_parser -r -W -T /etc/apparmor.d/fnq-browser || :
+fi
