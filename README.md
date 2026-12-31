@@ -29,6 +29,8 @@ FnQ is a complete browser of its own: Chromium underneath, the privacy patches o
 
 ![A board with notes, a drawing and links between cards](docs/images/board.webp)
 
+![The planetarium: constellations and planets over a city](docs/images/planetarium.webp)
+
 Everything else, with the limits of each part, is in [All features](docs/features.md).
 
 ## Download
