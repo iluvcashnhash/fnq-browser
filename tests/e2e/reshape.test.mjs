@@ -405,10 +405,13 @@ test("neither a page nor a script in it can add or read rules, and a file may ca
   assert.deepEqual(await rules(), []);
 
   const all = await b.open(url("reshape.html"));
-  const put = (value) => all.locator("#file").setInputFiles({ name: "rules.json", mimeType: "application/json", buffer: Buffer.from(typeof value === "string" ? value : JSON.stringify(value)) });
+  const put = async (value) => {
+    await all.locator("#take").waitFor({ state: "detached" }); // the one before may still be closing
+    await all.locator("#file").setInputFiles({ name: "rules.json", mimeType: "application/json", buffer: Buffer.from(typeof value === "string" ? value : JSON.stringify(value)) });
+  };
   const file = (...list) => ({ fnq: "reshape", version: 1, rules: list });
   const refused = async (value, what) => {
-    await all.locator("#take").waitFor({ state: "detached" }); // the one before may still be closing
+    await all.locator("#take").waitFor({ state: "detached" });
     await all.evaluate(() => document.querySelector(".toast")?.remove());
     await put(value);
     await Promise.race([all.locator("#take").waitFor(), all.locator(".toast.show").waitFor()]);

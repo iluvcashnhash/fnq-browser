@@ -85,8 +85,7 @@ test("search and keys", async () => {
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("+");
-  const now = await view();
-  assert.ok(now.azimuth !== before.azimuth && now.height !== before.height && now.distance < before.distance);
+  await until(async () => { const now = await view(); return now.azimuth !== before.azimuth && now.height !== before.height && now.distance < before.distance; }, "the keys move the camera");
   for (let i = 0; i < 60; i++) await page.keyboard.press("+");
   await settled();
   const close = await find("Venus");

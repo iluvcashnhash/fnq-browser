@@ -166,10 +166,12 @@ test("keys", async () => {
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("+");
-  const to = await view();
-  assert.ok(to.azimuth !== from.azimuth && to.altitude > from.altitude && to.fov < from.fov);
+  let to;
+  await until(async () => { to = await view(); return to.azimuth !== from.azimuth && to.altitude > from.altitude && to.fov < from.fov; }, "the keys move the camera");
+  await settled();
+  to = await view();
   await page.keyboard.press("-");
-  assert.ok((await view()).fov > to.fov);
+  await until(async () => (await view()).fov > to.fov, "and back");
   const paused = () => inside((m) => m.time.paused);
   assert.equal(await paused(), true);
   await page.keyboard.press(" ");
@@ -193,8 +195,10 @@ test("the pointer turns, zooms and chooses", async () => {
   await page.mouse.down();
   await page.mouse.move(800, 450, { steps: 4 });
   await page.mouse.up();
-  const to = await view();
-  assert.ok(to.azimuth < from.azimuth - 3 && to.altitude > from.altitude + 1, JSON.stringify([from, to]));
+  let to;
+  await until(async () => { to = await view(); return to.azimuth < from.azimuth - 3 && to.altitude > from.altitude + 1; }, "the pointer turns the sky");
+  await settled();
+  to = await view();
   assert.equal(await page.locator("#about").isVisible(), false, "dragging chooses nothing");
   await page.mouse.wheel(0, -100);
   await until(async () => (await view()).fov < to.fov, "the wheel comes closer");
