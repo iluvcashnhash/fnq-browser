@@ -16,7 +16,9 @@ const inside = (work, arg = null, from = page) => from.evaluate(`(async () => ($
 const at = () => inside((m) => m.time.at.toISOString());
 const view = () => inside((m) => m.picture.view);
 const go = (iso) => inside((m, when) => { if (!m.time.paused) m.time.toggle(); m.time.go(new Date(when)); }, iso);
-const settled = async () => { let last; await until(async () => { const now = JSON.stringify(await view()); const same = now === last; last = now; return same; }, "the camera stands still"); };
+/** Two pictures pass between two looks, or a slow computer that has not begun to turn the camera would seem to be done. */
+const passed = (from) => from.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+const settled = async () => { let last, same = 0; await until(async () => { await passed(page); const now = JSON.stringify(await view()); same = now === last ? same + 1 : 0; last = now; return same >= 2; }, "the camera stands still"); };
 const search = async (text) => { await page.locator("#find input").fill(text); await page.keyboard.press("Enter"); await settled(); };
 /** The language of the browser is that of the computer. */
 const russian = () => page.evaluate(() => chrome.i18n.getUILanguage().startsWith("ru"));

@@ -12,7 +12,9 @@ const inside = (work, arg = null, from = page) => from.evaluate(`(async () => ($
 const view = (from = page) => inside((m) => m.picture.view, null, from);
 const at = () => inside((m) => m.time.at.toISOString());
 const go = (iso, from = page) => inside((m, when) => { if (!m.time.paused) m.time.toggle(); m.time.go(new Date(when)); }, iso, from);
-const settled = async (from = page) => { let last; await until(async () => { const now = JSON.stringify(await view(from)); const same = now === last; last = now; return same; }, "the camera stands still"); };
+/** Two pictures pass between two looks, or a slow computer that has not begun to turn the camera would seem to be done. */
+const passed = (from) => from.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+const settled = async (from = page) => { let last, same = 0; await until(async () => { await passed(from); const now = JSON.stringify(await view(from)); same = now === last ? same + 1 : 0; last = now; return same >= 2; }, "the camera stands still"); };
 const search = async (text) => { await page.locator("#find input").fill(text); await page.keyboard.press("Enter"); await settled(); };
 const about = async () => (await page.locator("#about").innerText()).replace(/\s+/g, " ");
 const name = () => page.locator("#about-name").innerText();
