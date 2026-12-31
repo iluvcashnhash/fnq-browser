@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -57,15 +58,18 @@ fun App(browser: Browser, onLeave: () -> Unit) {
     BackHandler { if (over.typing) over.typing = false else if (!browser.back()) onLeave() }
     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
     Box(Modifier.fillMaxSize().background(Ink.ground).semantics { testTagsAsResourceId = true }) {
-        when (val place = browser.place) {
-            Place.Home -> Home(browser, over)
-            Place.Web -> Web(browser, over)
-            Place.Tabs -> TabsScreen(browser, over)
-            is Place.InFolder -> FolderScreen(browser, over, place.id)
-            is Place.OnBoard -> BoardScreen(browser, over, place)
-            Place.History -> HistoryScreen(browser, over)
-            Place.Downloads -> DownloadsScreen(browser, over)
-            Place.Connect -> ConnectScreen(browser)
+        // What the address field covers is not there for TalkBack either.
+        Box(Modifier.fillMaxSize().then(if (over.typing) Modifier.clearAndSetSemantics {} else Modifier)) {
+            when (val place = browser.place) {
+                Place.Home -> Home(browser, over)
+                Place.Web -> Web(browser, over)
+                Place.Tabs -> TabsScreen(browser, over)
+                is Place.InFolder -> FolderScreen(browser, over, place.id)
+                is Place.OnBoard -> BoardScreen(browser, over, place)
+                Place.History -> HistoryScreen(browser, over)
+                Place.Downloads -> DownloadsScreen(browser, over)
+                Place.Connect -> ConnectScreen(browser)
+            }
         }
         if (over.typing) AddressScreen(browser) { over.typing = false }
         browser.notice?.let { NoticeLine(it, Modifier.align(Alignment.TopCenter)) { browser.notice = null } }

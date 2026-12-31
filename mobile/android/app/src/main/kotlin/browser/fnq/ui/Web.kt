@@ -4,6 +4,9 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
+import android.os.Bundle
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityNodeProvider
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -47,6 +50,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -93,7 +97,7 @@ fun Web(browser: Browser, over: Over) {
             FieldButton(shown, Modifier.testTag("address"), strong = true, dot = dot, label = label, icon = if (page.space.private) "lock" else if (page.secure == false) "alert" else null, onClick = { over.typing = true }) {
                 val count = page.blocked.count
                 val words = if (browser.engine.blocker == null) stringResource(R.string.blocker_off) else pluralStringResource(R.plurals.blocked, count, count)
-                Row(Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button) { over.sheet = Over.What.Blocker }.semantics(mergeDescendants = true) { contentDescription = words }.padding(horizontal = 8.dp).testTag("shield"), Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+                Row(Modifier.testTag("shield").heightIn(min = 48.dp).widthIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button) { over.sheet = Over.What.Blocker }.clearAndSetSemantics { contentDescription = words }.padding(horizontal = 8.dp), Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
                     Sign("shield", tint = if (browser.engine.blocker == null) Ink.danger else Ink.soft)
                     if (count > 0) Words("$count", size = 13f, color = Ink.soft)
                 }
@@ -103,11 +107,28 @@ fun Web(browser: Browser, over: Over) {
     }
 }
 
+/**
+ * While a page is being attached, the engine gives its elements without saying which app they are from. On Android 8 that throws
+ * an exception in the programs that read the screen, such as TalkBack.
+ */
+private class EngineView(context: Context) : GeckoView(context) {
+    override fun getAccessibilityNodeProvider(): AccessibilityNodeProvider? {
+        val engine = super.getAccessibilityNodeProvider() ?: return null
+        return object : AccessibilityNodeProvider() {
+            override fun createAccessibilityNodeInfo(id: Int) = engine.createAccessibilityNodeInfo(id)?.apply { if (packageName == null) packageName = context.packageName }
+            override fun performAction(id: Int, action: Int, with: Bundle?) = engine.performAction(id, action, with)
+            override fun findAccessibilityNodeInfosByText(text: String, id: Int) = engine.findAccessibilityNodeInfosByText(text, id)
+            override fun findFocus(kind: Int) = engine.findFocus(kind)
+            override fun addExtraDataToAccessibilityNodeInfo(id: Int, info: AccessibilityNodeInfo, key: String, with: Bundle?) = engine.addExtraDataToAccessibilityNodeInfo(id, info, key, with)
+        }
+    }
+}
+
 /** The engine's view. There is one, and the session in it changes with the tab. */
 @Composable
 fun PageView(browser: Browser?, page: Page, modifier: Modifier) {
     AndroidView(
-        { context -> GeckoView(context).apply { coverUntilFirstPaint(0xff0d1021.toInt()) } }, modifier,
+        { context -> EngineView(context).apply { coverUntilFirstPaint(0xff0d1021.toInt()) } }, modifier,
         update = { view ->
             if (view.session !== page.session) { if (view.session != null) view.releaseSession(); view.setSession(page.session) }
             browser?.capture = view::capturePixels

@@ -16,6 +16,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
@@ -50,7 +51,8 @@ fun AddressScreen(browser: Browser, onClose: () -> Unit) {
         value = tabs + marks + visits
         if (typed.text.length > 1) browser.ask({ it.search(typed.text.trim()).take(4) }) { hits: List<Hit> -> value = value + hits.map { Found("board", it.title.ifBlank { it.snippet }, browser.boardName(it.folder)) { browser.go(Place.OnBoard(it.folder, asList = true)) } } }
     }
-    Column(Modifier.fillMaxSize().background(Ink.ground).statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 12.dp)) {
+    // A touch next to the field must not reach the keys under it.
+    Column(Modifier.fillMaxSize().background(Ink.ground).pointerInput(Unit) {}.statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 12.dp)) {
         LazyColumn(Modifier.weight(1f).padding(horizontal = 6.dp).testTag("found"), reverseLayout = true) {
             items(found) { one -> Line(one.title, note = one.note, onClick = { onClose(); one.open() }, mark = { IconBox(one.icon) }) }
         }

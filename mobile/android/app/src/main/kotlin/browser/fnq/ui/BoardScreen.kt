@@ -44,7 +44,7 @@ fun BoardScreen(browser: Browser, over: Over, place: Place.OnBoard) = Column(Mod
     val page = browser.canvas
     if (!place.asList) {
         // The canvas has a head and tools of its own.
-        Box(Modifier.weight(1f).statusBarsPadding()) { if (page != null) PageView(null, page, Modifier.fillMaxSize().testTag("canvas")) }
+        Box(Modifier.weight(1f).statusBarsPadding()) { if (page != null) Box(Modifier.fillMaxSize().testTag("canvas")) { PageView(null, page, Modifier.fillMaxSize()) } }
         Bar(browser, solid = true) { Keys(browser) { over.sheet = Over.What.More } }
         return@Column
     }
