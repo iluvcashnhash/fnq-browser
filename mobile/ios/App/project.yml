@@ -1,0 +1,101 @@
+# The Xcode project is made from this file by XcodeGen (tools/project.sh) and is not in git.
+name: FnQ
+options:
+  bundleIdPrefix: browser.fnq
+  deploymentTarget: { iOS: "17.0" }
+  developmentLanguage: en
+packages:
+  FnqPhone: { path: .. }
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # No account and no team: a simulator needs neither. See README.md for a real phone.
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  FnQ:
+    type: application
+    platform: iOS
+    sources:
+      - Main
+      # mobile/core/build-ios.sh makes it, and the library below.
+      - ../../core/out/ios/FnqCore.swift
+      # Not in git: tools/lists.sh and mobile/pages/build.mjs make them.
+      - { path: ../lists, type: folder, buildPhase: resources }
+      - { path: ../pages, type: folder, buildPhase: resources }
+    dependencies:
+      - package: FnqPhone
+        products: [FnqKit, FnqApp]
+      - framework: ../../core/out/ios/FnqCore.xcframework
+        embed: false
+      - target: Share
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: browser.fnq.FnQ
+        PRODUCT_NAME: FnQ
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    entitlements:
+      path: Main/FnQ.entitlements
+      properties: { com.apple.security.application-groups: [group.browser.fnq.FnQ] }
+    info:
+      path: Main/Info.plist
+      properties:
+        CFBundleDisplayName: FnQ
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, ru]
+        CFBundleURLTypes: [{ CFBundleURLName: browser.fnq.FnQ, CFBundleURLSchemes: [fnq] }]
+        UILaunchScreen: { UIColorName: Launch }
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIUserInterfaceStyle: Dark
+        # Downloads lie in Documents, and the Files app shows them.
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        # Pages without encryption open as in any browser. The app itself never speaks without it.
+        NSAppTransportSecurity: { NSAllowsArbitraryLoadsInWebContent: true }
+        # The phone asks the person when a site, the scanner or the exchange needs these. The words are in the InfoPlist.strings.
+        NSCameraUsageDescription: fnq reads the code on your computer’s screen with the camera and saves no picture. Sites can use it only if you allow them.
+        NSMicrophoneUsageDescription: A site wants to use the microphone.
+        NSLocationWhenInUseUsageDescription: A site wants to know where you are.
+        NSPhotoLibraryAddUsageDescription: Pictures from pages are saved to your photos.
+        NSLocalNetworkUsageDescription: fnq exchanges folders and boards directly with your computer, and opens pages of devices in your home network.
+  Share:
+    type: app-extension
+    platform: iOS
+    sources: [Share]
+    dependencies:
+      - package: FnqPhone
+        product: FnqKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: browser.fnq.FnQ.Share
+        APPLICATION_EXTENSION_API_ONLY: YES
+    entitlements:
+      path: Share/Share.entitlements
+      properties: { com.apple.security.application-groups: [group.browser.fnq.FnQ] }
+    info:
+      path: Share/Info.plist
+      properties:
+        CFBundleDisplayName: FnQ
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, ru]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareController
+          NSExtensionAttributes:
+            NSExtensionActivationRule: { NSExtensionActivationSupportsWebURLWithMaxCount: 1, NSExtensionActivationSupportsText: true }
+  UITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [{ path: UITests, excludes: [site] }, ../Sources/fnq-checks/Order.swift]
+    dependencies: [{ target: FnQ }]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: browser.fnq.UITests, GENERATE_INFOPLIST_FILE: YES } }
+schemes:
+  FnQ:
+    build: { targets: { FnQ: all, UITests: [test] } }
+    test: { targets: [UITests] }

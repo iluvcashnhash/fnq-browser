@@ -1,0 +1,11 @@
+.build/
+/Sources/FnqKit/Resources/shared/
+/Core/
+/lists/
+/pictures/
+/App/FnQ.xcodeproj/
+/App/*/Info.plist
+/App/*/*.entitlements
+/pages/
+/build/
+Package.resolved

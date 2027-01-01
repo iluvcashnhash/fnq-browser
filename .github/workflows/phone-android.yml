@@ -2,7 +2,7 @@ name: Android app
 
 on:
   push:
-    branches: [feat/phone-android]
+    branches: [feat/phone-android, feat/phone-link]
     paths: ["mobile/**", "crates/fnq-core/**", "crates/fnq-meet/**", "crates/fnq-phone/**", "Cargo.*", "extension/**", ".github/workflows/phone-android.yml"]
   workflow_dispatch:
 

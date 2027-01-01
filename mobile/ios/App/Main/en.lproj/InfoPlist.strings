@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "fnq reads the code on your computer’s screen with the camera and saves no picture. Sites can use it only if you allow them.";
+"NSMicrophoneUsageDescription" = "A site wants to use the microphone.";
+"NSLocationWhenInUseUsageDescription" = "A site wants to know where you are.";
+"NSPhotoLibraryAddUsageDescription" = "Pictures from pages are saved to your photos.";
+"NSLocalNetworkUsageDescription" = "fnq exchanges folders and boards directly with your computer, and opens pages of devices in your home network.";
