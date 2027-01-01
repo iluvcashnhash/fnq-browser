@@ -1,0 +1,90 @@
+name: One part of the build of FnQ for Windows
+
+on:
+  workflow_call:
+    inputs:
+      part: { required: true, type: number }
+    outputs:
+      status:
+        value: ${{ jobs.build.outputs.status }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build
+    runs-on: windows-2025
+    timeout-minutes: 360
+    outputs:
+      status: ${{ steps.build.outputs.status }}
+    steps:
+      # The build stops by itself 70 minutes before GitHub's limit of six hours: that is for packing and uploading.
+      - run: echo "STOP=$(($(date +%s) + 290 * 60))" >> "$GITHUB_ENV" && git config --global core.autocrlf false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false, sparse-checkout: engine }
+      - shell: pwsh
+        run: engine/windows/runner.ps1
+      - run: pip install --disable-pip-version-check --require-hashes -r engine/windows/requirements.txt
+
+      - id: before
+        run: echo "name=progress-$((${{ inputs.part }} - 1))" >> "$GITHUB_OUTPUT"
+      - name: Get what is built so far
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: "${{ steps.before.outputs.name }}", path: "D:\\progress" }
+      # A broken download can end without an error. The sums come last, so without them it was cut short.
+      - id: whole
+        run: if [ -s /d/progress/sums.txt ]; then echo "yes=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Get it again if the download was cut short
+        if: ${{ !steps.whole.outputs.yes }}
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: "${{ steps.before.outputs.name }}", path: "D:\\progress" }
+      - run: mkdir /d/h && cd /d/h && python "$GITHUB_WORKSPACE/engine/windows/steps.py" unpack
+
+      # A mistake in one of our patches must show in the first hours, and not after days.
+      - name: Compile the files that fnq changes
+        if: ${{ inputs.part == 1 }}
+        run: cd /d/h && python "$GITHUB_WORKSPACE/engine/windows/steps.py" try "$((STOP - $(date +%s)))"
+
+      - name: Build
+        id: build
+        run: |
+          set -o pipefail
+          df -h
+          (cd /d/h && python "$GITHUB_WORKSPACE/engine/windows/steps.py" build "$((STOP - $(date +%s)))") 2>&1 | tee build.log
+          echo "status=$(cat /d/h/build/status)" >> "$GITHUB_OUTPUT"
+      - name: Tell how it went
+        if: ${{ always() }}
+        run: |
+          df -h
+          { echo '```'; tail -n 25 build.log | tr '\r' '\n' | tail -n 25 | cut -c1-300; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Pack what is built so far
+        if: ${{ steps.build.outputs.status == 'running' }}
+        run: cd /d/h && python "$GITHUB_WORKSPACE/engine/windows/steps.py" pack
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        if: ${{ steps.build.outputs.status == 'running' }}
+        with: { name: "progress-${{ inputs.part }}", path: "D:\\progress", compression-level: 0, retention-days: 7 }
+
+      - name: Pack the browser
+        if: ${{ steps.build.outputs.status == 'finished' }}
+        run: |
+          (cd /d/h && python "$GITHUB_WORKSPACE/engine/windows/steps.py" collect)
+          mkdir browser
+          (cd /d/h/build && 7z a -bso0 -bsp0 -mx3 browser.7z fnq) && mv /d/h/build/browser.7z browser/
+          (cd browser && sha256sum browser.7z > browser.sha256 && ls -lh)
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        if: ${{ steps.build.outputs.status == 'finished' }}
+        with: { name: browser, path: browser/, compression-level: 0, retention-days: 30 }
+
+      # The hours of building are not lost when only the packing went wrong.
+      - name: Keep what is built when it could not be packed
+        if: ${{ failure() && steps.build.outputs.status == 'finished' }}
+        run: cd /d/h && python "$GITHUB_WORKSPACE/engine/windows/steps.py" pack
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        if: ${{ failure() && steps.build.outputs.status == 'finished' }}
+        with: { name: "progress-${{ inputs.part }}", path: "D:\\progress", compression-level: 0, retention-days: 7 }

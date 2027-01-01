@@ -1,6 +1,6 @@
 /**
  * Makes a folder and boards in the finished browser, closes it, and looks for them after a new start.
- *   node engine/tools/try-restart.mjs <FnQ.app, or the folder of the browser on Linux>
+ *   node engine/tools/try-restart.mjs <FnQ.app, or the folder of the browser on Linux and Windows>
  * The browser must be a copy with programs built for tests, as for try-app.mjs.
  */
 import assert from "node:assert/strict";

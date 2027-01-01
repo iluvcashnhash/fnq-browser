@@ -2,7 +2,7 @@
 
 *Fast and Cute FnQ*, in the Dock just **FnQ**, is [Helium](https://github.com/imputnet/helium) with fnq built in. Nothing has to be installed on top.
 
-> Status: ready for Macs with Apple silicon, see [Download](../README.md#download). Linux is being built, see [below](#linux), and Windows is being prepared ([design](../docs/design/specs/2026-12-27-releases-design.md)).
+> Status: ready for Macs with Apple silicon, see [Download](../README.md#download). Linux and Windows are being built, see [Linux](#linux) and [Windows](#windows).
 
 ## How it is made
 
@@ -69,6 +69,27 @@ Linux x64 is built from `helium-linux`, which lies on the same Chromium with the
 - It needs glibc 2.35 or newer: Ubuntu 22.04, Debian 12.
 
 What nobody has tried on a real computer is listed in [the plan](../docs/design/plans/2026-12-31-engine-linux.md).
+
+## Windows
+
+Windows x64 is built from `helium-windows` in the same way. `.github/workflows/fnq-engine-windows.yml` does it, started by a push to `feat/engine-windows` or by hand, and it never publishes anything.
+
+| Part | What it does |
+|---|---|
+| `helium-windows.txt` | the commit of `helium-windows` that FnQ is built from |
+| `windows/patches/` | what only Windows needs, laid over `patches/` |
+| `windows/steps.py`, `windows/runner.ps1` | the steps of the build, and what one of GitHub's computers needs for them |
+| `windows/programs.sh`, `windows/package.sh` | fnq's programs, and the installer and the zip |
+| `windows/installer.nsi` | the window that installs FnQ |
+| `windows/stand-in.sh` | a released Helium in place of the browser, to try the packing in minutes |
+| `windows/try-install.ps1` | installs and removes it, and sees that only the person's data stays |
+
+- **Names.** The program is `FnQ.exe`. Everything is in `%LOCALAPPDATA%\FnQ Browser`, the profile in `User Data` there, and the registry has names of its own, so nothing is shared with Helium or Chromium.
+- **fnq's programs** are in `fnq\` next to `chrome.dll`, in the folder of the version, with the file that names them. fnq's data is in `%LOCALAPPDATA%\fnq` and stays when the browser is removed.
+- **No updates yet.** Nothing updates FnQ on Windows, and the settings say so.
+- **Not signed.** SmartScreen warns before the first start.
+
+What nobody has tried on a real computer is listed in [the plan](../docs/design/plans/2027-01-01-engine-windows.md).
 
 ## Updates
 

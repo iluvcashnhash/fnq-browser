@@ -5,7 +5,7 @@ Helium turns "Chrome" in every text of the browser into its own name and compute
 This only gives it another name, so that both keep fitting together. Every change must be found, or the script stops:
 then Helium has changed, and a person has to look.
 
-Usage: brand.py <checkout of helium-macos or helium-linux>
+Usage: brand.py <checkout of helium-macos, helium-linux or helium-windows>
 """
 import json
 import re
@@ -31,6 +31,11 @@ OWN_LINUX = {
         "FnQ fetches new versions of the browser's parts, such as lists of unsafe certificates, through Helium services. The browser itself does not update by itself on Linux yet, so please look for a new version of FnQ on GitHub at least every week.",
         {"ru": "FnQ скачивает новые версии частей браузера, например списки опасных сертификатов, через сервисы Helium. Сам браузер на Linux пока не обновляется, поэтому хотя бы раз в неделю проверяйте, не вышла ли новая версия FnQ на GitHub."}),
 }
+# Windows shows the same one as Linux (engine/windows/patches/windows-updates.patch), with words of its own.
+OWN_WINDOWS = {
+    message: (text.replace("on Linux", "on Windows"), {"ru": said["ru"].replace("на Linux", "на Windows")})
+    for message, (text, said) in OWN_LINUX.items()
+}
 
 
 def change(path, *pairs):
@@ -40,6 +45,11 @@ def change(path, *pairs):
             sys.exit(f"{path}: {old!r} is not there any more")
         text = text.replace(old, new)
     path.write_text(text, encoding="utf-8")
+
+
+def append(path, lines):
+    text = path.read_text(encoding="utf-8")
+    path.write_text("\n".join([text.rstrip("\n"), *lines, ""]), encoding="utf-8")
 
 
 def ours(text):
@@ -88,11 +98,19 @@ def main():
     if not check:
         sys.exit(f"{names}: the check of the names is not there any more")
     names.write_text(text.replace(check[0], check[0].replace("Helium", NAME).replace("helium://", "fnq://")), encoding="utf-8")
-    linux = (root / "flags.linux.gn").exists()
-    translations(helium / "i18n", OWN | OWN_LINUX if linux else OWN)
+    linux, windows = (root / "flags.linux.gn").exists(), (root / "flags.windows.gn").exists()
+    translations(helium / "i18n", OWN | (OWN_LINUX if linux else OWN_WINDOWS if windows else {}))
     shutil.copytree(ENGINE / "branding/helium", helium / "resources/branding", dirs_exist_ok=True)
     if linux:
         change(root / "scripts/shared.sh", ('apply "${_src_dir}" "${_main_repo}/patches"', 'apply "${_src_dir}" "${_main_repo}/patches" "${_root_dir}/fnq/patches"'))
+        return
+    if windows:
+        change(root / "scripts/source.py", ("(HELIUM_REPO / 'patches', ROOT_DIR / 'patches')", "(HELIUM_REPO / 'patches', ROOT_DIR / 'patches', ROOT_DIR / 'fnq' / 'patches')"))
+        # Helium makes the .ico files from the pictures in "branding". The tiles of the start menu are still Chromium's there.
+        shutil.copy(ENGINE / "branding/windows/file.png", helium / "resources/branding/app_icon/file.png")
+        tiles = (("Logo", 600), ("SmallLogo", 176))
+        append(root / "resources/generate_resources.txt", (f"../helium-chromium/resources/branding/app_icon/raw.png {size} generated/{name}.png" for name, size in tiles))
+        append(root / "resources/platform_resources.txt", (f"generated/{name}.png chrome/app/theme/chromium/win/tiles/{name}.png" for name, _ in tiles))
         return
     change(root / "devutils/shared.sh", ('"$_main_repo/patches" "$_root_dir/patches"', '"$_main_repo/patches" "$_root_dir/patches" "$_root_dir/fnq/patches"'))
     shutil.copytree(ENGINE / "branding/mac", root / "resources/assets", dirs_exist_ok=True)

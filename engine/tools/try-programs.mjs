@@ -1,6 +1,6 @@
 /**
  * Talks to fnq's program inside an app, as the browser would, with an empty home folder.
- *   node engine/tools/try-programs.mjs <FnQ.app, or the folder of the browser on Linux>
+ *   node engine/tools/try-programs.mjs <FnQ.app, or the folder of the browser on Linux and Windows>
  */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -20,7 +20,7 @@ try {
   const body = Buffer.from(JSON.stringify({ id: 7, request: { op: "app_test" } }));
   const size = Buffer.alloc(4);
   size.writeUInt32LE(body.length);
-  const { stdout, status } = spawnSync(host, [origin], { env: { ...process.env, HOME: home, XDG_DATA_HOME: join(home, "data") }, input: Buffer.concat([size, body]), timeout: 30_000 });
+  const { stdout, status } = spawnSync(host, [origin], { env: { ...process.env, HOME: home, XDG_DATA_HOME: join(home, "data"), LOCALAPPDATA: join(home, "data") }, input: Buffer.concat([size, body]), timeout: 30_000 });
   assert.equal(status, 0);
   const answer = JSON.parse(stdout.subarray(4, 4 + stdout.readUInt32LE(0)));
   assert.equal(answer.id, 7);

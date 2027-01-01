@@ -1,0 +1,40 @@
+Finds fnq's program in the folder fnq\ next to chrome.dll on Windows. There a file may already name a program beside it.
+
+--- a/chrome/browser/extensions/api/messaging/launch_context_win.cc
++++ b/chrome/browser/extensions/api/messaging/launch_context_win.cc
+@@ -11,15 +11,18 @@
+ #include <string>
+ #include <utility>
+ 
++#include "base/base_paths.h"
+ #include "base/check.h"
+ #include "base/containers/span.h"
+ #include "base/files/file.h"
+ #include "base/files/file_path.h"
++#include "base/files/file_util.h"
+ #include "base/functional/bind.h"
+ #include "base/functional/callback.h"
+ #include "base/location.h"
+ #include "base/logging.h"
+ #include "base/numerics/safe_conversions.h"
++#include "base/path_service.h"
+ #include "base/process/launch.h"
+ #include "base/process/process.h"
+ #include "base/strings/strcat.h"
+@@ -185,6 +188,16 @@ base::FilePath LaunchContext::FindManifest(const std::string& host_name,
+                                            std::string& error_message) {
+   std::wstring host_name_wide = base::UTF8ToWide(host_name);
+ 
++  // fnq's program lies next to chrome.dll, in the folder of this version. An
++  // older one that another browser registered must not take its place.
++  base::FilePath own;
++  if (base::PathService::Get(base::DIR_MODULE, &own)) {
++    own = own.Append(L"fnq").Append(host_name_wide + L".json");
++    if (base::PathExists(own)) {
++      return own;
++    }
++  }
++
+   // If permitted, look in HKEY_CURRENT_USER first. If the manifest isn't found
+   // there, then try HKEY_LOCAL_MACHINE. https://crbug.com/40111968#comment7
+   std::wstring path_str;

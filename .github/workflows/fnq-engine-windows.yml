@@ -1,0 +1,311 @@
+name: FnQ for Windows
+
+# Builds helium-windows with fnq's layer on it (engine/README.md), for x64. What can be checked in minutes comes first. The
+# browser itself takes far longer than the six hours of one job, so the build goes on in the next part. Then it is packed
+# and tried. Nothing gets out of here: what comes of it lies at the run, for a person to try.
+# The versions end with the number of the run, so this file must keep its name: a new one would count from 1 again.
+on:
+  push:
+    branches: [feat/engine-windows]
+    paths: ["engine/**", "!engine/**/*.md", ".github/workflows/fnq-engine-windows.yml", ".github/workflows/fnq-engine-windows-phase.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fnq-engine-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  RUST: "1.96.0"
+
+jobs:
+  layer:
+    name: See that the patches fit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - id: helium
+        run: echo "commit=$(cat engine/helium-windows.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: imputnet/helium-windows
+          ref: ${{ steps.helium.outputs.commit }}
+          submodules: true
+          path: helium
+          persist-credentials: false
+      - name: The same Helium as on the Mac
+        run: |
+          git clone -q --filter=blob:none --no-checkout https://github.com/imputnet/helium-macos mac
+          mac=$(git -C mac rev-parse "$(cat engine/helium.txt):helium-chromium")
+          windows=$(git -C helium/helium-chromium rev-parse HEAD)
+          cat helium/helium-chromium/chromium_version.txt
+          [ "$mac" = "$windows" ] || echo "::warning::Windows is built from Helium $windows, and the Mac from $mac. Look at both versions of Chromium before anybody gets this."
+      - run: engine/prepare.sh helium "$GITHUB_RUN_NUMBER"
+      - run: engine/tools/try-patches.sh helium "$RUNNER_TEMP/patches"
+      # Laid here and not on Windows, where files of text would get other ends of lines.
+      - run: tar --exclude=.git -czf helium.tar.gz helium
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with: { name: layer, path: helium.tar.gz, compression-level: 0, retention-days: 14 }
+
+  programs:
+    name: fnq's programs
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false, submodules: recursive }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with: { node-version: 24 }
+      - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST"
+      - run: engine/windows/programs.sh programs
+      - run: tar -czf programs.tar.gz programs
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with: { name: programs, path: programs.tar.gz, compression-level: 0, retention-days: 14 }
+
+  test-programs:
+    name: fnq's programs for the tests
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST"
+      - run: cargo build --locked -p fnq-host -p fnq-book --features fnq-host/insecure-test-key --target-dir target/e2e
+      - run: tar -czf test-programs.tar.gz target/e2e/debug/fnq-{host,book}.exe
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with: { name: test-programs, path: test-programs.tar.gz, compression-level: 0, retention-days: 14 }
+
+  # A mistake here must show before the long build, and not after it.
+  rehearse:
+    name: Pack another browser and install it
+    needs: [layer, programs]
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { pattern: "{layer,programs}", merge-multiple: true }
+      - run: |
+          tar -xzf helium.tar.gz && tar -xzf programs.tar.gz
+          pip install --disable-pip-version-check --require-hashes -r engine/windows/requirements.txt
+          engine/windows/stand-in.sh helium stand-in
+          engine/windows/package.sh stand-in programs result
+          echo "Helium installs these:" && cat helium-files.txt
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with: { name: helium-files, path: helium-files.txt, retention-days: 30 }
+      - name: Install and remove it
+        shell: pwsh
+        run: engine/windows/try-install.ps1 result/FnQ-windows-x64-setup.exe -Folder imput\Helium -Program chrome.exe -Name Helium
+
+  source:
+    name: Get and patch the source
+    needs: layer
+    runs-on: windows-2025
+    timeout-minutes: 240
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false, sparse-checkout: engine }
+      - shell: pwsh
+        run: engine/windows/runner.ps1
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: layer }
+      # Every part of the build works in this folder. Its name is short, because Windows has trouble with long ones.
+      - run: tar -xzf helium.tar.gz && mv helium /d/h
+      - run: pip install --disable-pip-version-check --require-hashes -r engine/windows/requirements.txt
+      - name: Download, patch, and see that the build can be configured
+        run: cd /d/h && python "$GITHUB_WORKSPACE/engine/windows/steps.py" prepare
+      - run: df -h
+      - run: cd /d/h && python "$GITHUB_WORKSPACE/engine/windows/steps.py" pack
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with: { name: progress-0, path: "D:\\progress", compression-level: 0, retention-days: 7 }
+
+  # The program that installs the browser is small. With it, the names and places of FnQ can be tried hours before there is
+  # a browser.
+  setup:
+    name: Build what installs it, and try that
+    needs: [source, rehearse]
+    runs-on: windows-2025
+    timeout-minutes: 350
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with: { node-version: 24 }
+      - shell: pwsh
+        run: engine/windows/runner.ps1
+      - run: pip install --disable-pip-version-check --require-hashes -r engine/windows/requirements.txt
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: progress-0, path: "D:\\progress" }
+      - run: mkdir /d/h && cd /d/h && python "$GITHUB_WORKSPACE/engine/windows/steps.py" unpack
+      - run: cd /d/h && python "$GITHUB_WORKSPACE/engine/windows/steps.py" setup 15000
+      - run: cd /d/h && python "$GITHUB_WORKSPACE/engine/windows/steps.py" collect-setup
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with: { name: setup, path: "D:\\h\\build\\fnq", retention-days: 14 }
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { pattern: "{layer,programs}", merge-multiple: true }
+      - run: |
+          tar -xzf helium.tar.gz && tar -xzf programs.tar.gz
+          engine/windows/stand-in.sh helium stand-in /d/h/build/fnq/setup.exe
+          engine/windows/package.sh stand-in programs result "$GITHUB_RUN_NUMBER"
+      - name: Install and remove it
+        shell: pwsh
+        run: engine/windows/try-install.ps1 result/FnQ-windows-x64-setup.exe
+
+  part1:
+    name: Part 1
+    needs: [source, rehearse]
+    uses: ./.github/workflows/fnq-engine-windows-phase.yml
+    with: { part: 1 }
+
+  part2:
+    name: Part 2
+    needs: part1
+    if: ${{ needs.part1.outputs.status == 'running' }}
+    uses: ./.github/workflows/fnq-engine-windows-phase.yml
+    with: { part: 2 }
+
+  part3:
+    name: Part 3
+    needs: part2
+    if: ${{ needs.part2.outputs.status == 'running' }}
+    uses: ./.github/workflows/fnq-engine-windows-phase.yml
+    with: { part: 3 }
+
+  part4:
+    name: Part 4
+    needs: part3
+    if: ${{ needs.part3.outputs.status == 'running' }}
+    uses: ./.github/workflows/fnq-engine-windows-phase.yml
+    with: { part: 4 }
+
+  part5:
+    name: Part 5
+    needs: part4
+    if: ${{ needs.part4.outputs.status == 'running' }}
+    uses: ./.github/workflows/fnq-engine-windows-phase.yml
+    with: { part: 5 }
+
+  part6:
+    name: Part 6
+    needs: part5
+    if: ${{ needs.part5.outputs.status == 'running' }}
+    uses: ./.github/workflows/fnq-engine-windows-phase.yml
+    with: { part: 6 }
+
+  part7:
+    name: Part 7
+    needs: part6
+    if: ${{ needs.part6.outputs.status == 'running' }}
+    uses: ./.github/workflows/fnq-engine-windows-phase.yml
+    with: { part: 7 }
+
+  part8:
+    name: Part 8
+    needs: part7
+    if: ${{ needs.part7.outputs.status == 'running' }}
+    uses: ./.github/workflows/fnq-engine-windows-phase.yml
+    with: { part: 8 }
+
+  part9:
+    name: Part 9
+    needs: part8
+    if: ${{ needs.part8.outputs.status == 'running' }}
+    uses: ./.github/workflows/fnq-engine-windows-phase.yml
+    with: { part: 9 }
+
+  part10:
+    name: Part 10
+    needs: part9
+    if: ${{ needs.part9.outputs.status == 'running' }}
+    uses: ./.github/workflows/fnq-engine-windows-phase.yml
+    with: { part: 10 }
+
+  package:
+    name: Package
+    needs: [programs, rehearse, part1, part2, part3, part4, part5, part6, part7, part8, part9, part10]
+    if: ${{ !cancelled() && needs.programs.result == 'success' && (needs.part1.outputs.status == 'finished' || needs.part2.outputs.status == 'finished' || needs.part3.outputs.status == 'finished' || needs.part4.outputs.status == 'finished' || needs.part5.outputs.status == 'finished' || needs.part6.outputs.status == 'finished' || needs.part7.outputs.status == 'finished' || needs.part8.outputs.status == 'finished' || needs.part9.outputs.status == 'finished' || needs.part10.outputs.status == 'finished') }}
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: browser, path: browser }
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { pattern: "{programs,helium-files}", merge-multiple: true }
+      - run: |
+          (cd browser && sha256sum -c browser.sha256 && 7z x -bso0 browser.7z)
+          tar -xzf programs.tar.gz
+          engine/windows/package.sh browser/fnq programs result "$GITHUB_RUN_NUMBER"
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with: { name: FnQ-windows-x64, path: result/, compression-level: 0, retention-days: 30 }
+
+  try:
+    name: Try the finished browser
+    needs: [package, test-programs]
+    # Parts that were not needed count as skipped, and without this line everything after them would be skipped too.
+    if: ${{ !cancelled() && needs.package.result == 'success' && needs.test-programs.result == 'success' }}
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: FnQ-windows-x64, path: result }
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: test-programs }
+      - run: (cd result && sha256sum -c sha256.txt)
+      - name: Install it, start it as a person would, with pages shut in, and remove it
+        shell: pwsh
+        run: engine/windows/try-install.ps1 result/FnQ-windows-x64-setup.exe -Start -Keep app
+      - name: The zip has the same in it, and starts
+        shell: pwsh
+        run: |
+          7z x -bso0 result/FnQ-windows-x64.zip
+          if ((& FnQ\FnQ.exe --headless "--user-data-dir=$env:RUNNER_TEMP\zip" --dump-dom 'data:text/html,<p>it shows pages' | Out-String) -notmatch 'it shows pages') { throw 'it shows no page' }
+      - name: Give a copy of it programs for tests
+        run: |
+          tar -xzf test-programs.tar.gz
+          version=$(tr -d '\r\n' < result/version.txt)
+          target/e2e/debug/fnq-host bundle "app/$version"
+          cd tests/e2e && npm ci
+      - run: mkdir shots && node engine/tools/try-app.mjs app shots
+      - name: Folders and boards are there after a restart
+        run: node engine/tools/try-restart.mjs app
+      # These suit the fnq that is built in, and a system without the programs that only the Mac has.
+      - name: Folders, boards and kept windows
+        working-directory: tests/e2e
+        env: { FNQ_INSIDE: "1", FNQ_WAIT: "30000" }
+        run: |
+          export FNQ_CHROMIUM="$(cygpath -w "$GITHUB_WORKSPACE/app/FnQ.exe")"
+          node --test --test-timeout=300000 --test-concurrency=1 --test-force-exit nested.test.mjs nested-folders.test.mjs shelves.test.mjs keep.test.mjs
+      - name: A picture of its window
+        if: always()
+        continue-on-error: true
+        shell: pwsh
+        run: engine/windows/picture.ps1 app shots
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        if: always()
+        with: { name: shots, path: shots/, if-no-files-found: ignore, retention-days: 14 }

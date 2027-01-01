@@ -1,6 +1,6 @@
 /**
  * Starts the finished browser without a window and with empty data, and looks at what is ours in it.
- *   node engine/tools/try-app.mjs <FnQ.app, or the folder of the browser on Linux> [folder for pictures]
+ *   node engine/tools/try-app.mjs <FnQ.app, or the folder of the browser on Linux and Windows> [folder for pictures]
  * The app must be a copy with the programs that `cargo build --features fnq-host/insecure-test-key` makes:
  * those of a real build would ask the Keychain and use the real data.
  */

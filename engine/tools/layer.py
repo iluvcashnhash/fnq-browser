@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Puts the layer that lies on Helium together: fnq's patches, its own source files, and its extension as a part of the browser.
 
-Usage: layer.py [--linux] <new folder> [<number of the build>]
-With --linux the patches in engine/linux/patches come after the others.
+Usage: layer.py [--linux | --windows] <new folder> [<number of the build>]
+With --linux the patches in engine/linux/patches come after the others, and with --windows those in engine/windows/patches.
 """
 import base64
 import json
@@ -39,8 +39,7 @@ def update_key():
 
 def main():
     args = sys.argv[1:]
-    if linux := args[0] == "--linux":
-        args.pop(0)
+    system = args.pop(0)[2:] if args[0] in ("--linux", "--windows") else ""
     out, build = Path(args[0]), args[1] if len(args) > 1 else ""
     out.mkdir(parents=True)
     shutil.copytree(ENGINE / "patches", out / "patches")
@@ -49,8 +48,8 @@ def main():
     if text.count("@FNQ_UPDATE_KEY@") != 1:
         sys.exit(f"{updates} has no place for the key")
     updates.write_text(text.replace("@FNQ_UPDATE_KEY@", update_key()), encoding="utf-8")
-    if linux:
-        own = ENGINE / "linux/patches"
+    if system:
+        own = ENGINE / system / "patches"
         for name in (own / "series").read_text().split():
             shutil.copy(own / name, out / "patches")
         with (out / "patches/series").open("a") as series:

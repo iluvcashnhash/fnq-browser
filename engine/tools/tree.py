@@ -2,7 +2,7 @@
 """Makes a small Chromium tree with only the files that fnq's patches touch, each with Helium's patches in it.
 
 A whole Chromium needs more than a hundred gigabytes. This is enough to write a patch and to see that it applies.
-Usage: tree.py <checkout of helium-macos or helium-linux> <new folder> <file>...
+Usage: tree.py <checkout of helium-macos, helium-linux or helium-windows> <new folder> <file>...
 """
 import re
 import subprocess

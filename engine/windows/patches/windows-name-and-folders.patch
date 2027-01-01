@@ -1,0 +1,285 @@
+The program FnQ.exe, and folders, names in the registry and ids of its own on Windows, so that FnQ and Helium live side by
+side. The program cannot stay chrome.exe: whoever removes such a browser also removes what Windows knows of every other one.
+new_chrome.exe and old_chrome.exe, which are there for a moment during an update, keep their names: Chromium looks for
+old_chrome*.exe to see which versions are still open, and would delete the files of an open browser otherwise.
+
+--- a/chrome/BUILD.gn
++++ b/chrome/BUILD.gn
+@@ -118,7 +118,7 @@ if (!is_android && !is_mac) {
+   }
+ 
+   if (is_win) {
+-    _chrome_output_name = "chrome"
++    _chrome_output_name = "FnQ"
+   } else {
+     _chrome_output_name = "helium"
+   }
+--- a/chrome/app/chrome_exe.ver
++++ b/chrome/app/chrome_exe.ver
+@@ -1,2 +1,2 @@
+ INTERNAL_NAME=chrome_exe
+-ORIGINAL_FILENAME=chrome.exe
++ORIGINAL_FILENAME=FnQ.exe
+--- a/chrome/chrome_proxy/chrome_proxy_main_win.cc
++++ b/chrome/chrome_proxy/chrome_proxy_main_win.cc
+@@ -15,7 +15,7 @@
+ namespace {
+ 
+ constexpr base::FilePath::CharType kChromeExecutable[] =
+-    FILE_PATH_LITERAL("chrome.exe");
++    FILE_PATH_LITERAL("FnQ.exe");
+ 
+ constexpr base::FilePath::CharType kChromeProxyExecutable[] =
+     FILE_PATH_LITERAL("chrome_proxy.exe");
+--- a/chrome/common/chrome_constants.cc
++++ b/chrome/common/chrome_constants.cc
+@@ -33,9 +33,9 @@ const char kHeliumVersion[] = HELIUM_VERSION_STRING;
+ 
+ #if BUILDFLAG(IS_WIN)
+ const base::FilePath::CharType kBrowserProcessExecutableName[] =
+-    FPL("chrome.exe");
++    FPL("FnQ.exe");
+ const base::FilePath::CharType kHelperProcessExecutableName[] =
+-    FPL("chrome.exe");
++    FPL("FnQ.exe");
+ #elif BUILDFLAG(IS_MAC)
+ const base::FilePath::CharType kBrowserProcessExecutableName[] =
+     FPL(PRODUCT_FULLNAME_STRING);
+@@ -55,9 +55,9 @@ const base::FilePath::CharType kHelperProcessExecutableName[] = FPL("exe");
+ 
+ #if BUILDFLAG(IS_WIN)
+ const base::FilePath::CharType kBrowserProcessExecutablePath[] =
+-    FPL("chrome.exe");
++    FPL("FnQ.exe");
+ const base::FilePath::CharType kHelperProcessExecutablePath[] =
+-    FPL("chrome.exe");
++    FPL("FnQ.exe");
+ #elif BUILDFLAG(IS_MAC)
+ const base::FilePath::CharType kBrowserProcessExecutablePath[] =
+     FPL(PRODUCT_FULLNAME_STRING ".app/Contents/MacOS/" PRODUCT_FULLNAME_STRING);
+--- a/chrome/install_static/chromium_install_modes.h
++++ b/chrome/install_static/chromium_install_modes.h
+@@ -17,14 +17,15 @@ namespace install_static {
+ 
+ // The brand-specific company name to be included as a component of the install
+ // and user data directory paths. May be empty if no such dir is to be used.
+-inline constexpr wchar_t kCompanyPathName[] = L"imput";
++inline constexpr wchar_t kCompanyPathName[] = L"";
+ 
+ // The brand-specific product name to be included as a component of the install
+-// and user data directory paths.
+-inline constexpr wchar_t kProductPathName[] = L"Helium";
++// and user data directory paths. Not just "FnQ": fnq keeps its own data in
++// %LOCALAPPDATA%\fnq, and Windows makes no difference between the two.
++inline constexpr wchar_t kProductPathName[] = L"FnQ Browser";
+ 
+ // The brand-specific safe browsing client name.
+-inline constexpr char kSafeBrowsingName[] = "helium";
++inline constexpr char kSafeBrowsingName[] = "fnq";
+ 
+ // Note: This list of indices must be kept in sync with the brand-specific
+ // resource strings in chrome/installer/util/prebuild/create_string_rc.
+@@ -53,29 +54,29 @@ inline constexpr auto kInstallModes = std::to_array<InstallConstants>({
+             L"",  // Empty install_suffix for the primary install mode.
+         .logo_suffix = L"",  // No logo suffix for the primary install mode.
+         .app_guid =
+-            L"{FB68A146-637A-48C2-A0C4-1565DE45FEBD}",
+-        .base_app_name = L"Helium",              // A distinct base_app_name.
+-        .base_app_id = L"Helium",                // A distinct base_app_id.
+-        .browser_prog_id_prefix = L"HeliumHTM",  // Browser ProgID prefix.
++            L"{0DDADFB4-478F-4A6A-8191-AF0602391C84}",
++        .base_app_name = L"FnQ",                 // A distinct base_app_name.
++        .base_app_id = L"FnQ",                   // A distinct base_app_id.
++        .browser_prog_id_prefix = L"FnQHTM",     // Browser ProgID prefix.
+         .browser_prog_id_description =
+-            L"Helium HTML Document",  // Browser ProgID description.
+-        .direct_launch_url_scheme = "helium",
+-        .pdf_prog_id_prefix = L"HeliumPDF",  // PDF ProgID prefix.
++            L"FnQ HTML Document",  // Browser ProgID description.
++        .direct_launch_url_scheme = "fnq",
++        .pdf_prog_id_prefix = L"FnQPDF",     // PDF ProgID prefix.
+         .pdf_prog_id_description =
+-            L"Helium PDF Document",  // PDF ProgID description.
++            L"FnQ PDF Document",  // PDF ProgID description.
+         .active_setup_guid =
+-            L"{FB68A146-637A-48C2-A0C4-1565DE45FEBD}",  // Active Setup
++            L"{0DDADFB4-478F-4A6A-8191-AF0602391C84}",  // Active Setup
+                                                         // GUID.
+-        .toast_activator_clsid = {0xE9852F6C,
+-                                  0x08D6,
+-                                  0x4EC9,
+-                                  {0xBD, 0x14, 0x8A, 0x0F, 0xDE, 0x97, 0x51,
+-                                   0x59}},  // Toast Activator CLSID.
+-        .elevator_clsid = {0x140DE20F,
+-                           0x6DB4,
+-                           0x4D6B,
+-                           {0x8B, 0xFE, 0x83, 0xBF, 0x8C, 0xA1, 0xB1,
+-                            0xB0}},  // Elevator CLSID.
++        .toast_activator_clsid = {0xE1744609,
++                                  0x3EAB,
++                                  0x4F3D,
++                                  {0xAC, 0xDA, 0xE9, 0x3D, 0xA1, 0x87, 0x6B,
++                                   0x69}},  // Toast Activator CLSID.
++        .elevator_clsid = {0x0B604E1B,
++                           0x5E8C,
++                           0x42CF,
++                           {0xB1, 0xE5, 0x14, 0xB1, 0x2E, 0x31, 0xAC,
++                            0xA0}},  // Elevator CLSID.
+         .elevator_iid = {0xC89A04FF,
+                          0xc6,
+                          0x4966,
+@@ -83,11 +84,11 @@ inline constexpr auto kInstallModes = std::to_array<InstallConstants>({
+                           0x3a}},  // IElevator IID and TypeLib
+         // {C89A04FF-00C6-4966-94B2-5AFEC6FED93A}.
+         .old_elevator_iids = {},
+-        .tracing_service_clsid = {0x83f69367,
+-                                  0x442d,
+-                                  0x447f,
+-                                  {0x8b, 0xcc, 0x0e, 0x3f, 0x97, 0xbe, 0x9c,
+-                                   0xf2}},  // SystemTraceSession CLSID.
++        .tracing_service_clsid = {0x3373F3FB,
++                                  0x97A7,
++                                  0x4A83,
++                                  {0xA9, 0xA8, 0xEF, 0x46, 0xEE, 0xBA, 0x52,
++                                   0x49}},  // SystemTraceSession CLSID.
+         .tracing_service_iid = {0xe0b03e2d,
+                                 0x7682,
+                                 0x4d83,
+--- a/chrome/installer/launcher_support/chrome_launcher_support.cc
++++ b/chrome/installer/launcher_support/chrome_launcher_support.cc
+@@ -32,7 +32,7 @@ const wchar_t kInstallationRegKey[] = L"Software\\Chromium";
+ #endif
+ 
+ // Copied from util_constants.cc.
+-const wchar_t kChromeExe[] = L"chrome.exe";
++const wchar_t kChromeExe[] = L"FnQ.exe";
+ const wchar_t kUninstallStringField[] = L"UninstallString";
+ const wchar_t kVersionStringField[] = L"pv";
+ 
+--- a/chrome/installer/mini_installer/BUILD.gn
++++ b/chrome/installer/mini_installer/BUILD.gn
+@@ -151,7 +151,7 @@ action("mini_installer_archive") {
+   inputs = [
+     "$root_out_dir/chrome.dll",
+     "$root_out_dir/chrome_elf.dll",
+-    "$root_out_dir/chrome.exe",
++    "$root_out_dir/FnQ.exe",
+     "$root_out_dir/locales/en-US.pak",
+     "$root_out_dir/setup.exe",
+     "//chrome/tools/build/win/makecab.py",
+--- a/chrome/installer/mini_installer/chrome.release
++++ b/chrome/installer/mini_installer/chrome.release
+@@ -6,7 +6,7 @@
+ #
+ # Chrome Application dir entries, sorted alphabetically.
+ #
+-chrome.exe: %(ChromeDir)s\
++FnQ.exe: %(ChromeDir)s\
+ chrome_proxy.exe: %(ChromeDir)s\
+ #
+ # Chrome version dir assembly manifest.
+--- a/chrome/installer/setup/installer_crash_reporter_client.cc
++++ b/chrome/installer/setup/installer_crash_reporter_client.cc
+@@ -105,7 +105,7 @@ bool InstallerCrashReporterClient::ReportingIsEnforcedByPolicy(bool* enabled) {
+       L"SOFTWARE\\Policies\\Google\\Chrome";
+ #else
+   static const wchar_t kRegistryChromePolicyKey[] =
+-      L"SOFTWARE\\Policies\\Helium";
++      L"SOFTWARE\\Policies\\FnQ Browser";
+ #endif
+   static const wchar_t kMetricsReportingEnabled[] = L"MetricsReportingEnabled";
+ 
+--- a/chrome/installer/setup/setup_constants.cc
++++ b/chrome/installer/setup/setup_constants.cc
+@@ -10,7 +10,7 @@ namespace installer {
+ const wchar_t kChromeArchive[] = L"helium.7z";
+ const wchar_t kChromeCompressedArchive[] = L"helium.packed.7z";
+ const char kVisualElements[] = "VisualElements";
+-const wchar_t kVisualElementsManifest[] = L"chrome.VisualElementsManifest.xml";
++const wchar_t kVisualElementsManifest[] = L"FnQ.VisualElementsManifest.xml";
+ 
+ // Sub directory of install source package under install temporary directory.
+ const wchar_t kInstallSourceDir[] = L"source";
+--- a/chrome/installer/util/logging_installer.cc
++++ b/chrome/installer/util/logging_installer.cc
+@@ -126,7 +126,7 @@ base::FilePath GetLogFilePath(const installer::InitialPreferences& prefs) {
+ #if BUILDFLAG(GOOGLE_CHROME_BRANDING)
+       FILE_PATH_LITERAL("chrome_installer.log");
+ #else  // BUILDFLAG(CHROMIUM_BRANDING)
+-      FILE_PATH_LITERAL("helium_installer.log");
++      FILE_PATH_LITERAL("fnq_installer.log");
+ #endif
+ 
+   // Fallback to current directory if getting the secure or temp directory
+--- a/chrome/installer/util/util_constants.h
++++ b/chrome/installer/util/util_constants.h
+@@ -393,9 +393,9 @@ inline constexpr char kGoogleUpdateIsMachineEnvVar[] = "GoogleUpdateIsMachine";
+ // Active Setup.
+ inline constexpr wchar_t kActiveSetupExe[] = L"chrmstp.exe";
+ inline constexpr wchar_t kChromeDll[] = L"chrome.dll";
+-inline constexpr wchar_t kChromeExe[] = L"chrome.exe";
++inline constexpr wchar_t kChromeExe[] = L"FnQ.exe";
+ inline constexpr wchar_t kChromeNewExe[] = L"new_chrome.exe";
+ inline constexpr wchar_t kChromeOldExe[] = L"old_chrome.exe";
+ inline constexpr wchar_t kChromeProxyExe[] = L"chrome_proxy.exe";
+ inline constexpr wchar_t kChromeProxyNewExe[] = L"new_chrome_proxy.exe";
+ inline constexpr wchar_t kChromeProxyOldExe[] = L"old_chrome_proxy.exe";
+--- a/chrome/tools/build/win/FILES.cfg
++++ b/chrome/tools/build/win/FILES.cfg
+@@ -48,7 +48,7 @@ FILES = [
+     'optional': ['official'],
+   },
+   {
+-    'filename': 'chrome.exe',
++    'filename': 'FnQ.exe',
+     'buildtype': ['official'],
+     'filegroup': ['default', 'symsrc'],
+   },
+@@ -652,7 +652,7 @@ FILES = [
+     'archive': 'chrome-win32-syms.zip',
+   },
+   {
+-    'filename': 'chrome.exe.pdb',
++    'filename': 'FnQ.exe.pdb',
+     'buildtype': ['official'],
+     'archive': 'chrome-win32-syms.zip',
+   },
+--- a/components/policy/tools/generate_policy_source.py
++++ b/components/policy/tools/generate_policy_source.py
+@@ -27,7 +27,7 @@ from xml.sax.saxutils import escape as xml_escape
+ 
+ CHROME_POLICY_KEY = 'SOFTWARE\\\\Policies\\\\Google\\\\Chrome'
+ CHROME_FOR_TESTING_POLICY_KEY = CHROME_POLICY_KEY + ' for Testing'
+-CHROMIUM_POLICY_KEY = 'SOFTWARE\\\\Policies\\\\Helium'
++CHROMIUM_POLICY_KEY = 'SOFTWARE\\\\Policies\\\\FnQ Browser'
+ PLATFORM_STRINGS = {
+   'chrome_frame': ['win'],
+   'chrome_os': ['chrome_os'],
+--- a/components/policy/tools/template_writers/writer_configuration.py
++++ b/components/policy/tools/template_writers/writer_configuration.py
+@@ -29,20 +29,20 @@ def GetConfigurationForBuild(defines):
+   if '_chromium' in defines:
+     config = {
+       'build': 'chromium',
+-      'app_name': 'Helium' if sys.platform == 'win32' else 'Chromium',
++      'app_name': 'FnQ' if sys.platform == 'win32' else 'Chromium',
+       'doc_url': 'https://chromeenterprise.google/policies/',
+       'frame_name': 'Chromium Frame',
+       'os_name': 'ChromiumOS',
+       'webview_name': 'Chromium WebView',
+       'win_config': {
+         'win': {
+-          'reg_mandatory_key_name': 'Software\\Policies\\Helium',
+-          'reg_recommended_key_name': 'Software\\Policies\\Helium\\Recommended',
++          'reg_mandatory_key_name': 'Software\\Policies\\FnQ Browser',
++          'reg_recommended_key_name': 'Software\\Policies\\FnQ Browser\\Recommended',
+           'mandatory_category_path': ['chromium'],
+           'recommended_category_path': ['chromium_recommended'],
+           'category_path_strings': {
+-            'chromium': 'Helium',
+-            'chromium_recommended': 'Helium - {doc_recommended}',
++            'chromium': 'FnQ',
++            'chromium_recommended': 'FnQ - {doc_recommended}',
+           },
+           'namespace': 'Chromium.Policies.Chromium',
+         },
