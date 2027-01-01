@@ -116,7 +116,9 @@ test("the side panel has room for all its buttons, also in a low window", async 
 test("the settings name every part, and the search of the new tab leads to all pages", async () => {
   await home.bringToFront();
   await home.locator("#options-open").click();
-  const parts = await home.locator("#options [data-part]").evaluateAll((all) => all.map((e) => [e.dataset.part, e.querySelector("h3")?.textContent, e.querySelector("p")?.textContent]));
+  const read = () => home.locator("#options [data-part]").evaluateAll((all) => all.map((e) => [e.dataset.part, e.querySelector("h3")?.textContent, e.querySelector("p")?.textContent]));
+  let parts;
+  await until(async () => (parts = await read()).every(([, title, about]) => title && about), "every part is drawn").catch(() => {}); // below it is said which one is not
   for (const [key, title, about] of parts) assert.ok(title && about && !/undefined|null/.test(title + about), `${key}: ${title} ${about}`);
   for (const key of ["eyes", "memory", "table", "helper", "mini", "blocked"]) assert.ok(parts.some(([k]) => k === key), key);
   await shot(home, "together-options");

@@ -86,6 +86,20 @@ async function back(id, windowId) {
 
 export const actions = { lock_back: (m) => back(m.folder, m.windowId) };
 
+/** When to look after a start, in milliseconds. */
+const LOOKS = [1500, 4000, 10_000, 20_000];
+/**
+ * A worker that starts anew has a new host, where everything is shut: after an update of fnq too. In a new session the
+ * tabs of the last time come back one after another, and the host may not answer at once, so one look is not enough.
+ */
+async function begin() {
+  await settle();
+  const { lockSettled } = await chrome.storage.session.get("lockSettled");
+  if (lockSettled) return;
+  for (const wait of LOOKS) setTimeout(settle, wait);
+  setTimeout(() => chrome.storage.session.set({ lockSettled: true }), LOOKS.at(-1));
+}
+
 export function start(background) {
   ({ request, announce } = background);
   onNotice((event) => {
@@ -102,10 +116,7 @@ export function start(background) {
     if (name !== ALARM || await chrome.idle.queryState(IDLE) === "active") return;
     await shutAll().catch((e) => console.warn("fnq:", e.code, e.message));
   });
-  // A worker that starts anew has a new host, where everything is shut: after an update of fnq too.
-  settle();
-  // The tabs of the last time come back one after another.
-  chrome.runtime.onStartup.addListener(() => {
-    for (const wait of [0, 3000, 10_000]) setTimeout(settle, wait);
-  });
+  // Wakes the worker, if the browser tells of its start. Not every browser does.
+  chrome.runtime.onStartup.addListener(() => {});
+  begin().catch((e) => console.warn("fnq:", e.message));
 }

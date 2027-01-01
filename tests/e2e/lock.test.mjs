@@ -150,7 +150,7 @@ test("fnq that reloads itself shuts the folder and closes its tabs", onlyMac, as
   await b.host(home, "lock_set", { id: secret, on: true });
   await filled();
   const left = () => b.context.pages().filter((p) => /\/(one|two)$/.test(p.url())).length;
-  assert.equal(left(), 2);
+  await until(() => left() === 2, "both pages are there");
   // Without this the test browser does not bring back an extension that is loaded from a folder.
   const settings = await b.open("chrome://extensions");
   await settings.evaluate(() => chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true }));
