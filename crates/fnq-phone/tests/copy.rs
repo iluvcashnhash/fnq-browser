@@ -113,7 +113,7 @@ fn a_backup_becomes_the_data_of_the_phone() {
     // The app moves the folder into its place, so nothing in it may lie anywhere else yet.
     let place = there.dir.path().join("moved");
     fs::rename(there.phone(), &place).unwrap();
-    assert_eq!(names(&place), ["data.files", "data.fnq"]);
+    assert_eq!(names(&place), ["data.files", "data.fnq", "meet.fnq"]);
     let core = open(&place, KEY);
     let folder = made(&core, json!({"op": "folder_list"}))["folders"][0].clone();
     assert_eq!(folder["name"], "Диплом");

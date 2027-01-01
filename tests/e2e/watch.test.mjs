@@ -99,7 +99,12 @@ test("later fnq looks by itself in a silent tab behind the others, and says what
   await b.worker.evaluate(() => { globalThis.seenTabs = []; globalThis.told = []; const make = chrome.notifications.create.bind(chrome.notifications); chrome.notifications.create = (id, note) => { told.push([note.title, note.message, note.silent]); return make(id, note); }; chrome.tabs.onUpdated.addListener((id, c, tab) => { if (tab.url.includes("/ticket")) seenTabs.push({ active: tab.active, muted: tab.mutedInfo.muted, group: tab.groupId }); }); });
   later(4);
   await ring();
-  await until(async () => (await byId(flight.id)).points.length === 2, "the new price is there");
+  await until(async () => (await byId(flight.id)).points.length === 2, "the new price is there").catch(async (e) => {
+    // It happened once at GitHub and never again. What fnq knows at this moment tells a slow page from a lost alarm.
+    const { trouble, next } = await byId(flight.id);
+    const at = await b.worker.evaluate(async () => ({ alarm: await chrome.alarms.get("watch"), session: await chrome.storage.session.get(["watchVisits", "quietTabs"]), online: navigator.onLine, tabs: (await chrome.tabs.query({})).map((tab) => [tab.url, tab.status]), now: Date.now() }));
+    throw new Error(`${e.message}; ${JSON.stringify({ trouble, next, visited: hits.slice(started), ...at })}`);
+  });
   assert.equal((await byId(flight.id)).points[1].value.number, 11_900, "not the old price and not that of the neighbour");
   const [note] = await notes();
   assert.ok(note?.includes(flight.id));

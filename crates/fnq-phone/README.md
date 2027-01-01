@@ -35,11 +35,20 @@ let answer = core.ask(request: #"{"op":"folder_list"}"#)     // {"ok":…} or {"
 | `copies(dir)` | The backups in a folder, the latest first: `name`, `made` (milliseconds), `source` (which fnq made it). |
 | `takeCopy(snapshot, parts, code, into)` | Opens the backup file `snapshot`, whose parts lie in the folder `parts`, with the recovery code, into the empty folder `into`. Gives the `key` of the data and a `summary` as JSON. |
 | `version()` | The version of this crate. |
+| `core.pair(code, name)` | Pairs with the computer whose code was read and exchanges with it. `name` is what the computer will call the phone. Gives `Exchanged`. |
+| `core.exchange(computer)` | Exchanges with a paired computer, by its `id`. Gives `Exchanged`. |
+| `core.stopExchange()` | Breaks off the exchange that runs, from another thread. |
+| `core.computers()` | The paired computers: `id`, `name`, `seen` (time of the last exchange, 0 for none). |
+| `core.forgetComputer(id)` | Ends the pair on the phone. What was exchanged stays. |
+| `core.undoExchange()` | Takes back on this phone what the last exchange has changed here. |
 
 - **Every call blocks**, some for seconds. Make them away from the interface. One `Core` may be asked from many threads; it answers one after another.
 - **One `Core` for one folder.** The app and its extensions (sharing, for example) must not open the same folder at the same time without agreeing on it.
 - **Never call `newKey` when there is data.** Keep the key in the Keychain (`ThisDeviceOnly`) or sealed by the Android Keystore. If the key is gone, call `open` with an empty key: with data it fails with `key_missing`, and the app offers a backup or joining a computer. Data is never replaced by new data.
 - **Taking a backup:** pick or copy the snapshot and its parts to where the app can read them, call `takeCopy` into a new folder, store the key, and only then put the folder in the place of the data. If anything is wrong, `into` is left empty and nothing else has been touched. Keep the old folder until the new one has opened.
+- **An exchange** takes from a second to many minutes: the person at the computer may be asked something, and files have to come. `ask` works meanwhile. Let the person break it off. Afterwards read all lists again and call the board's `onEvent`. Only one runs at a time.
+- **Undoing is only for the phone.** The next exchange brings the same again. Say so, and offer to forget the computer.
+- The system asks whether the app may use the local network when the first connection is made. If the person says no, every exchange ends with `meet_unreachable`.
 - A file goes in and out in parts of 512 KB as Base64 (`file_begin`, `file_put`, `file_get`), as the extension does it.
 
 ### Errors
@@ -55,6 +64,15 @@ A failure is `Failure.Failed` with a `code` for the app's words and a `reason` f
 | `storage` | The disk is full or the database cannot be read. |
 | `only_computer` | Only fnq on a computer can do this. |
 | `not_found`, `conflict`, … | Answers of the core, see `Error::code` in `fnq-core`. The extension's messages have words for them: `error_<code>`. |
+| `meet_bad_code` | This is no code of fnq on a computer. |
+| `meet_unreachable` | No address of the computer has answered: another network, the browser is closed there, a firewall, or the phone may not use the local network. |
+| `meet_broken` | The connection broke, or the code is old or used, or the computer does not know this phone. It never says which, because it answers nobody whom it does not know. |
+| `meet_stopped` | The person at the computer has said no. |
+| `meet_broken_off` | `stopExchange` was called. |
+| `meet_busy` | An exchange is running already. |
+| `meet_other_computer` | The code comes from this very data. |
+| `meet_they_are_old`, `meet_we_are_old` | The computer or the phone needs a newer fnq. |
+| `meet_rules` | The other side says something that no fnq says. |
 | `not_empty` | `takeCopy`: the folder `into` has something in it. |
 | `bad_code`, `wrong_code` | `takeCopy`: this is no recovery code; it is one, but not of this backup. |
 | `backup_missing`, `backup_incomplete` | `takeCopy`: the snapshot is not there; one of its parts is not there. |

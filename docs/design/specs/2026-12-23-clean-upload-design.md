@@ -223,7 +223,7 @@ Stages 1 to 3 are each useful alone. Videos and Word files carry places and name
 - The rule itself: with the program missing, crashing, too slow or answering black, no byte of the original may arrive.
 - Before the owner gets it: a real drag from Finder and a real choice window.
 
-The experiment is in [`docs/superpowers/experiments/2026-12-23-upload`](../experiments/2026-12-23-upload) and can be run again after a browser update.
+The experiment is in [`docs/design/experiments/2026-12-23-upload`](../experiments/2026-12-23-upload) and can be run again after a browser update.
 
 ## Questions for the owner
 

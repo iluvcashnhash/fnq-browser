@@ -23,6 +23,9 @@ fun main() {
     val key = newKey()
     check(key.size == 32 && version().isNotEmpty(), "a key and a version")
     Core.open(data, key).use { core ->
+        check(core.computers().isEmpty(), "no computer is paired")
+        check(code { core.pair("https://example.com/", "Phone") } == "meet_bad_code", "a code of something else is refused")
+        check(code { core.exchange("none") } == "not_found", "an unknown computer is told by its code")
         check(core.ask("""{"op":"folder_create","name":"Диплом","parent":null}""").contains("Диплом"), "a folder is made")
         check(core.ask("""{"op":"export"}""").contains("only_computer"), "what only a computer can do")
         var answer = ""

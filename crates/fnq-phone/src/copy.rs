@@ -6,6 +6,7 @@ use std::path::Path;
 
 use fnq_core::backup::{complete, open, put_part, when};
 use fnq_core::Error;
+use fnq_core::store::Store;
 
 use crate::{Failure, fail};
 
@@ -97,6 +98,8 @@ fn take(snapshot: &Path, parts: &Path, code: &str, into: &Path) -> Result<Taken,
         put_part(&opened, part, &arriving).map_err(broken)?;
     }
     complete(&opened).map_err(|_| fail("backup_incomplete", "parts of the backup are missing"))?;
+    // If this phone gets paired with the computer that made it, their first exchange also knows what was removed since.
+    fnq_meet::took_copy(&Store::open(&into.join("data.fnq"), opened.key.clone())?)?;
     Ok(Taken { key: opened.key.to_vec(), summary: opened.summary.to_string() })
 }
 
