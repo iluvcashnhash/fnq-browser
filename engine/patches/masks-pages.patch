@@ -424,9 +424,9 @@ What pages and workers with a mask are told about the computer.
    description_ = String::FromUtf8(info.device);
    driver_ = String::FromUtf8(info.description);
 +  if (const fnq_mask::Mask* mask = fnq_mask::Current()) {
-+    const fnq_mask::Gpu gpu = fnq_mask::WebGpuNames(*mask);
-+    vendor_ = String::FromUtf8(gpu.vendor);
-+    architecture_ = String::FromUtf8(gpu.architecture);
++    const fnq_mask::Gpu told = fnq_mask::WebGpuNames(*mask);
++    vendor_ = String::FromUtf8(told.vendor);
++    architecture_ = String::FromUtf8(told.architecture);
 +    device_ = g_empty_string;
 +    description_ = g_empty_string;
 +    driver_ = g_empty_string;
