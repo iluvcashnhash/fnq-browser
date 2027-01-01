@@ -54,9 +54,10 @@ case "${1:-}" in
   collect)
     folder=build/fnq-browser
     rm -rf "$folder"; mkdir -p "$folder/locales"
-    # Helium's own list, without the program that lets others drive the browser.
+    # Helium's own list, without the program that lets others drive the browser, and without two files that Chromium no
+    # longer makes: Helium's package lacks them as well, and the browser takes them from the system.
     while read -r file; do
-      case "$file" in helium) file=fnq-browser ;; chromedriver | "") continue ;; esac
+      case "$file" in helium) file=fnq-browser ;; chromedriver | xdg-mime | xdg-settings | "") continue ;; esac
       cp -r "$_out_dir/$file" "$folder/"
     done < package/runtime-files.txt
     cp "$_out_dir"/locales/*.pak "$folder/locales/"

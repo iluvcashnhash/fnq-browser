@@ -82,3 +82,11 @@ jobs:
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         if: ${{ steps.build.outputs.status == 'finished' }}
         with: { name: browser, path: browser/, compression-level: 0, retention-days: 30 }
+
+      # The hours of building are not lost when only the packing went wrong.
+      - name: Keep what is built when it could not be packed
+        if: ${{ failure() && steps.build.outputs.status == 'finished' }}
+        run: engine/linux/progress.sh pack
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        if: ${{ failure() && steps.build.outputs.status == 'finished' }}
+        with: { name: progress, path: progress/, overwrite: true, compression-level: 0, retention-days: 7 }
