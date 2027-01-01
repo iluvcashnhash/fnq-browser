@@ -12,7 +12,7 @@ const TRIAL = "Try the finished browser";
 // Only what is known to stay out of the app is named here. Everything else counts as a part of it, also a new folder.
 const OUTSIDE = [
   /^(docs|tests|\.github)\//, /^README\.md$/, /^engine\/(README\.md|publish\.sh)$/,
-  /^engine\/tools\/((feed|finished|publish|watch)(\.test)?|try-(app|programs|update))\.mjs$/,
+  /^engine\/tools\/((feed|finished|publish|watch)(\.test)?|try-(app|masks|programs|update))\.mjs$/,
 ];
 export const outside = (path) => OUTSIDE.some((known) => known.test(path));
 

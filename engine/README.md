@@ -23,6 +23,7 @@ Helium is a set of patches on Chromium, and it gets a new version about twice a 
 | `tools/feed.mjs` | keys, signatures and the list from which FnQ learns of a new version |
 | `tools/watch.mjs` | looks once a day for a new Helium and has FnQ built on it |
 | `tools/try-update.mjs` | lets copies of the finished app update themselves, also with a forged and a broken update |
+| `tools/try-masks.mjs` | wears masks in the finished app: what a site learns, and that nothing goes past a proxy |
 | `tools/open-pak.py` | makes a copy of the app in which tests see the closed parts of fnq on pages |
 | `tools/tree.py` | a small source tree for writing a patch, without a hundred gigabytes of Chromium |
 
