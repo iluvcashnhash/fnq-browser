@@ -2,7 +2,7 @@
 <html>
 <head>
   <meta charset="utf-8"><title>fnq</title>
-  <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="newtab.css"><link rel="stylesheet" href="look.css"><link rel="stylesheet" href="paper.css"><link rel="stylesheet" href="home.css"><link rel="stylesheet" href="shelf.css"><link rel="stylesheet" href="media-shelf.css"><link rel="stylesheet" href="keep.css"><link rel="stylesheet" href="sky.css"><link rel="stylesheet" href="place.css"><link rel="stylesheet" href="home-sky.css"><link rel="stylesheet" href="backup.css">
+  <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="newtab.css"><link rel="stylesheet" href="look.css"><link rel="stylesheet" href="paper.css"><link rel="stylesheet" href="home.css"><link rel="stylesheet" href="shelf.css"><link rel="stylesheet" href="media-shelf.css"><link rel="stylesheet" href="keep.css"><link rel="stylesheet" href="sky.css"><link rel="stylesheet" href="place.css"><link rel="stylesheet" href="home-sky.css"><link rel="stylesheet" href="backup.css"><link rel="stylesheet" href="privacy.css">
   <script type="module" src="newtab.js"></script><script src="mini.js" defer></script>
 </head>
 <body>
@@ -47,7 +47,8 @@
           <label><input type="radio" name="mode" value="search" checked><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#search"/></svg><span data-t="search"></span></label>
           <label><input type="radio" name="mode" value="note"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#file"/></svg><span data-t="toBoard"></span></label>
         </div>
-        <button id="run" data-t-label="go"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#up"/></svg></button>
+        <div class="side"><button id="who" type="button" hidden popovertarget="privacy" aria-expanded="false" aria-controls="privacy"></button>
+        <button id="run" data-t-label="go"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#up"/></svg></button></div>
       </div>
       <div id="hits" role="listbox" data-t-label="foundHere" hidden></div>
     </form>
@@ -64,6 +65,7 @@
     <a id="sky-dome" class="button" href="planetarium.html"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#planet"/></svg><span data-t="planetarium"></span></a>
     <p id="sky-source" class="muted small" hidden><a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>, CC BY 4.0, <span id="sky-at"></span></p>
   </aside>
+  <aside id="privacy" popover="auto" data-t-label="privacy"></aside>
   <nav id="chats" data-t-label="quickAccess">
     <span class="own"><button id="link-add" data-t-label="newLink" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#plus"/></svg></button></span>
     <span>

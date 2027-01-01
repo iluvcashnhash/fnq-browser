@@ -1955,6 +1955,78 @@
   "error_pdf_no_app": {
     "message": "This works only in the browser FnQ."
   },
+  "privacy": {
+    "message": "Privacy"
+  },
+  "privacyNone": {
+    "message": "Sites see your real data."
+  },
+  "privacyMask": {
+    "message": "Sites see the mask and not you."
+  },
+  "privacyRandom": {
+    "message": "Every tab will be somebody new."
+  },
+  "maskOpenAs": {
+    "message": "How to open sites"
+  },
+  "maskNone": {
+    "message": "As I am"
+  },
+  "maskNoneAbout": {
+    "message": "An ordinary tab, you stay signed in"
+  },
+  "maskRandom": {
+    "message": "Random data"
+  },
+  "maskRandomAbout": {
+    "message": "New ones in every tab, without traces"
+  },
+  "maskNew": {
+    "message": "New mask"
+  },
+  "vpn": {
+    "message": "VPN for these tabs"
+  },
+  "vpnNone": {
+    "message": "No VPN"
+  },
+  "vpnAdd": {
+    "message": "Add a server"
+  },
+  "maskSeen": {
+    "message": "What a site sees"
+  },
+  "maskPlace": {
+    "message": "Place"
+  },
+  "maskTime": {
+    "message": "Time zone"
+  },
+  "maskLanguage": {
+    "message": "Language"
+  },
+  "maskSystem": {
+    "message": "System"
+  },
+  "maskAddress": {
+    "message": "IP address"
+  },
+  "maskReal": {
+    "message": "real"
+  },
+  "maskAddressWarn": {
+    "message": "Your IP address is still the real one and shows where you are. Choose a VPN in the same country."
+  },
+  "maskAll": {
+    "message": "Open all new tabs like this"
+  },
+  "privacyBlocked": {
+    "message": "Stopped today: ads and trackers"
+  },
+  "maskRandomSeen": {
+    "message": "Place, language and computer are chosen anew for every tab and fit each other. With a VPN the place is in the country of the server."
+  },
   "uploadTitle": {
     "message": "Clean uploads"
   },

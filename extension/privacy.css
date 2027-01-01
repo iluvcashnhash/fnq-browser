@@ -1,0 +1,39 @@
+/* Who a site meets when the new tab opens it: a small button in the search field, and a card with everything about it. */
+.tools .side { display: flex; align-items: center; gap: 8px; }
+#who { display: flex; align-items: center; gap: 7px; max-width: 220px; height: 38px; padding: 0 12px 0 10px; border-radius: 19px; border: 1px solid transparent; color: var(--soft); }
+#who:hover, #who[aria-expanded="true"] { background: var(--hover); color: var(--ink); }
+#who .icon { flex: none; width: 17px; height: 17px; }
+#who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#who.on { color: var(--ink); background: color-mix(in oklab, var(--tint) 16%, transparent); border-color: color-mix(in oklab, var(--tint) 45%, transparent); }
+#who.on .icon { color: var(--tint); }
+#go { anchor-name: --go; }
+/* It opens under the search field and is as wide, as the findings are, so the field and the button stay in sight. */
+#privacy { box-sizing: border-box; position: fixed; position-anchor: --go; position-area: bottom; justify-self: anchor-center; align-self: start; inset: auto; width: anchor-size(width); max-width: calc(100vw - 24px); max-height: calc(100% - 20px); margin: 8px 0 0; padding: 18px 20px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; border: 1px solid var(--line); border-radius: 24px; background: var(--raised); color: var(--ink); box-shadow: 0 24px 70px rgb(3 4 14 / .6); }
+#privacy h2 { font-size: 15px; }
+#privacy .halves { display: grid; gap: 4px 28px; margin-top: 12px; }
+@media (min-width: 720px) { #privacy .halves { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } #privacy .halves h3:first-child { margin-top: 4px; } #privacy footer { grid-template-columns: 1fr auto; gap: 28px; } }
+#privacy h3 { margin: 18px 0 6px; font-size: 12.5px; font-weight: 500; color: var(--soft); }
+#privacy header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+#privacy header p { margin: 0; color: var(--soft); }
+.masks { display: grid; gap: 2px; align-content: start; margin: 0 -8px; }
+.masks button { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 44px; padding: 4px 12px 4px 8px; border-radius: 13px; text-align: left; }
+.masks button:hover { background: var(--hover); }
+.masks [aria-checked="true"] { background: var(--surface); }
+.masks i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: color-mix(in oklab, var(--tint) 20%, transparent); color: var(--tint); }
+.masks i .icon { width: 16px; height: 16px; }
+.masks b { display: block; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.masks small { display: block; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.masks [aria-checked="true"]::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--tint); }
+#privacy .vpn { display: flex; gap: 8px; }
+#privacy .vpn .button { flex: 1; min-width: 0; justify-content: flex-start; }
+#privacy .vpn .button span { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seen { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 14px; margin: 0; }
+.seen dt { color: var(--soft); }
+.seen dd { margin: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seen .real { color: #f7c744; }
+#privacy .warn { margin: 10px 0 0; padding: 9px 11px; border-radius: 12px; background: color-mix(in oklab, #f7c744 12%, transparent); font-size: 12.5px; line-height: 1.45; }
+#privacy footer { display: grid; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+#privacy footer label, #privacy footer p { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; }
+#privacy footer label { justify-content: start; flex-direction: row-reverse; }
+#privacy footer p { color: var(--soft); font-size: 12.5px; }
+#privacy footer b { color: var(--ink); font-variant-numeric: tabular-nums; }

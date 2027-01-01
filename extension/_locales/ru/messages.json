@@ -1955,6 +1955,78 @@
   "error_pdf_no_app": {
     "message": "Это работает только в браузере FnQ."
   },
+  "privacy": {
+    "message": "Приватность"
+  },
+  "privacyNone": {
+    "message": "Сайты видят твои настоящие данные."
+  },
+  "privacyMask": {
+    "message": "Сайт увидит маску, а не тебя."
+  },
+  "privacyRandom": {
+    "message": "Каждая вкладка будет новым человеком."
+  },
+  "maskOpenAs": {
+    "message": "Как открывать сайты"
+  },
+  "maskNone": {
+    "message": "Как есть"
+  },
+  "maskNoneAbout": {
+    "message": "Обычная вкладка, твои входы работают"
+  },
+  "maskRandom": {
+    "message": "Случайные данные"
+  },
+  "maskRandomAbout": {
+    "message": "Новые в каждой вкладке, без следов"
+  },
+  "maskNew": {
+    "message": "Новая маска"
+  },
+  "vpn": {
+    "message": "VPN для этих вкладок"
+  },
+  "vpnNone": {
+    "message": "Без VPN"
+  },
+  "vpnAdd": {
+    "message": "Добавить сервер"
+  },
+  "maskSeen": {
+    "message": "Что увидит сайт"
+  },
+  "maskPlace": {
+    "message": "Место"
+  },
+  "maskTime": {
+    "message": "Часовой пояс"
+  },
+  "maskLanguage": {
+    "message": "Язык"
+  },
+  "maskSystem": {
+    "message": "Система"
+  },
+  "maskAddress": {
+    "message": "IP-адрес"
+  },
+  "maskReal": {
+    "message": "настоящий"
+  },
+  "maskAddressWarn": {
+    "message": "IP-адрес пока настоящий, и по нему видно, где ты. Выбери VPN в той же стране."
+  },
+  "maskAll": {
+    "message": "Так открывать все новые вкладки"
+  },
+  "privacyBlocked": {
+    "message": "Остановлено сегодня: реклама и слежка"
+  },
+  "maskRandomSeen": {
+    "message": "Место, язык и компьютер выбираются заново для каждой вкладки и подходят друг другу. С VPN место будет в стране сервера."
+  },
   "uploadTitle": {
     "message": "Чистая загрузка"
   },
