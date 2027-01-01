@@ -37,6 +37,8 @@ mod restore;
 mod system;
 #[cfg(target_os = "macos")]
 mod translate;
+#[cfg(target_os = "macos")]
+mod tunnel;
 mod vault;
 #[cfg(target_os = "macos")]
 mod viewer;
@@ -175,6 +177,8 @@ struct Services {
     calendar: calendar::Service,
     #[cfg(target_os = "macos")]
     media: media::Service,
+    #[cfg(target_os = "macos")]
+    tunnels: tunnel::Service,
 }
 
 impl Services {
@@ -198,13 +202,15 @@ impl Services {
             backup: backup::Service::new(out()),
             #[cfg(target_os = "macos")]
             media: media::Service::new(out()),
+            #[cfg(target_os = "macos")]
+            tunnels: tunnel::Service::new(out()),
             memory: memory::Service::new(out()),
         })
     }
 }
 
 /// What only the Mac has so far. Asking for it elsewhere gets a clear answer.
-const ONLY_ON_MAC: [&str; 9] = ["av_", "clean_", "agent_", "voice_", "mac_", "translate_", "media_", "flash_", "pdf_"];
+const ONLY_ON_MAC: [&str; 10] = ["av_", "clean_", "agent_", "voice_", "mac_", "translate_", "media_", "flash_", "pdf_", "tunnel_"];
 
 /// Why nobody understood a request.
 fn unknown(op: &str, e: &serde_json::Error) -> Failure {
@@ -235,6 +241,8 @@ fn dispatch(out: &Output, services: &Services, store: &mut Option<Store>, id: u6
         op if op.starts_with("mac_") => services.calendar.handle(id, request),
         #[cfg(target_os = "macos")]
         op if op.starts_with("translate_") => translate::handle(out, id, request),
+        #[cfg(target_os = "macos")]
+        op if op.starts_with("tunnel_") => services.tunnels.handle(id, request),
         #[cfg(target_os = "macos")]
         op if op.starts_with("pdf_") => viewer::handle(out, id, request),
         #[cfg(target_os = "macos")]

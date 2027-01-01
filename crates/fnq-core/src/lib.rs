@@ -16,6 +16,7 @@ pub mod quarantine;
 pub mod replay;
 pub mod reshape;
 pub mod search;
+pub mod servers;
 pub mod shelf;
 pub mod stats;
 pub mod store;

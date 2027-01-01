@@ -104,6 +104,8 @@ impl Store {
         }
         // How the owner has changed sites, for the same reason.
         db.execute("CREATE TABLE IF NOT EXISTS reshapes (id TEXT PRIMARY KEY, sealed BLOB NOT NULL) WITHOUT ROWID", [])?;
+        // Servers for tabs with a mask, for the same reason.
+        db.execute("CREATE TABLE IF NOT EXISTS servers (id TEXT PRIMARY KEY, sealed BLOB NOT NULL) WITHOUT ROWID", [])?;
         let store = Store {
             db,
             files: path.with_extension("files"),

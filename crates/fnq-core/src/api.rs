@@ -12,7 +12,7 @@ use crate::quarantine::free_names;
 use crate::store::{Record, Removed, Store};
 use crate::flash::{Day, Flash, Home, NewFlash, Seen};
 use crate::shelf::{self, Vault};
-use crate::{books, events, files, flash, media, picture, replay, reshape, stats, tables};
+use crate::{books, events, files, flash, media, picture, replay, reshape, servers, stats, tables};
 use base64::prelude::{BASE64_STANDARD, Engine};
 use crate::{Error, Result, new_id, search::{search, snippet}};
 
@@ -308,6 +308,12 @@ pub enum Request {
     /// Whether a rule still finds something, and on which day it last did.
     ReshapeSeen { id: String, day: Option<String>, lost: bool },
     ReshapeRemove { ids: Vec<String> },
+    /// Servers for tabs with a mask, without their addresses and keys.
+    ServerList {},
+    /// Adds servers, all of them or none.
+    ServerAdd { servers: Vec<servers::NewServer> },
+    ServerRename { id: String, name: String },
+    ServerRemove { id: String },
     Export {},
 }
 
@@ -814,6 +820,10 @@ pub fn handle(store: &Store, request: Request, desktop: &dyn Desktop) -> Result<
         Request::ReshapeTurn { id, on } => reshape::turn(store, &id, on),
         Request::ReshapeSeen { id, day, lost } => reshape::seen(store, &id, day, lost),
         Request::ReshapeRemove { ids } => reshape::remove(store, &ids),
+        Request::ServerList {} => servers::list(store),
+        Request::ServerAdd { servers } => servers::add(store, servers, desktop.now_ms()),
+        Request::ServerRename { id, name } => servers::rename(store, &id, &name),
+        Request::ServerRemove { id } => servers::remove(store, &id),
         Request::Export {} => match desktop.pick(Pick::ExportDir)? {
             None => Ok(json!({ "cancelled": true })),
             Some(dir) => export(store, &dir),
