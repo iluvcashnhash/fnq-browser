@@ -4,7 +4,7 @@ name: iPhone app
 on:
   push:
     branches: [feat/phone-ios]
-    paths: ["mobile/**", "!mobile/android/**", "crates/fnq-core/**", "crates/fnq-phone/**", "extension/**", "Cargo.*", ".github/workflows/phone-ios.yml"]
+    paths: ["mobile/**", "!mobile/android/**", "crates/fnq-core/**", "crates/fnq-phone/**", "crates/fnq-meet/**", "extension/**", "Cargo.*", ".github/workflows/phone-ios.yml"]
   workflow_dispatch:
 
 permissions:
@@ -56,6 +56,7 @@ jobs:
           path: |
             mobile/core/out/ios
             target/debug/examples/talk
+            target/debug/examples/desk
           key: core-ios-${{ env.RUST }}-${{ steps.ready.outputs.core }}
       - name: Build the core
         id: made
@@ -63,8 +64,8 @@ jobs:
         run: |
           rustup toolchain install "$RUST" --profile minimal --target aarch64-apple-ios,aarch64-apple-ios-sim && rustup default "$RUST"
           ../core/build-ios.sh
-          # The same core as a program on this computer, for the tests without a phone.
-          cargo build --locked -p fnq-phone --example talk
+          # The same core as a program on this computer, for the tests without a phone, and a computer for the phone to exchange with.
+          cargo build --locked -p fnq-phone --example talk --example desk
       # At once, so that a test that fails later does not cost the core again.
       - uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
         if: "steps.core.outputs.cache-hit != 'true'"
@@ -72,9 +73,10 @@ jobs:
           path: |
             mobile/core/out/ios
             target/debug/examples/talk
+            target/debug/examples/desk
           key: ${{ steps.core.outputs.cache-primary-key }}
       - name: Test without a phone
-        run: tools/shared.sh && FNQ_TALK="$GITHUB_WORKSPACE/target/debug/examples/talk" tools/check.sh
+        run: tools/shared.sh && FNQ_TALK="$GITHUB_WORKSPACE/target/debug/examples/talk" FNQ_DESK="$GITHUB_WORKSPACE/target/debug/examples/desk" tools/check.sh
       - name: Build the app
         # Also after a failed test, so that one run says everything.
         if: "!cancelled() && steps.core.outcome == 'success' && steps.made.outcome != 'failure'"
@@ -88,6 +90,8 @@ jobs:
         run: |
           mkdir -p pictures
           python3 -m http.server 8123 --bind 127.0.0.1 --directory App/UITests/site > site.log 2>&1 &
+          # Made-up computers, one for each test. The simulator shares the network of this machine.
+          for port in 47201 47202 47203; do ../../target/debug/examples/desk "$RUNNER_TEMP/desk-$port" "$port" > /dev/null 2> "desk-$port.log" & done
           xcrun simctl bootstatus "$UDID" -b > /dev/null
           set -o pipefail
           TEST_RUNNER_PICTURES="$PWD/pictures" xcodebuild test-without-building -project App/FnQ.xcodeproj -scheme FnQ -destination "id=$UDID" -derivedDataPath build -resultBundlePath build/tests.xcresult 2>&1 | tee tests.log | grep -E "AUDIT|error:|Test (Case|case)|\*\*"
@@ -96,6 +100,8 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build -project App/FnQ.xcodeproj -scheme FnQ -configuration Release -destination "generic/platform=iOS" -derivedDataPath build CODE_SIGNING_ALLOWED=NO | xcbeautify --quiet
+          # Functions for which Apple wants a reason in PrivacyInfo.xcprivacy.
+          echo "needs a reason:"; nm -u build/Build/Products/Release-iphoneos/FnQ.app/FnQ | grep -xE ' *_(f?stat|lstat|fstatat|stat64|getattrlist(at|bulk)?|fgetattrlist|mach_absolute_time|f?statv?fs|OBJC_CLASS_\$_NSUserDefaults)(\$[A-Z0-9]+)?' || true
           # What signs it later reads from these files what the app may do.
           mkdir -p unsigned/Payload && cp -R build/Build/Products/Release-iphoneos/FnQ.app unsigned/Payload/
           codesign -f -s - --entitlements App/Share/Share.entitlements unsigned/Payload/FnQ.app/PlugIns/Share.appex
@@ -112,6 +118,7 @@ jobs:
             mobile/ios/pictures
             mobile/ios/tests.log
             mobile/ios/site.log
+            mobile/ios/desk-*.log
           retention-days: 14
           if-no-files-found: ignore
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5

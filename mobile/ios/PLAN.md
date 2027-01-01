@@ -1,7 +1,7 @@
 # FnQ on the iPhone: plan of piece I1
 
 It lies here and not in `docs/`, because this piece may change only `mobile/ios/` and `.github/workflows/phone-ios.yml`.
-What the app is for and how it looks: `docs/superpowers/specs/2026-12-27-phones-design.md`, `docs/mockups/phone.html`.
+What the app is for and how it looks: `docs/design/specs/2026-12-27-phones-design.md`, `docs/mockups/phone.html`.
 
 **Goal:** a private browser with FnQ's folders and boards that is built and tried in the simulator at GitHub.
 

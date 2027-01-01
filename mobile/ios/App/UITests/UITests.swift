@@ -121,7 +121,7 @@ import XCTest
         tap("connect")
         picture("5-link")
         try audit("link")
-        tap("open-copy")
+        reach("open-copy").tap()
         picture("copies")
         tap("close-sheet")
         tap("close-link")
