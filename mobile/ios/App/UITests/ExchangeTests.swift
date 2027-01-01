@@ -5,8 +5,8 @@ import XCTest
 /// The simulator has no camera, so the code comes as text.
 extension UITests {
     /// Swipes until it is there to be touched, and does not lie under the bar below.
-    @discardableResult func reach(_ id: String, _ line: UInt = #line) -> XCUIElement { reach(app.descendants(matching: .any)[id].firstMatch, line) }
-    @discardableResult func reach(_ e: XCUIElement, _ line: UInt) -> XCUIElement {
+    @discardableResult func reach(_ id: String, _ line: UInt = #line) -> XCUIElement { uncover(app.descendants(matching: .any)[id].firstMatch, line) }
+    @discardableResult func uncover(_ e: XCUIElement, _ line: UInt) -> XCUIElement {
         wait(e, 20, line)
         let bars = ["scan", "use-code", "exchange-now", "break-off", "address"].map { app.descendants(matching: .any)[$0].firstMatch }
         for _ in 0..<8 {
@@ -151,7 +151,7 @@ extension UITests {
         XCTAssertEqual(unnamed, [])
     }
     @discardableResult func reachText(_ label: String, _ line: UInt = #line) -> XCUIElement {
-        reach(text(label), line)
+        uncover(text(label), line)
     }
 
     func testExchangesInEnglishAndKeepsBothTexts() throws {

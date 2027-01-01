@@ -1,7 +1,7 @@
 import FnqKit
 import SwiftUI
 #if os(iOS)
-import AVFoundation
+@preconcurrency import AVFoundation
 #endif
 
 /// Reads the code from the computer's screen. The camera is asked for only here, after somebody has pressed "scan".
