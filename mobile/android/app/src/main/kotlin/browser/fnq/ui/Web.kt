@@ -68,6 +68,7 @@ import browser.fnq.engine.Fault
 import browser.fnq.engine.Page
 import browser.fnq.engine.Selected
 import browser.fnq.logic.Address
+import kotlinx.coroutines.delay
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSession.SelectionActionDelegate
 import org.mozilla.geckoview.GeckoView
@@ -205,7 +206,11 @@ private fun Finding(browser: Browser, page: Page) {
         finder.displayFlags = GeckoSession.FINDER_DISPLAY_HIGHLIGHT_ALL
         if (typed.text.isEmpty()) { finder.clear(); told = null } else finder.find(typed.text, flags).accept { got -> told = got?.let { it.current to it.total } }
     }
-    LaunchedEffect(typed.text) { find(GeckoSession.FINDER_FIND_FORWARD) }
+    LaunchedEffect(typed.text) {
+        find(GeckoSession.FINDER_FIND_FORWARD)
+        // The engine has been seen to find nothing on a page that had the words, just when the keyboard came up. So "none" is asked about again.
+        repeat(2) { delay(700); if (typed.text.isNotEmpty() && (told?.second ?: 0) <= 0) find(GeckoSession.FINDER_FIND_FORWARD) }
+    }
     Column(Modifier.fillMaxWidth().background(Ink.ground).navigationBarsPadding().imePadding().padding(8.dp)) {
         TypeField(typed, { typed = it }, stringResource(R.string.find_in_page), "find", icon = "search", focus = true, secret = page.space.private, action = ImeAction.Search, onGo = { find(GeckoSession.FINDER_FIND_FORWARD) }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
