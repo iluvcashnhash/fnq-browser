@@ -25,7 +25,7 @@ type guardWay struct {
 var (
 	// What AmneziaWG has beyond WireGuard. Each goes into a line of its own, so none may hold a line break.
 	disguises = []string{"jc", "jmin", "jmax", "s1", "s2", "s3", "s4", "h1", "h2", "h3", "h4", "i1", "i2", "i3", "i4", "i5"}
-	oneLine   = regexp.MustCompile(`^[\x20-\x7e]{1,8192}$`)
+	oneLine   = regexp.MustCompile(`^[\x20-\x7e]+$`)
 )
 
 func key(text string) (string, error) {
@@ -46,7 +46,7 @@ func guardLines(s *Server) (string, error) {
 	fmt.Fprintf(&lines, "private_key=%s\n", private)
 	for _, name := range disguises {
 		if value, ok := g.Amnezia[name]; ok {
-			if !oneLine.MatchString(value) {
+			if len(value) > 8192 || !oneLine.MatchString(value) {
 				return "", errors.New("a setting of AmneziaWG is wrong")
 			}
 			fmt.Fprintf(&lines, "%s=%s\n", name, value)
