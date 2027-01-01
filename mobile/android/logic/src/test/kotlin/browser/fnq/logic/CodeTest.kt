@@ -45,6 +45,7 @@ class CodeTest {
         assertTrue(text.startsWith("FNQ1.AQID"))
     }
     @Test fun `short and long codes, upright, turned, and light on dark`() {
+        // The long one is one of those that ZXing does not read when they stand upright.
         for (length in listOf(170, 420)) {
             val text = code(length)
             assertEquals(text, read(scene(text, 6)))

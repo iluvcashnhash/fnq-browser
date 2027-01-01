@@ -12,7 +12,7 @@ class LookTest {
     private val extension = File(System.getProperty("fnq.extension")!!)
 
     @Test fun `every icon of the computer can be drawn`() {
-        for ((name, count) in listOf("ui" to 124, "signs" to 26)) {
+        for ((name, count) in listOf("ui" to 125, "signs" to 26)) {
             val icons = extension.resolve("icons/$name.svg").inputStream().use(Icons::of)
             assertEquals(count, icons.size)
             for ((id, shapes) in icons) assertTrue("$name#$id", shapes.isNotEmpty() && shapes.all { it.path.startsWith("M", ignoreCase = true) && (it.fill || it.stroke != null) })

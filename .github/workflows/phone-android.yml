@@ -43,7 +43,7 @@ jobs:
         id: core
         with:
           path: mobile/core/out/android
-          key: core-android-${{ hashFiles('crates/**', 'Cargo.*', 'mobile/core/*.sh') }}
+          key: core-android-${{ hashFiles('crates/**', '!crates/*/examples/**', 'Cargo.*', 'mobile/core/*.sh') }}
       - name: The core in Rust
         if: steps.core.outputs.cache-hit != 'true'
         run: |
