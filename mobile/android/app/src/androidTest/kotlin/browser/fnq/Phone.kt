@@ -83,6 +83,11 @@ object Phone {
         repeat(3) { try { find(what).click(); return } catch (_: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(300) } }
         find(what).click()
     }
+    /** Presses until something shows. A busy emulator can lose a finger. */
+    fun press(what: BySelector, shows: BySelector) {
+        repeat(3) { press(what); if (device.wait(Until.hasObject(shows), 8_000)) return }
+        find(shows)
+    }
     /** Scrolls to what does not fit on the screen. */
     fun reach(what: BySelector) {
         for (way in listOf(Direction.DOWN, Direction.UP)) { device.waitForIdle(); if (!device.hasObject(what)) device.findObject(By.scrollable(true))?.scrollUntil(way, Until.findObject(what)) }

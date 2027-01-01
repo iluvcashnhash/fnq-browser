@@ -70,7 +70,9 @@ class TasksTest {
         Phone.boardAsList()
         Phone.type("new-note", "Купить карту неба", go = false)
         Phone.press(Phone.named(R.string.save))
-        Phone.press(By.text("Купить карту неба"))
+        // Until the note is kept, its words are still in the field, and a press on them would go there.
+        Phone.until("the field is empty again") { Phone.find(Phone.tag("new-note")).text != "Купить карту неба" }
+        Phone.press(By.text("Купить карту неба"), shows = Phone.tag("card-body"))
         Phone.type("card-body", "До августа", go = false)
         Phone.press(Phone.tag("save-card"))
         Phone.find(By.text("До августа"))
