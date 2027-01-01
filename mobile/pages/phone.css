@@ -67,13 +67,14 @@ body > .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
 
 /* Large letters on Android enlarge the whole page, so 24 points are 48 there. The tools stay in one line and leave room for the board. */
 @media (max-width: 300px) {
-  header { gap: 2px 4px; padding: 3px 6px; }
-  #where, #find input, #new { min-height: 32px; }
-  #new { width: 32px; }
-  #find { flex-basis: 32px; min-width: 32px; }
+  header { gap: 2px 0; padding: 3px 6px; }
+  #where { min-height: 32px; flex-basis: calc(100% - 76px); }
+  #new { width: 32px; min-height: 32px; margin-left: 4px; }
+  #find { flex-basis: 32px; min-width: 32px; margin-left: 4px; }
   #find > .icon { top: 6px; left: 6px; }
-  #find input { padding-left: 30px; }
-  header .square { flex: 1 1 24px; min-width: 0; height: 24px; font-size: 12px; }
+  #find input { height: 32px; min-height: 0; padding-block: 0; padding-left: 30px; }
+  header .square { flex: 1 1 24px; min-width: 0; height: 24px; }
+  #zoom { font-size: 10px; }
   #tools { bottom: 5px; padding: 3px; border-radius: 13px; }
   #tools .square { width: 32px; height: 32px; border-radius: 10px; }
   #look { bottom: 48px; }
