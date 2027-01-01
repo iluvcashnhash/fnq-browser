@@ -133,6 +133,10 @@ import WebKit
         guard let text = try? String(decoding: JSONSerialization.data(withJSONObject: event), as: UTF8.self) else { return }
         view.callAsyncJavaScript("fnqEvent(text)", arguments: ["text": text], in: nil, in: .page)
     }
+    /// Whether somebody is in the middle of a text on the page.
+    func isWriting() async -> Bool {
+        (try? await view.callAsyncJavaScript("const e = document.activeElement; return !!e && (e.isContentEditable || /^(INPUT|TEXTAREA)$/.test(e.tagName))", contentWorld: .defaultClient)) as? Bool ?? false
+    }
     public func end() { view.configuration.userContentController.removeAllScriptMessageHandlers(); view.stopLoading() }
 
     public func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {

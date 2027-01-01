@@ -28,7 +28,9 @@ import WebKit
         .environment(\.locale, Locale(identifier: hub.words.language))
         .onOpenURL { hub.received($0) }
         .onChange(of: phase) { _, now in
-            if now == .active { Task { await hub.fetchGifts() } } else { hub.keepNow() }
+            if now == .active { Task { await hub.fetchGifts(); await hub.exchange.byItself() } } else { hub.keepNow() }
+            hub.exchange.isInFront(now == .active)
+            if now == .background { hub.exchange.wentAway() }
         }
     }
     @ViewBuilder private var screen: some View {

@@ -17,17 +17,19 @@ public struct Setup {
     public var lists: (texts: @Sendable () throws -> [String], version: String)?
     public var store: WKWebsiteDataStore
     public var words: Words
+    /// How long the app waits before it exchanges by itself again.
+    public var rest = Pace.rest
     public init(maker: CoreMaker, keys: Keys, root: URL, downloads: URL, door: (() throws -> Door)? = nil, pages: URL? = nil, lists: (texts: @Sendable () throws -> [String], version: String)? = nil, store: WKWebsiteDataStore = .default(), words: Words = Words()) {
         (self.maker, self.keys, self.root, self.downloads, self.door, self.pages, self.lists, self.store, self.words) = (maker, keys, root, downloads, door, pages, lists, store, words)
     }
 }
 
 public indirect enum Sheet: Identifiable, Equatable {
-    case more, save(Site, tab: String?), move(String), history, downloads, putAway, blocking, card(Card), folder(Folder?, parent: String?, then: Sheet? = nil), boards, copies
+    case more, save(Site, tab: String?), move(String), history, downloads, putAway, blocking, card(Card), folder(Folder?, parent: String?, then: Sheet? = nil), boards, copies, scan
     public var id: String {
         switch self {
         case .more: "more"; case .save: "save"; case .move: "move"; case .history: "history"; case .downloads: "downloads"; case .putAway: "putAway"; case .blocking: "blocking"
-        case .card(let c): "card \(c.id)"; case .folder(let f, _, _): "folder \(f?.id ?? "")"; case .boards: "boards"; case .copies: "copies"
+        case .card(let c): "card \(c.id)"; case .folder(let f, _, _): "folder \(f?.id ?? "")"; case .boards: "boards"; case .copies: "copies"; case .scan: "scan"
         }
     }
 }
@@ -78,6 +80,7 @@ struct Typing: Equatable {
 
     let shield = Shield()
     let downloads: Downloads
+    let exchange = Exchange()
     @ObservationIgnored private var pages: [String: SitePage] = [:]
     @ObservationIgnored private var asleep: [String: Any] = [:]
     @ObservationIgnored private var secret: WKWebsiteDataStore?
@@ -88,13 +91,15 @@ struct Typing: Equatable {
 
     /// Files of the phone itself, sealed with a key made from the storage key.
     struct Keeper { let tabs: Sealed<Tabs>, history: Sealed<History>, settings: Sealed<Settings> }
-    struct Settings: Codable { var off: Set<String> = []; var linkAnswered = false }
+    /// What a later version adds is optional, because the file of an earlier one does not have it.
+    struct Settings: Codable { var off: Set<String> = []; var linkAnswered = false; var phoneName: String?; var exchangePaused: Bool? }
 
     public init(_ setup: Setup) {
         (self.setup, words) = (setup, setup.words)
         opening = Opening(root: setup.root, maker: setup.maker, keys: setup.keys)
         downloads = Downloads(setup.downloads)
         linkAnswered = false
+        exchange.hub = self
         downloads.told = { [weak self] key, name in guard let self else { return }; say(words(key, name), key == "downloadDone" ? words("openIt") : nil) { [weak self] in self?.sheet = .downloads } }
     }
 
@@ -104,6 +109,7 @@ struct Typing: Equatable {
     public func start(fill: ((Fnq) async -> Void)? = nil) async {
         await open()
         if let fill, let fnq { await fill(fnq); await refresh() }
+        Task { await exchange.byItself() }
         if let lists = setup.lists { await shield.prepare(lists.texts, version: lists.version) } else { await shield.prepare({ throw Failure("lists") }, version: "none") }
     }
     func open() async {
@@ -112,6 +118,7 @@ struct Typing: Equatable {
             let opened = try await Task.detached { try opening.open() }.value
             take(opened)
             await refresh()
+            await exchange.load()
             problem = nil
             await fetchGifts()
         } catch { problem = error as? Failure ?? Failure("storage", "\(error)") }
@@ -126,6 +133,7 @@ struct Typing: Equatable {
         let settings = (try? keeper.settings.load()) ?? Settings()
         settings.off.forEach { shield.turn($0, off: true) }
         linkAnswered = settings.linkAnswered
+        exchange.begin(name: settings.phoneName, paused: settings.exchangePaused ?? false)
         ownPage?.end()
         ownPage = nil
     }
@@ -137,7 +145,7 @@ struct Typing: Equatable {
     public func keepNow() {
         try? keeper?.tabs.save(tabs.kept)
         try? keeper?.history.save(history)
-        try? keeper?.settings.save(Settings(off: shield.off, linkAnswered: linkAnswered))
+        try? keeper?.settings.save(Settings(off: shield.off, linkAnswered: linkAnswered, phoneName: exchange.name == Exchange.usual ? nil : exchange.name, exchangePaused: exchange.paused ? true : nil))
     }
 
     /// Reads everything that the screens show. It is small: names, not contents.
@@ -152,6 +160,34 @@ struct Typing: Equatable {
             await loadPictures()
         } catch { failed(error) }
     }
+    /// Everything that can have cards on it, except the shared board.
+    private var rooms: Set<String> { Set(folders.map(\.id) + boards.boards.map(\.id)) }
+    /// After an exchange: everything anew, and nobody is left standing in a folder that is gone.
+    func readAnew() async {
+        let before = rooms
+        await refresh()
+        let gone = before.subtracting(rooms)
+        if !gone.isEmpty {
+            gone.forEach { tabs.forget(folder: $0) }
+            var writes = false
+            if case .board(let id?) = place, gone.contains(id) {
+                // A note in the field below goes to the shared board. One on the canvas stays on the screen until it is finished.
+                if typing?.what == .note { trail.swap(.board(nil)) } else if !asList, let ownPage { writes = await ownPage.isWriting() }
+            }
+            let here = place
+            trail.drop { place in
+                switch place {
+                case .folder(let id), .board(let id?), .tabs(let id?): gone.contains(id) && !(writes && place == here)
+                default: false
+                }
+            }
+            if place != here { arrived() }
+            keep()
+        }
+        tellCards()
+    }
+    /// The line on the home page has its answer.
+    func isPaired() { linkAnswered = true; keepNow() }
     private var names: (board: String, tasks: String) { (words("homeBoard"), words("tasks")) }
     private func loadPictures() async {
         for folder in folders {
@@ -334,14 +370,15 @@ struct Typing: Equatable {
         switch typed.what {
         case .address(let tab, let folder, let isPrivate):
             guard let url = Address.read(text) else { return }
-            if let tab, let there = tabs[tab] { web(there).load(url) } else { open(url, folder: folder, isPrivate: isPrivate) }
+            if let tab, let there = tabs[tab] { web(there).load(url) } else { open(url, folder: self.folder(folder)?.id, isPrivate: isPrivate) }
         case .folder(let id):
             guard let url = Address.read(text) else { return }
-            open(url, folder: id)
+            open(url, folder: self.folder(id)?.id)
         case .note:
             guard case .board(let board) = place else { return }
             let lines = text.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false)
-            await addCard(on: board) { try await $0.addCard(on: board, title: lines.count > 1 ? String(lines[0]) : "", body: lines.count > 1 ? String(lines[1]) : text) }
+            // What did not get onto the board stays in the field.
+            if await !addCard(on: board, { try await $0.addCard(on: board, title: lines.count > 1 ? String(lines[0]) : "", body: lines.count > 1 ? String(lines[1]) : text) }), typing == nil { typing = typed }
         }
     }
 
@@ -354,8 +391,11 @@ struct Typing: Equatable {
     }
     /// How a board is named where its folder is not seen.
     func wholeName(ofBoard id: String?) -> String { folder(id)?.name ?? name(ofBoard: id) }
-    func addCard(on board: String?, _ work: (Fnq) async throws -> Void) async {
-        if await act(work) { tellCards() }
+    @discardableResult
+    func addCard(on board: String?, _ work: (Fnq) async throws -> Void) async -> Bool {
+        guard await act(work) else { return false }
+        tellCards()
+        return true
     }
     func trash(_ card: Card) async {
         guard await act({ try await $0.trash(card: card.id) }) else { return }
@@ -403,12 +443,19 @@ struct Typing: Equatable {
         tellCards()
         say(words("onBoard", wholeName(ofBoard: board)), words("openIt")) { [weak self] in self?.card = made?.id; self?.go(.board(board)) }
     }
-    /// Saves a card. If it was changed elsewhere, the other text stays and this one becomes a card next to it.
+    /// Saves a card. If it was changed or removed elsewhere, as by an exchange, this text becomes a card next to the other one.
     func save(_ card: Card, title: String, body: String) async {
         guard title != card.title || body != card.body, let fnq else { return }
-        do { _ = try await fnq.save(card, title: title, body: body) } catch let e as Failure where e.code == "conflict" {
-            guard await act({ try await $0.addCard(on: card.folder, title: title, body: body) }) else { return }
-            say(words("noteConflict"))
+        do {
+            // The core also writes into the trash, where nobody would find the text again.
+            if try await fnq.save(card, title: title, body: body).trashed == true { try await fnq.restore(card: card.id); await refresh(); say(words("noteGone")) }
+        } catch let e as Failure where ["conflict", "not_found"].contains(e.code) {
+            // Perhaps only its place has changed.
+            if let now = try? await fnq.cards(on: card.folder).first(where: { $0.id == card.id }), now.title == card.title, now.body == card.body, (try? await fnq.save(now, title: title, body: body)) != nil { tellCards(); return }
+            // The board may be gone too.
+            let there = card.folder == nil || card.folder == "home" || rooms.contains(card.folder!)
+            guard await act({ try await $0.addCard(on: there ? card.folder : nil, title: title, body: body) }) else { return }
+            say(words(e.code == "conflict" ? "noteConflict" : "noteGone"))
         } catch { failed(error) }
         tellCards()
     }
@@ -473,6 +520,8 @@ struct Typing: Equatable {
     }
     /// Opens a backup in the place of the present data.
     func takeCopy(from place: CopyPlace, name: String, code: String) async throws {
+        // An exchange with the data that is in use now would end in nothing.
+        await exchange.end()
         let opening = opening
         let opened = try await Task.detached { try place.reach(all: true) { try opening.take(snapshot: $0.appending(path: name), parts: $0, code: code).0 } }.value
         close(tabs.all.map(\.id))
@@ -481,6 +530,7 @@ struct Typing: Equatable {
         problem = nil
         trail.go(.home)
         await refresh()
+        await exchange.load()
         answerLink()
         say(words("copyDone"))
     }

@@ -117,6 +117,8 @@ public struct Card: Decodable, Identifiable, Equatable, Sendable {
     public var art: Art?
     public var created: Int
     public var updated: Int
+    /// It lies in the trash.
+    public var trashed: Bool?
 }
 
 public struct Art: Decodable, Equatable, Sendable {

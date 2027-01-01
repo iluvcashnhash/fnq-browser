@@ -14,8 +14,24 @@ struct RealMaker: CoreMaker {
         let taken = try told { try FnQ.takeCopy(snapshot: snapshot.path, parts: parts.path, code: code, into: into.path) }
         return FnqKit.Taken(key: taken.key, summary: taken.summary)
     }
-    private func told<T>(_ work: () throws -> T) throws -> T {
-        do { return try work() } catch let Failure.Failed(code, reason) { throw FnqKit.Failure(code, reason) }
+}
+/// The screens know one kind of failure, that of `FnqKit`.
+private func told<T>(_ work: () throws -> T) throws -> T {
+    do { return try work() } catch let Failure.Failed(code, reason) { throw FnqKit.Failure(code, reason) }
+}
+extension Core: FnqKit.Core {
+    public func ask(_ request: String) -> String { ask(request: request) }
+    public func pair(_ code: String, as name: String) throws -> FnqKit.Exchanged { FnqKit.Exchanged(try told { try pair(code: code, name: name) }) }
+    public func exchange(with computer: String) throws -> FnqKit.Exchanged { FnqKit.Exchanged(try told { try exchange(computer: computer) }) }
+    public func breakOff() { stopExchange() }
+    public func paired() throws -> [FnqKit.Computer] { try told { try computers() }.map { FnqKit.Computer(id: $0.id, name: $0.name, seen: $0.seen) } }
+    public func forget(computer: String) throws { try told { try forgetComputer(computer: computer) } }
+    public func undo() throws -> FnqKit.Exchanged { FnqKit.Exchanged(try told { try undoExchange() }) }
+}
+private extension FnqKit.Exchanged {
+    init(_ e: FnQ.Exchanged) {
+        self.init(computer: e.computer, name: e.name)
+        (added, changed, removed) = (Int(e.added), Int(e.changed), Int(e.removed))
+        (keptBoth, leftAlone, missingFiles) = (Int(e.keptBoth), Int(e.leftAlone), Int(e.missingFiles))
     }
 }
-extension Core: FnqKit.Core { public func ask(_ request: String) -> String { ask(request: request) } }

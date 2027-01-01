@@ -7,6 +7,7 @@ if let at = words.firstIndex(of: "--pictures") { try await drawPictures(into: UR
 if let at = words.firstIndex(of: "--icon") { try drawIcon(URL(filePath: words[at + 1])); exit(0) }
 await kitChecks()
 await appChecks()
+await exchangeChecks()
 await pageChecks()
 await ruleChecks()
 await webChecks()

@@ -4,6 +4,8 @@ import Foundation
 public final class Fnq: Sendable {
     public let core: Core
     private let queue = DispatchQueue(label: "browser.fnq.core", qos: .userInitiated)
+    /// An exchange may take minutes, so it does not stand in the way of the requests.
+    private let way = DispatchQueue(label: "browser.fnq.exchange", qos: .userInitiated)
     public init(_ core: Core) { self.core = core }
 
     /* ---------- asking ---------- */
@@ -155,4 +157,16 @@ public final class Fnq: Sendable {
     public func putAway(_ tabs: [Site]) async throws { let _: [Bool] = try await ask("archive_add", ["tabs": tabs.map { ["title": $0.title, "url": $0.url] }]) }
     public func putAway() async throws -> [Archived] { try await all("archive_list") }
     public func forget(archived id: String) async throws { try await tell("archive_remove", ["id": id]) }
+
+    /* ---------- the computer ---------- */
+
+    private func on<T: Sendable>(_ queue: DispatchQueue, _ work: @escaping @Sendable (Core) throws -> T) async throws -> T {
+        try await withCheckedThrowingContinuation { done in queue.async { [core] in done.resume(with: Result { try work(core) }) } }
+    }
+    public func pair(_ code: String, as name: String) async throws -> Exchanged { try await on(way) { try $0.pair(code, as: name) } }
+    public func exchange(with computer: String) async throws -> Exchanged { try await on(way) { try $0.exchange(with: computer) } }
+    public func breakOff() { core.breakOff() }
+    public func computers() async throws -> [Computer] { try await on(queue) { try $0.paired() } }
+    public func forget(computer: String) async throws { try await on(queue) { try $0.forget(computer: computer) } }
+    public func undoExchange() async throws -> Exchanged { try await on(queue) { try $0.undo() } }
 }

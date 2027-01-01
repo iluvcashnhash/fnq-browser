@@ -13,6 +13,73 @@ public final class StandIn: Core, @unchecked Sendable {
     private var unshelved: [[String: Any]] = []
     public init() {}
 
+    /* ---------- a made-up computer ---------- */
+
+    /// What the computer on the other side does in a test.
+    public struct Desk: Sendable {
+        /// Requests, as JSON, that the next exchange does to the data here.
+        public var brings: [String] = []
+        /// What the next exchange tells besides. What it has added, it counts itself.
+        public var tells = Exchanged(computer: "desk", name: "Desk")
+        /// The code of the error with which every exchange ends.
+        public var fails: String?
+        /// It thinks, and says nothing.
+        public var thinks = false
+        /// How often somebody has called, and how the phone has called itself.
+        public private(set) var calls = 0
+        public private(set) var phone = ""
+        mutating func called(_ name: String?) { calls += 1; phone = name ?? phone }
+    }
+    /// A code that the made-up computer takes. It takes no other.
+    public static let code = "FNQ1.made-up"
+    private var _desk = Desk()
+    public var desk: Desk { get { lock.withLock { _desk } } set { lock.withLock { _desk = newValue } } }
+    private var known: [Computer] = []
+    private var runs = false, broken = false
+    private var before: (folders: [[String: Any]], boards: [[String: Any]], cards: [[String: Any]], count: Int)?
+
+    public func pair(_ code: String, as name: String) throws -> Exchanged {
+        guard code.hasPrefix("FNQ1.") else { throw Failure("meet_bad_code") }
+        return try meet(name, pairs: true, fails: code == Self.code ? nil : "meet_broken")
+    }
+    public func exchange(with computer: String) throws -> Exchanged {
+        guard try paired().contains(where: { $0.id == computer }) else { throw Failure("not_found") }
+        return try meet(nil, pairs: false, fails: nil)
+    }
+    private func meet(_ name: String?, pairs: Bool, fails: String?) throws -> Exchanged {
+        try lock.withLock { if runs { throw Failure("meet_busy") }; (runs, broken) = (true, false); _desk.called(name) }
+        defer { lock.withLock { runs = false } }
+        while lock.withLock({ _desk.thinks && !broken }) { Thread.sleep(forTimeInterval: 0.01) }
+        if lock.withLock({ broken }) { throw Failure("meet_broken_off") }
+        if let code = fails ?? desk.fails { throw Failure(code) }
+        let (things, brings) = lock.withLock { ((folders, boards, cards), _desk.brings) }
+        for request in brings { _ = ask(request) }
+        return lock.withLock {
+            var done = _desk.tells
+            done.added += brings.count
+            if !brings.isEmpty { before = (things.0, things.1, things.2, brings.count) }
+            (_desk.brings, _desk.tells) = ([], Desk().tells)
+            known = [Computer(id: "desk", name: "Desk", seen: Int64(now))]
+            return done
+        }
+    }
+    /// As if the last exchange had been yesterday.
+    public func longAgo() { lock.withLock { known = known.map { Computer(id: $0.id, name: $0.name, seen: $0.seen - 86_400_000) } } }
+    public func breakOff() { lock.withLock { broken = true } }
+    public func paired() throws -> [Computer] { lock.withLock { known } }
+    public func forget(computer: String) throws { lock.withLock { known.removeAll { $0.id == computer } } }
+    public func undo() throws -> Exchanged {
+        try lock.withLock {
+            guard let old = before else { throw Failure("not_found") }
+            (folders, boards, cards, before) = (old.folders, old.boards, old.cards, nil)
+            var done = Desk().tells
+            done.removed = old.count
+            return done
+        }
+    }
+
+    /* ---------- requests ---------- */
+
     public func ask(_ request: String) -> String {
         lock.withLock {
             let answer: [String: Any]
@@ -151,6 +218,10 @@ public final class StandIn: Core, @unchecked Sendable {
             let i = try at(cards, try text("id"))
             cards[i]["trashed"] = op == "card_trash"
             return cards[i]
+        case "card_erase":
+            let ids = r["ids"] as? [String] ?? []
+            cards.removeAll { ids.contains($0["id"] as! String) }
+            return nil
         case "card_arrange":
             for place in r["cards"] as? [[String: Any]] ?? [] { cards[try at(cards, place["id"] as? String)].merge(place) { old, new in new is NSNull ? old : new } }
             return nil

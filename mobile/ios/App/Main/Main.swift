@@ -39,7 +39,11 @@ import WebKit
     static let on = ProcessInfo.processInfo.arguments.contains("-fnq-trial")
     static func setup() -> Setup {
         let dir = URL.temporaryDirectory.appending(path: "trial-\(UUID().uuidString)")
-        return Setup(maker: Main.core, keys: Pocket(), root: dir.appending(path: "data"), downloads: dir.appending(path: "files"), pages: Main.pages, lists: Main.lists, store: .nonPersistent())
+        var setup = Setup(maker: Main.core, keys: Pocket(), root: dir.appending(path: "data"), downloads: dir.appending(path: "files"), pages: Main.pages, lists: Main.lists, store: .nonPersistent())
+        // `-fnq-rest 2`: nobody waits five minutes in a test.
+        let all = ProcessInfo.processInfo.arguments
+        if let at = all.firstIndex(of: "-fnq-rest"), all.indices.contains(at + 1), let rest = Double(all[at + 1]) { setup.rest = rest }
+        return setup
     }
     final class Pocket: Keys, @unchecked Sendable {
         private let lock = NSLock()

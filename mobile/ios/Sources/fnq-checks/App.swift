@@ -216,6 +216,7 @@ final class KeyList: Keys, @unchecked Sendable {
 /// Draws every screen the way it will look on an iPhone. Good for a first look: the system's own parts look different there.
 @MainActor func drawPictures(into dir: URL) async throws {
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    let trial = { @MainActor (dir: URL, language: String) in try await hub(in: dir, language: language) }
     try await inFolder { work in
         let hub = try await hub(in: work)
         let maths = hub.folders[0]
@@ -239,6 +240,27 @@ final class KeyList: Keys, @unchecked Sendable {
         try await screen("3-folder", .folder(maths.id))
         try await screen("4-board", .board(maths.id))
         try await screen("5-link", .link)
+        for language in ["ru", "en"] {
+            let hub = try await trial(work.appending(path: language), language), desk = hub.fnq!.core as! StandIn
+            hub.go(.link)
+            @MainActor func link(_ name: String) async throws { try await draw("5-link-\(name)-\(language)", size: CGSize(width: 390, height: 1100), RootView(hub)) }
+            try await link("connect")
+            desk.desk.fails = "meet_unreachable"
+            await hub.exchange.pair(StandIn.code)
+            try await link("trouble")
+            (desk.desk.fails, desk.desk.thinks) = (nil, true)
+            let pairing = Task { await hub.exchange.pair(StandIn.code) }
+            try await Task.sleep(for: .milliseconds(100))
+            try await link("running")
+            (desk.desk.tells.added, desk.desk.tells.changed, desk.desk.tells.keptBoth, desk.desk.tells.leftAlone) = (12, 3, 1, 2)
+            desk.desk.thinks = false
+            await pairing.value
+            try await link("done")
+            desk.desk.brings = [#"{"op":"ping"}"#]
+            await hub.exchange.exchange(with: hub.exchange.computers[0])
+            await hub.exchange.undo()
+            try await link("undone")
+        }
         try await screen("6-private", .privates)
         hub.go(.home)
         hub.typing = Typing(what: .address(tab: nil, folder: nil, isPrivate: false), text: "инт")

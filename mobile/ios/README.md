@@ -22,7 +22,8 @@ Without Xcode, with the command line tools only:
 
 ```sh
 tools/check.sh                      # builds and tests; `tools/check.sh board` only what has "board" in its name
-FNQ_TALK=../../target/debug/examples/talk tools/check.sh   # also asks the real core (cargo build -p fnq-phone --example talk)
+# Also with the real core, and with a made-up computer over a real connection (cargo build -p fnq-phone --example talk --example desk):
+FNQ_TALK=../../target/debug/examples/talk FNQ_DESK=../../target/debug/examples/desk tools/check.sh
 tools/check.sh --pictures pictures  # draws the screens, roughly: the system's own parts look different on a Mac
 ```
 
@@ -35,7 +36,9 @@ mobile/ios/tools/lists.sh                   # EasyList and EasyPrivacy, from the
 mobile/ios/tools/project.sh && open mobile/ios/App/FnQ.xcodeproj
 ```
 
-The launch argument `-fnq-trial` starts a debug build with made-up data in a new folder. A release build does not know it.
+The launch argument `-fnq-trial` starts a debug build with made-up data in a new folder, and `-fnq-rest 2` lets it exchange by itself after two seconds instead of five minutes. A release build knows neither.
+
+To try the exchange in a simulator, start a made-up computer: `cargo run -p fnq-phone --example desk -- <empty folder> 47201`. It prints a code, which goes into the field "Or paste the code as text". What else it can do stands at the top of `crates/fnq-phone/examples/desk.rs`.
 
 ## Onto a real iPhone without the paid program
 
@@ -59,7 +62,20 @@ With the paid program (99 dollars a year) come TestFlight, installs for a year, 
 - **Only fnq's own page reaches the core.** It has a web view of its own and the scheme `fnq-page:`, which no other web view knows. The bridge asks besides who calls: the page itself, not one inside it. Tests: "bridge: …".
 - **"Share" cannot open fnq's data.** It has a key of its own, seals what it got, and the app fetches it.
 - **`fnq://open?url=…`** opens a page of the web and nothing else, because any site or app can call it.
-- **No connection of its own.** Even Apple's question to Google whether a site is known for fraud is off, because it would send parts of addresses. So fnq does not warn of such sites. The address bar shows the real host, and that is all.
+- **No connection of its own**, except to the person's own computer. Even Apple's question to Google whether a site is known for fraud is off, because it would send parts of addresses. So fnq does not warn of such sites. The address bar shows the real host, and that is all.
+
+## The exchange with the computer
+
+The core does it: [`fnq-phone`](../../crates/fnq-phone/README.md) calls, [`fnq-meet`](../../crates/fnq-meet/README.md) joins. `Exchange.swift` decides when, `LinkScreen.swift` shows it, `Scanner.swift` reads the code.
+
+**Nobody has audited the protection of this connection**, neither the Noise library `snow` nor the exchange itself. The app says so on the screen for connecting.
+
+- **The code is a secret.** The app takes only texts that begin with `FNQ1.`, from its own scanner or from a field that hides what is in it and is emptied at once. The code is not written anywhere. There is no address `fnq://…` for it, because another app could catch that.
+- **The camera** is asked for when somebody presses "scan". Its picture goes to the screen and nowhere else.
+- **The name** that the computer sees is "iPhone" until the person writes another one. The app does not read the phone's own name.
+- **By itself** the app exchanges when it is opened and a computer is paired, at most once in five minutes. If the computer is not there, it says nothing. After an undoing it waits until the person presses "Exchange now", because the exchange would bring everything back.
+- **In the background** iOS gives an app about half a minute. Then the exchange is broken off. Nothing is half done, and the next one goes on.
+- **What is being written stays.** A card that the exchange has changed or removed meanwhile does not take the text with it: the text is joined, lies next to the other one, or comes back to the board.
 
 ## Blocking
 
@@ -71,7 +87,8 @@ With the paid program (99 dollars a year) come TestFlight, installs for a year, 
 
 ## What is missing
 
-- Exchange with the computer. The screen for connecting is only a picture, and says so.
+- How far an exchange has come. The core does not say it yet, so the screen shows only that it runs and for how long.
+- The list of what exchanges have replaced in the last 30 days. The core keeps it, and only the last exchange can be undone in the app.
 - Books, music, passwords, reader, translation, `.onion`. Books and other things of the computer are shown in a folder, but do not open.
 - "Default browser": only Apple can allow it, for members of the paid program. Until then links come through "Share".
 - The licenses of the Rust crates are not listed in the app. That has to be done before anybody else gets it.

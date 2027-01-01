@@ -57,12 +57,12 @@ targets:
         LSSupportsOpeningDocumentsInPlace: true
         # Pages without encryption open as in any browser. The app itself never speaks without it.
         NSAppTransportSecurity: { NSAllowsArbitraryLoadsInWebContent: true }
-        # A site asks for these, and the phone asks the person. The words are in the InfoPlist.strings.
-        NSCameraUsageDescription: A site wants to use the camera.
+        # The phone asks the person when a site, the scanner or the exchange needs these. The words are in the InfoPlist.strings.
+        NSCameraUsageDescription: fnq reads the code on your computer’s screen with the camera and saves no picture. Sites can use it only if you allow them.
         NSMicrophoneUsageDescription: A site wants to use the microphone.
         NSLocationWhenInUseUsageDescription: A site wants to know where you are.
         NSPhotoLibraryAddUsageDescription: Pictures from pages are saved to your photos.
-        NSLocalNetworkUsageDescription: Pages of devices in your home network are opened directly.
+        NSLocalNetworkUsageDescription: fnq exchanges folders and boards directly with your computer, and opens pages of devices in your home network.
   Share:
     type: app-extension
     platform: iOS
@@ -92,7 +92,7 @@ targets:
   UITests:
     type: bundle.ui-testing
     platform: iOS
-    sources: [{ path: UITests, excludes: [site] }]
+    sources: [{ path: UITests, excludes: [site] }, ../Sources/fnq-checks/Order.swift]
     dependencies: [{ target: FnQ }]
     settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: browser.fnq.UITests, GENERATE_INFOPLIST_FILE: YES } }
 schemes:

@@ -23,6 +23,7 @@ import QuickLook
             case .folder(let folder, let parent, let then): FolderSheet(hub: hub, folder: folder, parent: parent, then: then)
             case .boards: BoardsSheet(hub: hub)
             case .copies: CopiesSheet(hub: hub)
+            case .scan: ScanSheet(hub: hub)
             }
         }
         .foregroundStyle(Color.ink).tint(.accent).preferredColorScheme(.dark)
@@ -97,7 +98,7 @@ struct Between: View { var body: some View { Color.line.frame(height: 1).padding
                     Line("history", words("historyTitle")) { hub.sheet = .history }.accessibilityIdentifier("open-history")
                     Line("down", words("downloadsTitle")) { hub.sheet = .downloads }.accessibilityIdentifier("open-downloads")
                     Line("archive", words("putAwayTitle")) { hub.sheet = .putAway }
-                    Line("link", words("connectComputer")) { hub.sheet = nil; hub.go(.link) }
+                    Line("link", words(hub.exchange.computers.isEmpty ? "connectComputer" : "computerKey"), more: hub.exchange.line) { hub.sheet = nil; hub.go(.link) }.accessibilityIdentifier("open-link")
                 }.padding(.vertical, 6)
             }
         }
