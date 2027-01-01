@@ -167,8 +167,14 @@ export function start({ announce }) {
   const again = () => renew().catch((e) => console.warn("fnq:", e.code, e.message));
   onNotice((event) => { if (event === "tunnel") again(); });
   onClosed(() => setTimeout(again, 500));
-  chrome.runtime.onStartup.addListener(again);
-  chrome.runtime.onInstalled.addListener(() => drawMenu().catch((e) => console.warn("fnq:", e.message)));
+  // Not every start of the browser is told as one. So the worker looks once in each session, whatever has woken it.
+  chrome.runtime.onStartup.addListener(() => {});
+  chrome.storage.session.get("masksLed").then(async ({ masksLed }) => {
+    if (masksLed) return;
+    await chrome.storage.session.set({ masksLed: true });
+    again();
+    await drawMenu();
+  }).catch((e) => console.warn("fnq:", e.message));
 }
 
 export const actions = {
