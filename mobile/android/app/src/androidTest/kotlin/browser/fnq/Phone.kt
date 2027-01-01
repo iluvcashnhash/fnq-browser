@@ -116,7 +116,7 @@ object Phone {
     }
 
     val pictures by lazy { File(context.getExternalFilesDir(null), "pictures").apply { mkdirs() } }
-    fun picture(name: String) { device.waitForIdle(); device.takeScreenshot(File(pictures, "$name.png")) }
+    fun picture(name: String, still: Boolean = true) { if (still) device.waitForIdle(); device.takeScreenshot(File(pictures, "$name.png")) }
     fun note(name: String, text: String) = File(pictures, "$name.txt").writeText(text)
 
     // Made-up data

@@ -11,7 +11,7 @@ object Sites {
     const val ADS = 14
 
     /** A page tells where one of its parts is, so that the finger of the test can find it. With large letters it has to be scrolled there first. On a slow computer the page can be there before it has got its size, so it tells again then. */
-    private fun tell(id: String) = "<script>for(const when of ['load','resize'])addEventListener(when,()=>{const e=document.getElementById('$id'),d=devicePixelRatio;if(e.getBoundingClientRect().bottom>innerHeight)e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();fetch('/where?x='+Math.round((r.x+r.width/3)*d)+'&y='+Math.round((r.y+12)*d))})</script>"
+    private fun tell(id: String) = "<script>for(const when of ['load','resize'])addEventListener(when,()=>{const e=document.getElementById('$id'),d=devicePixelRatio;const b=e.getBoundingClientRect();if(b.bottom>innerHeight||b.top<0)e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();fetch('/where?x='+Math.round((r.x+r.width/3)*d)+'&y='+Math.round((r.y+12)*d))})</script>"
     fun where(host: String): Pair<Int, Int> {
         fun said() = TestWeb.to(host).mapNotNull { Regex("^/where\\?x=(\\d+)&y=(\\d+)$").find(it.path) }.lastOrNull()
         Phone.until("the page $host has told where its parts are") { said() != null }

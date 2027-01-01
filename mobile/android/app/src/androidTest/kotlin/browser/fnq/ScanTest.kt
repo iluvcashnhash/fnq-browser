@@ -35,7 +35,7 @@ class ScanTest {
         answer("permission_allow_foreground_only_button") { Phone.main { browser.place == Place.Scan || browser.link.ended != null } }
         // The code can be read before a picture is taken of the screen that reads it, and then there is none.
         var n = 0
-        while (n < 5 && Phone.main { browser.place } == Place.Scan) Phone.picture("$mark-8-scan-${++n}")
+        while (n < 12 && Phone.main { browser.place } == Place.Scan) Phone.picture("$mark-8-scan-${++n}", still = false)
         Phone.find(Phone.tag("error:meet_unreachable"), 60_000)
         assertTrue((Phone.main { browser.link.ended } as Ended.Failed).pairing)
         Phone.picture("$mark-8-scan-after")
