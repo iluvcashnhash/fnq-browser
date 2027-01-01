@@ -9,10 +9,10 @@
  */
 export const LIST = [
   { id: "address", kind: "main", ready: false, needs: "address", scene: "address" },
-  { id: "masks", kind: "main", ready: false, needs: "masks", scene: "masks", leads: "newtab.html#privacy" },
-  { id: "vpn", kind: "main", ready: false, needs: "masks", scene: "vpn", leads: "newtab.html#privacy" },
-  { id: "lock", kind: "main", ready: false, needs: "lock", scene: "lock", leads: "newtab.html" },
+  { id: "masks", kind: "main", ready: true, needs: "masks", scene: "masks", leads: "newtab.html#privacy" },
+  { id: "vpn", kind: "main", ready: true, needs: "masks", scene: "vpn", leads: "newtab.html#privacy" },
+  { id: "lock", kind: "main", ready: true, needs: "lock", scene: "lock", leads: "newtab.html" },
   { id: "pdf", kind: "main", ready: true, needs: "pdf", scene: "pdf", act: "pdf" },
-  { id: "links", kind: "small", ready: false },
+  { id: "links", kind: "small", ready: true },
   { id: "uploadCross", kind: "small", ready: true, needs: "upload" },
 ];
