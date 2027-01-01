@@ -20,6 +20,8 @@ def manifest(text, build):
     m["host_permissions"] = m.pop("optional_host_permissions")
     # Google is the engine's own default here, and the user can choose another search.
     del m["chrome_settings_overrides"]
+    # Lets the address bar ask fnq. The engine registers no keyword for it, see patches/address-bar.patch.
+    m["omnibox"] = {"keyword": "fnq"}
     if build:
         m["version"] += f".{build}"
     return json.dumps(m, ensure_ascii=False, indent=2) + "\n"

@@ -1,0 +1,17 @@
+[
+  { "name": "best match, search, the rest", "text": "физика", "rows": [["board", "Формулы", 1], ["folder", "Физика, 2 курс", 4], ["book", "Общая физика", 3]], "want": ["folder Физика, 2 курс", "search физика", "book Общая физика", "board Формулы"] },
+  { "name": "nothing begins with the text, so the search is first", "text": "оптика", "rows": [["tab", "Лекция 4, оптика", 3]], "want": ["search оптика", "tab Лекция 4, оптика"] },
+  { "name": "one letter is not enough for a best match", "text": "ф", "rows": [["folder", "Физика", 4]], "want": ["search ф", "folder Физика"] },
+  { "name": "equal scores: the kind decides, never the visits", "text": "физика", "rows": [["page", "Физика дома", 4, { "visits": 99 }], ["do", "Физика вслух", 4], ["folder", "Физика", 4], ["tab", "Физика онлайн", 4]], "want": ["tab Физика онлайн", "search физика", "folder Физика", "do Физика вслух", "page Физика дома"] },
+  { "name": "visits decide between pages", "text": "физика", "rows": [["page", "Физика А", 4, { "visits": 1 }], ["page", "Физика Б", 4, { "visits": 5 }]], "want": ["page Физика Б", "search физика", "page Физика А"] },
+  { "name": "ё begins like е", "text": "елка", "rows": [["tab", "Ёлка", 4]], "want": ["tab Ёлка", "search елка"] },
+  { "name": "a result comes before everything", "text": "2+2", "sum": "4", "rows": [["tab", "2+2 и другие", 4]], "want": ["sum 4", "search 2+2", "tab 2+2 и другие"] },
+  { "name": "a completed address", "text": "hab", "address": { "title": "Хабр", "url": "https://habr.com/", "typed": false }, "rows": [["folder", "Habits", 4]], "want": ["address Хабр", "search hab", "folder Habits"] },
+  { "name": "a completed address that is open is switched to", "text": "hab", "address": { "title": "Хабр", "url": "https://habr.com/", "typed": false }, "rows": [["tab", "Хабр, главная", 1, { "url": "https://habr.com/" }]], "want": ["tab Хабр, главная", "search hab"] },
+  { "name": "an address typed in full loads here, its tab is right below the search", "text": "habr.com", "address": { "title": "habr.com", "url": "https://habr.com/", "typed": true }, "rows": [["folder", "habr.com и друзья", 4], ["tab", "Хабр", 1, { "url": "https://habr.com/" }]], "want": ["address habr.com", "search habr.com", "tab Хабр", "folder habr.com и друзья"] },
+  { "name": "a page of the same address is not shown twice", "text": "habr.com", "address": { "title": "habr.com", "url": "https://habr.com/", "typed": true }, "rows": [["page", "Хабр", 1, { "url": "https://habr.com/" }]], "want": ["address habr.com", "search habr.com"] },
+  { "name": "the other layout found something", "text": "abpbrf", "fix": { "text": "физика", "found": true }, "rows": [["folder", "Физика", 4]], "want": ["folder Физика", "search физика", "search abpbrf"] },
+  { "name": "the other layout is only a guess", "text": "ghbdtn", "fix": { "text": "привет", "found": false }, "rows": [], "want": ["search ghbdtn", "search привет"] },
+  { "name": "eight rows at most, and the text as typed is among them", "text": "abpbrf", "fix": { "text": "физика", "found": true }, "rows": [["tab", "Физика 1", 4], ["tab", "Физика 2", 4], ["tab", "Физика 3", 4], ["tab", "Физика 4", 4], ["tab", "Физика 5", 4], ["tab", "Физика 6", 4], ["tab", "Физика 7", 4], ["tab", "Физика 8", 4], ["tab", "Физика 9", 4]], "want": ["tab Физика 1", "search физика", "tab Физика 2", "tab Физика 3", "tab Физика 4", "tab Физика 5", "tab Физика 6", "search abpbrf"] },
+  { "name": "nothing found", "text": "zzz", "rows": [], "want": ["search zzz"] }
+]
