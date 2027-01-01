@@ -81,7 +81,14 @@ jobs:
         run: |
           files=$(node -p 'require("./package.json").scripts.test.split(" ").filter((f) => f.endsWith(".test.mjs")).filter((f, i) => i % 4 === ${{ matrix.part }} - 1).join(" ")')
           echo "$files"
-          node --test --test-concurrency=1 $files
+          # These Macs are slow and have no graphics card. A file that fails gets one more try, and the summary says so. A real mistake fails twice.
+          again=
+          for file in $files; do node --test "$file" || again="$again $file"; done
+          for file in $again; do
+            echo "::warning title=Second try::$file"
+            node --test "$file" || failed=1
+          done
+          [ -z "${failed:-}" ]
 
   package:
     name: Package

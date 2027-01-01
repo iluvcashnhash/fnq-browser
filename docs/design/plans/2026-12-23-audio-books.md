@@ -4,7 +4,7 @@
 
 **Architecture:** the hidden page leads the book (`Aloud`), asks the host for parts through the service worker, turns them into phrases (`spoken`) and hands them to the existing `Reader`. One small script draws the player on fnq's pages and, when allowed, over sites.
 
-**Spec:** `docs/superpowers/specs/2026-12-23-audio-books-design.md`
+**Spec:** `docs/design/specs/2026-12-23-audio-books-design.md`
 
 ## Global constraints
 

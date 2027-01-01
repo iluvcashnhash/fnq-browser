@@ -150,7 +150,7 @@ test("another voice goes on from the same sentence", async () => {
 test("each language shows its own voices", async () => {
   assert.equal((await send(panel, { action: "reading", order: "change", change: { russian: "serena" } })).error.code, "invalid");
   assert.equal((await send(panel, { action: "reading", order: "change", change: { english: "eugene" } })).error.code, "invalid");
-  const lists = () => panel.locator("#player .picks select").evaluateAll((all) => all.map((s) => !s.hidden && s.getClientRects().length > 0));
+  const lists = () => panel.locator("#player .picks select:not([data-order])").evaluateAll((all) => all.map((s) => !s.hidden && s.getClientRects().length > 0));
   await read(Array(4).fill(LINES).flat());
   await until(async () => (await state()).status === "playing", "Russian plays");
   await until(async () => (await lists()).join() === "true,false,false", "the Russian voices alone");

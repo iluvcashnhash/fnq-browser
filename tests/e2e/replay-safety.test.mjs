@@ -33,7 +33,8 @@ test("codes, cards and keys never get into a recording", async () => {
   await until(async () => (await draft()).at(-1).do === "click", "the last step is there");
   const all = await draft();
   assert.deepEqual(all.map((s) => s.why ?? s.text ?? s.do), ["open", "Анна", "card", "secret", "code", "click"]);
-  const memory = JSON.stringify(await b.worker.evaluate(() => chrome.storage.session.get()));
+  // A time in milliseconds can hold any three digits, so times do not count.
+  const memory = JSON.stringify(await b.worker.evaluate(() => chrome.storage.session.get())).replace(/\b1\d{12}\b/g, "");
   for (const secret of ["41111111", "987", KEY, "482913"]) assert.ok(!memory.includes(secret), secret);
 });
 

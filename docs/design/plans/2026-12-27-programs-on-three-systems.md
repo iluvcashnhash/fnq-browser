@@ -1,14 +1,12 @@
 # fnq's programs on Linux and Windows: plan
 
-> **For agentic workers:** the owner said to begin, so this is carried out in one session, task by task (superpowers:executing-plans).
-
 **Goal:** folders, boards, books, the vault and backups to a folder work on Linux x64 and Windows x64, with all tests of the Mac as green as before.
 
 **Architecture:** one door for each thing that belongs to a system, one file per system behind it. `fnq-shut` shuts in a reader of foreign files. `fnq-windows` is the only place with `unsafe`, for calls to Windows. `fnq-host` keeps the other doors in `src/system/`.
 
 **Tech stack:** Rust 1.96, `seccompiler`, `secret-service` and `zbus` 6, `windows-sys`, `arboard`, `rfd` (Windows only), `argon2`; Node tests in Chromium; GitHub Actions.
 
-**Spec:** `docs/superpowers/specs/2026-12-27-programs-on-three-systems-design.md`
+**Spec:** `docs/design/specs/2026-12-27-programs-on-three-systems-design.md`
 
 ## Global constraints
 

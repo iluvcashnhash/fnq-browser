@@ -1,7 +1,5 @@
 # Signing in and saving logins: implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** a star in login and code fields that fills from the vault, and an offer to save or update a login after signing in.
 
 **Architecture:** a script in web pages shows the star and reports typed logins. The service worker (`lib/login.js`) ties them to a tab and opens fnq's window (`login.html`). `fnq-host` keeps a waiting password in memory, decides what to ask and does every write.

@@ -238,7 +238,9 @@ test("what cannot be played is named", async () => {
 });
 
 test("photos: the folder, zoom, notes of the camera, pairs, and an edit that leaves the photo alone", async () => {
-  const dir = put("pick-folder", { "1.png": png(300, 200, [200, 40, 40]), "2.png": png(200, 300, [40, 160, 60]), "10.png": png(64, 64, [40, 60, 200]), "5.dng": dng(640, 480, [3000, 900, 400]) });
+  // The graphics chip develops RAW pictures, and the computers of GitHub have none.
+  const raws = process.env.CI ? {} : { "5.dng": dng(640, 480, [3000, 900, 400]) };
+  const dir = put("pick-folder", { ...raws, "1.png": png(300, 200, [200, 40, 40]), "2.png": png(200, 300, [40, 160, 60]), "10.png": png(64, 64, [40, 60, 200]) });
   execFileSync("/usr/bin/sips", ["-s", "format", "heic", join(dir, "1.png"), "--out", join(dir, "3.heic")], { stdio: "ignore" });
   execFileSync("/usr/bin/sips", ["-s", "format", "tiff", join(dir, "2.png"), "--out", join(dir, "4.tiff")], { stdio: "ignore" });
   const hash = () => readdirSync(dir).filter((f) => /^\d+\.\w+$/.test(f)).sort().map((f) => createHash("sha256").update(readFileSync(join(dir, f))).digest("hex")).join();
@@ -250,10 +252,10 @@ test("photos: the folder, zoom, notes of the camera, pairs, and an edit that lea
   const shows = (name) => until(async () => (await page.locator("#title").innerText()) === name && await page.locator('.pane[data-state="ready"]').count() > 0, name);
   await shows("1.png");
   assert.deepEqual(await dot(), [5, 1, 1]);
-  await until(async () => await page.locator("#strip img").count() === 6, "all thumbnails");
-  for (const name of ["2.png", "3.heic", "4.tiff", "5.dng"]) { await page.keyboard.press("ArrowRight"); await shows(name); }
+  await until(async () => await page.locator("#strip img").count() === 5 + Object.keys(raws).length, "all thumbnails");
+  for (const name of ["2.png", "3.heic", "4.tiff", ...Object.keys(raws)]) { await page.keyboard.press("ArrowRight"); await shows(name); }
   const raw = await dot();
-  assert.ok(raw[0] > raw[2] + 1, `a RAW picture is red: ${raw}`);
+  if (raws["5.dng"]) assert.ok(raw[0] > raw[2] + 1, `a RAW picture is red: ${raw}`);
   await page.keyboard.press("ArrowRight");
   await shows("10.png");
   await page.keyboard.press("Home");
