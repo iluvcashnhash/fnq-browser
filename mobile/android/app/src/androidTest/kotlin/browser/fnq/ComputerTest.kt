@@ -27,10 +27,10 @@ class ComputerTest {
     private fun connect() { Phone.main { browser.go(Place.Connect) }; Phone.find(Phone.tag("connect")) }
     private fun paste(code: String) {
         Phone.main { Phone.context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("", code)) }
-        Phone.reach(Phone.named(R.string.code_paste)); Phone.press(Phone.named(R.string.code_paste))
+        Phone.reachAndPress(Phone.named(R.string.code_paste))
     }
     private fun pair() { connect(); paste(Desk.invite()); Phone.find(Phone.tag("ended")); Phone.until("it is paired") { link.computers.size == 1 && link.ended is Ended.Done } }
-    private fun exchange() { Phone.reach(Phone.tag("exchange")); Phone.press(Phone.tag("exchange")) }
+    private fun exchange() { Phone.reachAndPress(Phone.tag("exchange")) }
     private fun failed(code: String) { Phone.find(Phone.tag("error:$code")); Phone.until("$code is the end") { (link.ended as? Ended.Failed)?.code == code } }
     private fun names() = Phone.fnq { it.folders() }.map { it.name }.sorted()
 
@@ -112,14 +112,14 @@ class ComputerTest {
         Phone.start()
         connect()
         Phone.reach(Phone.tag("code")); Phone.type("code", "https://example.org/FNQ1.", go = false)
-        Phone.reach(Phone.tag("pair")); Phone.press(Phone.tag("pair"))
+        Phone.reachAndPress(Phone.tag("pair"))
         Phone.find(Phone.tag("code-wrong"))
         assertNull(link.ended)
 
         val old = Desk.invite()
         Desk.invite()
         Phone.reach(Phone.tag("code")); Phone.type("code", old, go = false)
-        Phone.reach(Phone.tag("pair")); Phone.press(Phone.tag("pair"))
+        Phone.reachAndPress(Phone.tag("pair"))
         failed("meet_broken")
         Phone.find(Phone.line(R.string.error_meet_broken_pairing))
         assertTrue("${Desk.ends()}", Desk.ends().isNotEmpty() && Desk.ends().all { it["error"] == JsonPrimitive("meet_stranger") })
@@ -156,7 +156,7 @@ class ComputerTest {
         Phone.start()
         Phone.folder("Поездка", "green", "🏔️")
         pair()
-        Phone.reach(Phone.tag("undo-exchange")); Phone.press(Phone.tag("undo-exchange"))
+        Phone.reachAndPress(Phone.tag("undo-exchange"))
         Phone.press(Phone.tag("undo-yes"))
         Phone.until("it is undone") { link.ended is Ended.Undone }
         assertEquals(listOf("Поездка"), names())
@@ -171,7 +171,7 @@ class ComputerTest {
         assertTrue(Desk.ends().isEmpty())
 
         connect()
-        Phone.reach(Phone.tag("forget")); Phone.press(Phone.tag("forget"))
+        Phone.reachAndPress(Phone.tag("forget"))
         Phone.press(Phone.tag("forget-yes"))
         Phone.until("it is forgotten") { link.computers.isEmpty() }
         Phone.find(Phone.line(R.string.connect))
@@ -236,7 +236,7 @@ class ComputerTest {
         Phone.main { browser.meeting!!.exchange(browser.link.computers.single()) }
         Phone.until("the card has changed") { Phone.fnq { it.cards(stars.id) }.single { it.title == "Денеб" }.body == "Изменено на компьютере" }
         assertEquals("Пишу на телефоне", Phone.find(Phone.tag("card-body")).text)
-        Phone.reach(Phone.tag("save-card")); Phone.press(Phone.tag("save-card"))
+        Phone.reachAndPress(Phone.tag("save-card"))
         Phone.press(Phone.tag("save-apart"))
         Phone.until("there are two cards") { Phone.fnq { it.cards(stars.id) }.filter { it.title == "Денеб" }.map { it.body }.toSet() == setOf("Изменено на компьютере", "Пишу на телефоне") }
     }

@@ -17,7 +17,7 @@ class ScanTest {
         val mark = Phone.dress()
         Phone.start()
         Phone.main { browser.go(Place.Connect) }
-        fun ask() { Phone.reach(Phone.tag("scan-code")); Phone.press(Phone.tag("scan-code")) }
+        fun ask() { Phone.reachAndPress(Phone.tag("scan-code")) }
         /** Android does not hear a finger on its question while it is still moving in. */
         fun answer(button: String, heard: () -> Boolean) {
             val at = By.res(Pattern.compile(".*:id/$button"))

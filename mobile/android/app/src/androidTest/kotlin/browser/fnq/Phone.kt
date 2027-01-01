@@ -5,9 +5,11 @@ import android.content.Intent
 import android.graphics.Point
 import android.graphics.Rect
 import android.net.Uri
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
@@ -100,15 +102,36 @@ object Phone {
         }
         find(what)
     }
+    /** Presses what may lie further down, also if something covers it between finding and pressing. */
+    fun reachAndPress(what: BySelector) {
+        repeat(4) { reach(what); try { device.findObject(what)?.let { it.click(); return } } catch (_: androidx.test.uiautomator.StaleObjectException) { } }
+        press(what)
+    }
     fun word(id: Int, vararg with: Any): String = (activity() ?: context).getString(id, *with)
     /** A key or line by its name, as TalkBack reads it. */
     fun named(id: Int, vararg with: Any): BySelector = By.desc(word(id, *with))
     fun line(id: Int, vararg with: Any): BySelector = By.text(word(id, *with))
+    /**
+     * Waits until the keyboard is there and stands still. It can come long after the field was pressed, and then it covers
+     * what a test has just found. A phone with keys of its own shows none, so this is no mistake by itself.
+     */
+    private fun keyboard() {
+        fun isThere() = if (Build.VERSION.SDK_INT >= 30) main { activityNow()?.window?.decorView?.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) == true } else device.executeShellCommand("dumpsys input_method").contains("mInputShown=true")
+        fun waits(most: Long, true_: () -> Boolean) { val end = System.currentTimeMillis() + most; while (System.currentTimeMillis() < end && !true_()) Thread.sleep(200) }
+        waits(10_000, ::isThere)
+        device.waitForIdle()
+        var before: Rect? = null
+        waits(5_000) {
+            val now = try { device.findObject(By.focused(true))?.visibleBounds } catch (_: androidx.test.uiautomator.StaleObjectException) { null }
+            (now != null && now == before).also { before = now }
+        }
+    }
     /** A field gets its words only after it was pressed: without that the key "Enter" would go elsewhere. */
     fun type(field: String, words: String, go: Boolean = true) {
         find(tag(field)); device.waitForIdle()
         if (!find(tag(field)).isFocused) press(tag(field))
         until("$field can be written in") { find(tag(field)).isFocused }
+        keyboard()
         find(tag(field)).text = words
         if (!go) return
         // A busy emulator loses the key "Enter" as well. Once it was heard, the field is gone or has other words.
@@ -118,7 +141,8 @@ object Phone {
         lost("failed", "$field did not hear Enter"); throw AssertionError("$field did not hear Enter")
     }
 
-    fun activity() = main { ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).firstOrNull() }
+    private fun activityNow() = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).firstOrNull()
+    fun activity() = main { activityNow() }
     private fun engineView(from: View): GeckoView? = from as? GeckoView ?: (from as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { engineView(g.getChildAt(it)) } }
     /** A place on the page as a place on the screen. */
     fun onPage(x: Int, y: Int): Point = main {

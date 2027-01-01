@@ -58,7 +58,7 @@ class PicturesTest {
         Phone.reach(Phone.tag("undo-exchange")); seen("-known")
         Phone.press(Phone.tag("undo-exchange")); Phone.find(Phone.tag("sheet")); seen("-undo")
         Phone.device.pressBack()
-        Phone.reach(Phone.tag("forget")); Phone.press(Phone.tag("forget")); Phone.find(Phone.tag("sheet")); seen("-forget")
+        Phone.reachAndPress(Phone.tag("forget")); Phone.find(Phone.tag("sheet")); seen("-forget")
         Phone.device.pressBack()
     }
 
