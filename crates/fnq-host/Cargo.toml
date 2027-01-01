@@ -13,6 +13,7 @@ trial-data = []
 
 [dependencies]
 fnq-core = { path = "../fnq-core" }
+fnq-meet = { path = "../fnq-meet" }
 fnq-shut = { path = "../fnq-shut" }
 fnq-wire = { path = "../fnq-wire" }
 serde.workspace = true
@@ -21,6 +22,8 @@ getrandom.workspace = true
 zeroize = "1"
 sha2 = "0.10"
 base64 = "0.22"
+# Draws the code that a phone reads. It needs nothing else.
+qrcodegen = "=1.8.0"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 security-framework = "3"

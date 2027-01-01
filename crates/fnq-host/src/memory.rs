@@ -51,7 +51,7 @@ fn open() -> Result<Memory, Failure> {
     Ok(Memory::open(&dir.join("memory.fnq"), &key)?)
 }
 
-fn now() -> Result<i64, Failure> {
+pub(crate) fn now() -> Result<i64, Failure> {
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map_err(|e| Failure { code: "storage", message: e.to_string() })?;
     let now = i64::try_from(now.as_millis()).unwrap_or(i64::MAX);
     #[cfg(feature = "insecure-test-key")]

@@ -12,6 +12,12 @@ pub fn data_home() -> io::Result<PathBuf> {
     Ok(crate::home()?.join("Library/Application Support"))
 }
 
+/// The name under which other devices in the network can look this computer up, without `.local`.
+pub fn computer() -> Option<String> {
+    let said = Command::new("/usr/sbin/scutil").args(["--get", "LocalHostName"]).output().ok()?;
+    Some(String::from_utf8(said.stdout).ok()?.trim().to_owned()).filter(|name| !name.is_empty())
+}
+
 /* ---------- keys ---------- */
 
 /// The Keychain of the person, under the name of a service.

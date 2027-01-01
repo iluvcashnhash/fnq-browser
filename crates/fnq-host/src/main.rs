@@ -32,6 +32,7 @@ mod memory;
 #[cfg(target_os = "macos")]
 mod models;
 mod obsidian;
+mod phone;
 mod places;
 mod restore;
 mod system;
@@ -132,7 +133,7 @@ fn serve() -> io::Result<()> {
     // Opened on first use and again after a failure, so a denied Keychain
     // prompt can be retried without restarting the browser.
     let mut store: Option<Store> = None;
-    let services = Services::start(&out)?;
+    let services = Services::start(&out, &dir)?;
     while let Some(message) = wire::read(&mut input)? {
         // One bad message must not end the program: the vault would lock and running checks would stop.
         let (id, failure) = match message {
@@ -159,6 +160,7 @@ struct Services {
     books: books::Service,
     backup: backup::Service,
     memory: memory::Service,
+    phone: phone::Service,
     #[cfg(target_os = "macos")]
     antivirus: antivirus::Service,
     #[cfg(target_os = "macos")]
@@ -176,7 +178,7 @@ struct Services {
 }
 
 impl Services {
-    fn start(out: &Output) -> io::Result<Self> {
+    fn start(out: &Output, dir: &std::path::Path) -> io::Result<Self> {
         let out = || Arc::clone(out);
         Ok(Services {
             vault: vault::Service::start(out())?,
@@ -197,6 +199,7 @@ impl Services {
             #[cfg(target_os = "macos")]
             media: media::Service::new(out()),
             memory: memory::Service::new(out()),
+            phone: phone::Service::start(out(), dir)?,
         })
     }
 }
@@ -219,6 +222,7 @@ fn dispatch(out: &Output, services: &Services, store: &mut Option<Store>, id: u6
         op if books::handles(op) => services.books.handle(id, request),
         op if op.starts_with("backup_") => services.backup.handle(id, request),
         op if op.starts_with("memory_") => services.memory.handle(id, request),
+        op if op.starts_with("phone_") => services.phone.handle(id, request),
         #[cfg(target_os = "macos")]
         op if op.starts_with("av_") => services.antivirus.handle(id, request),
         #[cfg(target_os = "macos")]

@@ -18,6 +18,11 @@ pub fn data_home() -> io::Result<PathBuf> {
     folder("LOCALAPPDATA", r"AppData\Local")
 }
 
+/// The name of this computer, under which Windows answers other devices with `.local`.
+pub fn computer() -> Option<String> {
+    std::env::var("COMPUTERNAME").ok().map(|name| name.to_lowercase()).filter(|name| !name.is_empty())
+}
+
 /* ---------- keys ---------- */
 
 /// Files next to the data, sealed by Windows for this person on this computer.

@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use fnq_core::api::{Desktop, Pick};
-use fnq_core::backup::{self, Every, Goal, Head, Keep, Opened, Order, Settings};
+use fnq_core::backup::{self, Every, Goal, Head, Keep, Made, Opened, Order, Settings};
 use fnq_core::store::Store;
 use fnq_core::vault::{Vault, has_code, new_recovery, recovery_public};
 use fnq_core::Error;
@@ -433,7 +433,7 @@ impl State {
             settings,
             now: System.now_ms(),
         };
-        let mut made = backup::make(&store, &work.0, &order)?;
+        let mut made = make(&store, &work.0, &order)?;
         // A file that is deleted at this very moment is not in a newer snapshot.
         let mut tries = 0;
         while !hold(&store, &made.head, &found, &work.0)? {
@@ -441,7 +441,7 @@ impl State {
             if tries == 4 {
                 return Err(fail("backup_failed", "files keep changing"));
             }
-            made = backup::make(&store, &work.0, &Order { now: System.now_ms(), ..order })?;
+            made = make(&store, &work.0, &Order { now: System.now_ms(), ..order })?;
         }
         let new: Vec<_> = made.head.parts.iter().filter(|p| !is_there(&found, &p.name, p.size)).collect();
         self.step(|w| w.all = new.len() + 1);
@@ -535,6 +535,14 @@ impl State {
         restore::prepare(dir, &key::keys(dir), opened)?;
         Ok(json!({ "settings": kept }))
     }
+}
+
+/// Every backup gets a number of its own first. With it a phone that begins with this backup can prove that later.
+fn make(store: &Store, work: &Path, order: &Order) -> Result<Made, Failure> {
+    if let Err(e) = fnq_meet::before_backup(store) {
+        eprintln!("fnq-host: a phone will not know this backup: {}", e.code());
+    }
+    Ok(backup::make(store, work, order)?)
 }
 
 /// Whether the vault opens with another code than the backups by now.
@@ -734,5 +742,18 @@ mod tests {
         assert!(has(&other.0) && has(&other.1), "that of another Mac stays");
         assert!(!has(&young.0) && has(&young.1), "a part that has just come stays for now");
         assert!(has(&last.0) && has(&last.1));
+    }
+
+    #[test]
+    fn each_backup_gets_a_number_for_phones() {
+        let (dir, work) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let store = Store::open(&dir.path().join("x.fnq"), [3; 32].into()).unwrap();
+        let public = recovery_public(&new_recovery().unwrap().0).unwrap();
+        let order = Order { public: &public, source: "aa", key: &[3; 32].into(), vault: None, settings: &Value::Null, now: 1 };
+        let numbers = || -> Vec<String> { fnq_core::rows::mark(&store, "copies").unwrap().map(|p| serde_json::from_slice(&p).unwrap()).unwrap_or_default() };
+        for n in 1..3 {
+            make(&store, work.path(), &order).ok().unwrap();
+            assert_eq!(numbers().len(), n);
+        }
     }
 }
