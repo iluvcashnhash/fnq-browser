@@ -16,10 +16,9 @@ import SwiftUI
 
     var body: some View {
         let words = hub.words
-        ScrollView {
+        ScrollViewReader { reader in ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                HStack { Spacer(); Button { hub.back() } label: { Icon("close").foregroundStyle(Color.soft).frame(width: 44, height: 44) }.buttonStyle(Press()).accessibilityLabel(words("close")).accessibilityIdentifier("close-link") }.padding(.trailing, -12)
-                Text(words(connects ? "connectComputer" : "computerKey")).font(.title.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                Text(words(connects ? "connectComputer" : "computerKey")).font(.title.weight(.semibold)).accessibilityAddTraits(.isHeader).id("top")
                 VStack(alignment: .leading, spacing: 18) {
                     if let run = exchange.run { running(run) } else {
                         if let trouble = exchange.trouble { Trouble(hub: hub, code: trouble) }
@@ -33,6 +32,12 @@ import SwiftUI
             }.padding(.horizontal, 24).padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.interactively)
+        // What has just happened stands at the top, and somebody may have been further down.
+        .onChange(of: exchange.run?.id) { reader.scrollTo("top", anchor: .top) }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            HStack { Spacer(); Button { hub.back() } label: { Icon("close").foregroundStyle(Color.soft).frame(width: 44, height: 44) }.buttonStyle(Press()).accessibilityLabel(words("close")).accessibilityIdentifier("close-link") }.padding(.trailing, 12).background(Color.bg)
+        }
         .safeAreaInset(edge: .bottom) { below }
         .onChange(of: exchange.result) { if exchange.result != nil { anew = false } }
         // Whoever goes away takes the code along.
