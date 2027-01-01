@@ -1937,6 +1937,24 @@
   "error_helper_long": {
     "message": "Текст слишком длинный. Выдели меньше."
   },
+  "pdfTitle": {
+    "message": "PDF в FnQ"
+  },
+  "pdfAbout": {
+    "message": "Все PDF с этого Mac будут открываться во FnQ: из Finder, из почты и сразу после скачивания. Выключишь, и вернётся прежняя программа."
+  },
+  "pdfOn": {
+    "message": "Открывать в FnQ"
+  },
+  "pdfIsOn": {
+    "message": "PDF с этого Mac открываются во FnQ, а скачанные показываются сразу."
+  },
+  "error_pdf_refused": {
+    "message": "macOS оставил для PDF прежнюю программу."
+  },
+  "error_pdf_no_app": {
+    "message": "Это работает только в браузере FnQ."
+  },
   "uploadTitle": {
     "message": "Чистая загрузка"
   },

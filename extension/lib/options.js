@@ -13,6 +13,7 @@ import * as login from "./login.js";
 import { memoryPart } from "./memory-view.js";
 import * as mini from "./mini.js";
 import * as opening from "./opening.js";
+import * as pdf from "./pdf.js";
 import * as sky from "./sky/weather.js";
 import * as table from "./table.js";
 import * as upload from "./upload.js";
@@ -40,9 +41,11 @@ function tableSites() {
 }
 
 /** In the order in which they are offered. `state` tells what is `on`, and `more` what else to show then, or `always`. */
-const NEEDS = { mini: "voice", upload: "upload" };
+const NEEDS = { mini: "voice", upload: "upload", pdf: "pdf" };
 const PARTS = [
   { key: "login", access: login.PAGES, state: () => send({ action: "login" }), more: hiddenSites("login") },
+  // The Mac is asked only while somebody looks at the switch.
+  { key: "pdf", state: () => send({ action: "pdf", sure: dialog.open }), more: () => [] },
   { key: "helper", access: helper.PAGES, state: () => send({ action: "helper" }), more: hiddenSites("helper") },
   { key: "video", access: helper.PAGES, state: () => send({ action: "video" }), more: videoStep },
   { key: "mini", access: helper.PAGES, state: () => send({ action: "mini" }), more: () => [] },
@@ -107,15 +110,17 @@ async function draw() {
   const [states, answered] = [await Promise.all(PARTS.map((part) => part.state())), await answers()];
   if (mine !== drawing) return;
   for (const [i, part] of PARTS.entries()) {
-    const { on } = states[i];
-    dialog.querySelector(`[data-part=${part.key}]`).replaceChildren(
+    const { on, absent } = states[i];
+    const section = dialog.querySelector(`[data-part=${part.key}]`);
+    section.hidden = Boolean(absent);
+    section.replaceChildren(
       el("header", {}, el("h3", {}, t(`${part.key}Title`)),
         el("button", { type: "button", role: "switch", class: "switch", "aria-checked": String(Boolean(on)), "aria-label": t(`${part.key}Title`), onclick: on ? attempt(() => turn(part, false)) : turnOn(part) })),
       el("p", { class: "muted" }, about(part, on)), ...(on || part.always ? part.more(states[i]) : part.off?.(states[i]) ?? []));
     // Whatever is on has been answered. Turned off later, it is not offered again.
     if (on && !answered[part.key]) { answered[part.key] = true; area.set({ answered }); }
   }
-  const next = PARTS.find((part, i) => !part.quiet && !states[i].on && !states[i].asked && !answered[part.key]);
+  const next = PARTS.find((part, i) => !part.quiet && !states[i].on && !states[i].absent && !states[i].asked && !answered[part.key]);
   $("#ask").hidden = !next;
   if (next) $("#ask").replaceChildren(el("h2", {}, t(`${next.key}Title`)), el("p", { class: "muted" }, about(next, false)),
     el("div", { class: "row" }, el("button", { class: "button yes", onclick: turnOn(next) }, t(`${next.key}On`)),
@@ -126,7 +131,7 @@ dialog.append(el("header", {}, el("h2", {}, t("options")), el("button", { class:
   ...PARTS.map(({ key }) => el("section", { data: { part: key } })), backup.section(dialog),
   el("section", {}, el("header", {}, el("h3", {}, t("filmTitle")), el("button", { type: "button", class: "button", onclick: attempt(() => chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") })) }, t("filmWatch"))), el("p", { class: "muted" }, t("filmWatchText"))));
 $("#options-open").addEventListener("click", () => dialog.showModal());
-for (const { onChange } of [login, memoryPart, helper, eyes, video, mini, upload, blocked, table, sky, opening]) onChange(draw);
+for (const { onChange } of [login, pdf, memoryPart, helper, eyes, video, mini, upload, blocked, table, sky, opening]) onChange(draw);
 area.onChanged.addListener((change) => { if (change.answered) draw(); });
 // Not awaited: the new tab runs only after this file, and must not stay empty while the worker is busy.
 draw().catch((e) => console.warn("fnq:", e.code, e.message));

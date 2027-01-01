@@ -1937,6 +1937,24 @@
   "error_helper_long": {
     "message": "This text is too long. Select less."
   },
+  "pdfTitle": {
+    "message": "PDFs in FnQ"
+  },
+  "pdfAbout": {
+    "message": "All PDFs on this Mac will open in FnQ: from Finder, from your mail and right after a download. Turn it off, and the program from before gets them back."
+  },
+  "pdfOn": {
+    "message": "Open in FnQ"
+  },
+  "pdfIsOn": {
+    "message": "PDFs on this Mac open in FnQ, and downloaded ones are shown at once."
+  },
+  "error_pdf_refused": {
+    "message": "macOS kept the other program for PDFs."
+  },
+  "error_pdf_no_app": {
+    "message": "This works only in the browser FnQ."
+  },
   "uploadTitle": {
     "message": "Clean uploads"
   },

@@ -5,6 +5,7 @@ import AppKit
 import CryptoKit
 import Foundation
 import LocalAuthentication
+import UniformTypeIdentifiers
 
 enum Exit: Int32 { case failed = 1, cancelled = 2 }
 
@@ -111,6 +112,20 @@ func who() {
   }
 }
 
+/// The program that opens PDF files. An empty line if there is none.
+func viewer() { print(NSWorkspace.shared.urlForApplication(toOpen: UTType.pdf)?.path ?? "") }
+
+/// Makes an app the one that opens PDF files. Some versions of macOS ask the person first.
+func setViewer() {
+  guard let path = CommandLine.arguments.dropFirst(2).first else { fail("bad input") }
+  NSWorkspace.shared.setDefaultApplication(at: URL(fileURLWithPath: path), toOpen: UTType.pdf) { error in
+    if let error { fail(error.localizedDescription) }
+    exit(0)
+  }
+  RunLoop.main.run(until: Date(timeIntervalSinceNow: 300))
+  fail("no answer")
+}
+
 do {
   switch CommandLine.arguments.dropFirst().first {
   case "create": try create()
@@ -118,6 +133,8 @@ do {
   case "copy": copy()
   case "watch": watch()
   case "who": who()
-  default: fail("usage: fnq-mac create | agree | copy | watch | who")
+  case "viewer": viewer()
+  case "set-viewer": setViewer()
+  default: fail("usage: fnq-mac create | agree | copy | watch | who | viewer | set-viewer")
   }
 } catch { fail(error.localizedDescription) }

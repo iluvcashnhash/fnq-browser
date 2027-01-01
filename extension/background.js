@@ -14,6 +14,7 @@ import * as helper from "./lib/helper.js";
 import * as eyes from "./lib/eyes.js";
 import { closeText, forgetText, showText } from "./lib/clear.js";
 import * as upload from "./lib/upload.js";
+import * as pdf from "./lib/pdf.js";
 import * as video from "./lib/video.js";
 import * as reading from "./lib/reading.js";
 import * as mini from "./lib/mini.js";
@@ -187,7 +188,7 @@ async function checkDownload(downloadId) {
   if (!file?.filename || file.exists === false) return;
   const check = { id: crypto.randomUUID(), path: file.filename, when: Date.now() };
   await checks.begin(check);
-  await checkFile(check);
+  return checkFile(check);
 }
 
 async function checkFile({ id, path, when, giveUp }) {
@@ -205,6 +206,7 @@ async function checkFile({ id, path, when, giveUp }) {
   if (result.moved) announce("quarantine");
   if (result.verdict === "match") blocked.count("files");
   if (result.verdict !== "clean") warn({ name, ...result });
+  return result.verdict;
 }
 
 function warn({ verdict, name, rule, reason, moved }) {
@@ -220,7 +222,9 @@ chrome.notifications.onClicked.addListener((id) => {
   chrome.tabs.create({ url: chrome.runtime.getURL("antivirus.html") });
 });
 chrome.downloads.onChanged.addListener((change) => {
-  if (change.state?.current === "complete" && has("antivirus")) checkDownload(change.id);
+  if (change.state?.current === "complete" && has("antivirus")) {
+    checkDownload(change.id).then((verdict) => pdf.downloaded(change.id, verdict)).catch((e) => console.warn("fnq:", e.code, e.message));
+  }
 });
 
 async function checkPicked(what) {
@@ -429,6 +433,8 @@ const actions = {
   eyes_use: (m) => eyes.use(m.use),
   clear_close: (m, sender) => closeText(sender.tab),
   read_text: (m) => reading.read(m.text),
+  pdf: (m) => pdf.state(m.sure),
+  pdf_turn: (m) => pdf.turn(m.on),
   upload: () => upload.state(),
   upload_turn: (m) => upload.turn(m.on),
   upload_show: (m) => upload.show(m.site),

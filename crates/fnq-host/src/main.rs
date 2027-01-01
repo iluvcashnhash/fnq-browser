@@ -39,6 +39,8 @@ mod system;
 mod translate;
 mod vault;
 #[cfg(target_os = "macos")]
+mod viewer;
+#[cfg(target_os = "macos")]
 mod voice;
 mod wire;
 
@@ -202,7 +204,7 @@ impl Services {
 }
 
 /// What only the Mac has so far. Asking for it elsewhere gets a clear answer.
-const ONLY_ON_MAC: [&str; 8] = ["av_", "clean_", "agent_", "voice_", "mac_", "translate_", "media_", "flash_"];
+const ONLY_ON_MAC: [&str; 9] = ["av_", "clean_", "agent_", "voice_", "mac_", "translate_", "media_", "flash_", "pdf_"];
 
 /// Why nobody understood a request.
 fn unknown(op: &str, e: &serde_json::Error) -> Failure {
@@ -233,6 +235,8 @@ fn dispatch(out: &Output, services: &Services, store: &mut Option<Store>, id: u6
         op if op.starts_with("mac_") => services.calendar.handle(id, request),
         #[cfg(target_os = "macos")]
         op if op.starts_with("translate_") => translate::handle(out, id, request),
+        #[cfg(target_os = "macos")]
+        op if op.starts_with("pdf_") => viewer::handle(out, id, request),
         #[cfg(target_os = "macos")]
         op if media::handles(op) => services.media.handle(id, request),
         _ => return core(out, store, id, request),
