@@ -101,7 +101,7 @@ import SwiftUI
         let words = hub.words
         Text(words(exchange.paused ? "exchangePaused" : "exchangeByItself")).foregroundStyle(Color.soft)
         VStack(alignment: .leading, spacing: 0) {
-            if exchange.undone == nil, exchange.computers.contains(where: { $0.last != nil }) {
+            if !exchange.paused, exchange.computers.contains(where: { $0.last != nil }) {
                 Button { undoes = true } label: { label("undo", words("undoExchange")) }.buttonStyle(Press()).accessibilityIdentifier("undo-exchange")
             }
             Button { anew = true } label: { label("plus", words("connectAnother")) }.buttonStyle(Press()).accessibilityIdentifier("connect-another")
