@@ -150,10 +150,23 @@ test("a server is added from a link, kept secret, and carries the tab", async ()
   assert.equal(log().length, 1, "two tabs share one tunnel");
 });
 
+test("after a start of the browser its tabs are led again, whatever has woken the worker", async () => {
+  const before = (await engine()).log.length, runs = log().length;
+  // Shut down by hand, the worker starts anew with the next message, as it does in a new session.
+  await home.evaluate(() => chrome.storage.session.remove("masksLed"));
+  const cdp = await b.context.newCDPSession(home);
+  await cdp.send("ServiceWorker.enable");
+  await cdp.send("ServiceWorker.stopAllWorkers");
+  await until(async () => (await b.send(home, { action: "upload" }).catch(() => null))?.ok && (await engine()).log.length > before, "the tabs are told");
+  await until(async () => (await engine()).log.slice(before).filter((l) => /^socks5:/.test(l[2])).length >= 2, "both have a way");
+  assert.ok((await engine()).log.slice(before).every((l) => l[2] !== "none"));
+  assert.ok(log().length >= runs);
+});
+
 test("when the tunnel ends, its tabs wait and then get a new one", async () => {
-  const before = (await engine()).log.length;
-  process.kill(log()[0][0], "SIGKILL");
-  await until(() => log().length === 2, "another tunnel runs");
+  const before = (await engine()).log.length, runs = log().length;
+  process.kill(log().at(-1)[0], "SIGKILL");
+  await until(() => log().length === runs + 1, "another tunnel runs");
   await until(async () => (await engine()).log.length >= before + 4, "both tabs know");
   const told = (await engine()).log.slice(before);
   for (const id of new Set(told.map((l) => l[1]))) {
