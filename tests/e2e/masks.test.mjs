@@ -99,6 +99,21 @@ test("a mask is chosen for one site, and then the choice is over", async () => {
   assert.equal((await engine()).log.length, 1);
 });
 
+test("another page of fnq can lead to the card", async () => {
+  const shown = (page) => page.locator("#privacy:popover-open");
+  await home.goto(url("newtab.html#privacy")); // the page is there already, and only the # changes
+  await shown(home).waitFor();
+  const page = await b.open(url("newtab.html#privacy"));
+  await shown(page).waitFor();
+  assert.equal(await page.locator("#who").getAttribute("aria-expanded"), "true");
+  await page.reload();
+  await page.locator("#who").waitFor();
+  assert.equal(await shown(page).count(), 0, "a reload does not open it again");
+  await page.close();
+  await home.reload();
+  await home.locator("#who").waitFor();
+});
+
 test("random people are somebody else every time, and the choice can stay", async () => {
   await home.locator("#who").click();
   await row(await text("maskRandom")).click();

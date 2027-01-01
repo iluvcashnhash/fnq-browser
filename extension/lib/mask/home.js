@@ -88,4 +88,11 @@ const redraw = () => draw().catch((e) => { button.hidden = true; console.warn("f
 card.addEventListener("toggle", (e) => button.setAttribute("aria-expanded", String(e.newState === "open")));
 onEvent((event) => { if (event === "masks") redraw(); });
 chrome.storage.local.set({ maskDpr: devicePixelRatio });
-redraw();
+/** Other pages of fnq lead here with newtab.html#privacy. A reload does not open the card again. */
+async function fromAddress() {
+  if (location.hash !== "#privacy") return;
+  history.replaceState(null, "", location.pathname);
+  if (state.able) card.showPopover({ source: button });
+}
+addEventListener("hashchange", fromAddress);
+redraw().then(fromAddress);
