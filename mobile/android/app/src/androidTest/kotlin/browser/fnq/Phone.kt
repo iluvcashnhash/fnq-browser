@@ -110,7 +110,12 @@ object Phone {
         if (!find(tag(field)).isFocused) press(tag(field))
         until("$field can be written in") { find(tag(field)).isFocused }
         find(tag(field)).text = words
-        if (go) { Thread.sleep(300); device.pressEnter() }
+        if (!go) return
+        // A busy emulator loses the key "Enter" as well. Once it was heard, the field is gone or has other words.
+        val waits = By.res(field).text(words)
+        find(waits); Thread.sleep(300)
+        repeat(3) { device.pressEnter(); if (device.wait(Until.gone(waits), 8_000)) return }
+        lost("failed", "$field did not hear Enter"); throw AssertionError("$field did not hear Enter")
     }
 
     fun activity() = main { ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).firstOrNull() }
