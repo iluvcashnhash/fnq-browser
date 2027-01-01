@@ -4,7 +4,7 @@ name: Linux and Windows
 
 on:
   push:
-    branches: [main, "release/**", feat/port-programs, feat/phone-desk]
+    branches: [main, "release/**", feat/port-programs]
   pull_request:
   workflow_dispatch:
 
