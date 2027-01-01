@@ -513,6 +513,46 @@ test("the same file once more is a new choice, also in a closed part of the page
   await page.close();
 });
 
+test("news stands in the corner, has a cross and leaves by itself", async () => {
+  const page = await open("/field");
+  const cross = async () => cards(page).first().getByRole("button", { name: await text("close"), exact: true });
+  await pick(page, page.locator("#i"), file("photo.jpg"));
+  await cards(page).first().waitFor();
+  await until(async () => /\S/.test(await cards(page).first().textContent()) && !(await cards(page).first().textContent()).includes(await text("uploadDont")), "it is cleaned");
+  const box = await cards(page).first().boundingBox(), { width } = page.viewportSize();
+  assert.ok(box.y <= 20 && box.x + box.width >= width - 24, JSON.stringify(box));
+  await (await cross()).click();
+  assert.equal(await cards(page).count(), 0, "one click is enough, at once");
+  await pick(page, page.locator("#i"), file("second.jpg"));
+  await cards(page).first().waitFor();
+  await page.mouse.move(5, 400);
+  await until(async () => await cards(page).count() === 0, "it leaves by itself");
+  // A warning stays longer, and can be closed as well.
+  await pick(page, page.locator("#i"), file("photo.dat"));
+  await says(page, "uploadMissed", "photo.dat");
+  await (await cross()).click();
+  assert.equal(await cards(page).filter({ hasText: "photo.dat" }).count(), 0);
+  await page.close();
+});
+
+test("the cross of a question sends nothing, and the cross of the work only hides it", async () => {
+  const page = await open("/field");
+  await pick(page, page.locator("#i"), file("cut.jpg"));
+  await says(page, "uploadKept_damaged", "cut.jpg");
+  const cross = cards(page).getByRole("button", { name: await text("close"), exact: true });
+  await cross.click();
+  assert.equal(await stays(), "nothing");
+  assert.equal(await cards(page).count(), 0);
+  writeFileSync(file("slow.jpg"), photo(Buffer.concat([drawn.subarray(0, -2), Buffer.alloc(60_000_000, 7), drawn.subarray(-2)])));
+  await pick(page, page.locator("#i"), file("slow.jpg"));
+  await says(page, "uploadBusy", "slow.jpg");
+  await cross.click();
+  assert.equal(await cards(page).count(), 0);
+  await until(() => got.length, "the file arrives all the same");
+  assert.ok(!Buffer.concat(got).includes("SECRET"));
+  await page.close();
+});
+
 test("the page does not notice clicks and keys on the card", async () => {
   for (const by of ["mouse", "keyboard"]) {
     const page = await open("/popup");

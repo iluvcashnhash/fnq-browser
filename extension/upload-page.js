@@ -12,7 +12,7 @@ if (!(document.documentElement instanceof HTMLElement) && document.documentEleme
 
 const t = (name, ...values) => chrome.i18n.getMessage(name, values.map(String));
 /** Said when fnq was loaded anew, and then it can no longer look up any text. */
-const LOST = t("uploadLost"), CLOSE = t("uploadOk");
+const LOST = t("uploadLost"), CLOSE = t("uploadOk"), HIDE = t("close");
 const LIMIT = 100 * 1024 * 1024;
 const PIECE = 512 * 1024;
 const AT_ONCE = 4;
@@ -136,7 +136,7 @@ async function decide(files, { job, at, folder, alt = null }) {
   if (alt !== null && !folder && (alt || takeNext())) { report(files.map((file) => ({ file, [needs(file) ? "asIs" : "passed"]: true })), job.id, at); return files; }
   const answers = (spec) => new Promise((resolve) => { waiting.set(job.id, resolve); card({ ...spec, id: job.id, at, asks: true }); });
   if (folder) {
-    const answer = await answers({ rows: [{ text: t("uploadFolder"), bad: true }], acts: [["next", t("uploadNext")], ["none", t("uploadOk")]] });
+    const answer = await answers({ rows: [{ text: t("uploadFolder"), bad: true }], acts: [["next", t("uploadNext")], ["none", t("uploadOk")]], cross: "none" });
     if (answer === "next") allowNext(job.id, at);
     else uncard(job.id);
     return null;
@@ -157,7 +157,7 @@ async function decide(files, { job, at, folder, alt = null }) {
       bad: true, text: reason ? t(`uploadKept_${reason}`, file.name) || t("uploadKept_crashed", file.name) : t(`uploadStays_${stays.join("_")}`, file.name),
       acts: [[n, t(reason ? "uploadSendAsIs" : "uploadSend")]],
     }));
-    const answer = await answers({ rows, strong: t("uploadNotSent"), acts: [["none", t("uploadDont")]] });
+    const answer = await answers({ rows, strong: t("uploadNotSent"), acts: [["none", t("uploadDont")]], cross: "none" });
     if (!open.has(answer)) { uncard(job.id); return null; }
     if (open.get(answer).reason) Object.assign(open.get(answer), { clean: open.get(answer).file, asIs: true });
     open.delete(answer);
@@ -181,17 +181,20 @@ function report(results, id, at) {
   if (done.length > 1 && turned) rows.push({ text: t("uploadJpgMany", turned) });
   say(results.filter((r) => r.asIs), (name) => t("uploadAsIs", name), (n) => t("uploadAsIsMany", n));
   say(results.filter((r) => r.passed && told(r.file)), (name) => t("uploadNote", name), (n) => t("uploadNoteMany", n));
-  if (rows.length) card({ id, at, rows, acts: parts.length || turned ? NOT_HERE() : [], leave: 4000 });
+  if (rows.length) card({ id, rows, acts: parts.length || turned ? NOT_HERE() : [], leave: NEWS });
   else uncard(id);
-  look(results.filter((r) => r.passed && !told(r.file)).map((r) => r.file), at);
+  look(results.filter((r) => r.passed && !told(r.file)).map((r) => r.file));
 }
 
 /** A photo under a wrong name has left already. All that is possible is to say so. */
-async function look(files, at) {
+async function look(files) {
   for (const file of files) {
-    if (await disguised(file).catch(() => false)) card({ id: newId(), at, rows: [{ text: t("uploadMissed", file.name), bad: true }], acts: [["ok", t("uploadOk")]] });
+    if (await disguised(file).catch(() => false)) card({ id: newId(), rows: [{ text: t("uploadMissed", file.name), bad: true }], acts: [], leave: WARNING });
   }
 }
+
+/** How long a card stays that only tells something, and one that warns. Nobody has to answer them. */
+const NEWS = 2500, WARNING = 8000;
 
 const newId = () => `${Date.now()}-${Math.random()}`; // plain http pages have no crypto.randomUUID()
 const newJob = () => ({ id: newId(), off: false, stop: () => {} });
@@ -205,7 +208,7 @@ function cancel(job) {
 
 function allowNext(id, at) {
   tell({ upload: "next", on: true });
-  card({ id, at, rows: [{ text: t("uploadNextSet") }], acts: [], leave: 4000 });
+  card({ id, rows: [{ text: t("uploadNextSet") }], acts: [], leave: NEWS });
 }
 
 /** Files that may pass untouched, with the browser's own event. */
@@ -394,7 +397,7 @@ function insert(target, file) {
 
 const CSS = `
 * { box-sizing: border-box; }
-.box { display: grid; gap: 6px; font: 13px/1.4 system-ui, sans-serif; color: #e8eaf7; width: max-content; max-width: min(340px, calc(100vw - 16px)); padding: 10px 12px; margin-bottom: 6px; border: 1px solid #3a4270; border-radius: 14px; background: #1c2140; box-shadow: 0 6px 24px rgb(3 4 14 / .45); animation: come .12s; }
+.box { position: relative; display: grid; gap: 6px; font: 13px/1.4 system-ui, sans-serif; color: #e8eaf7; width: max-content; max-width: min(340px, calc(100vw - 16px)); padding: 10px 12px; padding-inline-end: 38px; margin-bottom: 6px; border: 1px solid #3a4270; border-radius: 14px; background: #1c2140; box-shadow: 0 6px 24px rgb(3 4 14 / .45); animation: come .12s; }
 @keyframes come { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .box { animation: none; } }
 p { margin: 0; overflow-wrap: anywhere; }
@@ -402,6 +405,8 @@ p[data-bad]::before { content: ""; display: inline-block; width: 7px; height: 7p
 .acts { display: flex; flex-wrap: wrap; gap: 4px; }
 button { height: 28px; margin: 0; padding: 0 10px; border: 0; border-radius: 9px; background: #2b335f; color: inherit; font: inherit; cursor: pointer; }
 button:hover { background: #38427a; }
+.cross { position: absolute; top: 5px; inset-inline-end: 5px; display: grid; place-items: center; width: 28px; padding: 0; background: none; }
+.cross svg { width: 12px; height: 12px; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 button:focus-visible { outline: 2px solid #aab6ff; outline-offset: 1px; }
 `;
 const presses = new WeakMap();
@@ -447,7 +452,19 @@ function el(tag, props, ...children) {
   return node;
 }
 
-function draw({ id, rows, strong, acts, leave, at, asks }) {
+/** The cross. What it does harms nobody, so it works at once: it hides the card, or answers `cross`, which sends nothing. */
+function crossOf(id, cross, at, asks) {
+  const node = el("button", { type: "button", className: "cross", ariaLabel: HIDE, title: HIDE });
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  svg.setAttribute("viewBox", "0 0 12 12");
+  path.setAttribute("d", "M2 2l8 8M10 2l-8 8");
+  svg.append(path);
+  node.append(svg);
+  presses.set(node, () => (cross ? answered(id, cross, at, asks) : remove(id)));
+  return node;
+}
+
+function draw({ id, rows, strong, acts, leave, at, asks, cross }) {
   if (!rows) return remove(id);
   const since = performance.now();
   // Only a person makes a trusted click, and nobody reads a card in half a second: a page may have lured the click here.
@@ -462,18 +479,18 @@ function draw({ id, rows, strong, acts, leave, at, asks }) {
     return own.length ? [p, el("div", { className: "acts" }, ...own.map(button))] : [p];
   };
   const box = el("div", { className: "box", role: strong ? "alert" : "status" }, ...rows.flatMap(line),
-    ...(strong ? [el("p", {}, el("b", {}, strong))] : []), ...(acts.length ? [el("div", { className: "acts" }, ...acts.map(button))] : []));
+    ...(strong ? [el("p", {}, el("b", {}, strong))] : []), ...(acts.length ? [el("div", { className: "acts" }, ...acts.map(button))] : []), crossOf(id, cross, at, asks));
   const old = boxes.get(id);
   clearTimeout(old?.timer);
   appear();
   if (old) old.box.replaceWith(box); else root.append(box);
-  const entry = { box, at: at ?? old?.at, timer: null };
+  const entry = { box, at: leave ? null : at ?? old?.at, timer: null };
   boxes.set(id, entry);
   if (leave) {
     const go = () => { if (box.matches(":hover, :focus-within")) entry.timer = setTimeout(go, 1000); else remove(id); };
     entry.timer = setTimeout(go, leave);
   }
-  place(entry.at);
+  place();
 }
 
 function remove(id) {
@@ -482,7 +499,8 @@ function remove(id) {
   clearTimeout(entry.timer);
   entry.box.remove();
   boxes.delete(id);
-  if (!boxes.size) { host?.remove(); host = null; }
+  if (boxes.size) place();
+  else { host?.remove(); host = null; }
 }
 
 function appear() {
@@ -503,11 +521,12 @@ function appear() {
   host.showPopover();
 }
 
-/** At the field or the drop, or else at the bottom right. */
-function place(at) {
+/** A question stands at the field or the drop. What only tells something stands at the top right, out of the way. */
+function place() {
+  const at = [...boxes.values()].findLast((entry) => entry.at)?.at;
   const { width, height } = host.getBoundingClientRect();
   const x = at ? Math.max(8, Math.min(at.x, innerWidth - width - 8)) : innerWidth - width - 16;
-  const y = at ? Math.max(8, Math.min(at.y + 8, innerHeight - height - 8)) : innerHeight - height - 16;
+  const y = at ? Math.max(8, Math.min(at.y + 8, innerHeight - height - 8)) : 16;
   host.style.setProperty("left", `${x}px`, "important");
   host.style.setProperty("top", `${y}px`, "important");
 }
@@ -528,7 +547,7 @@ function onMissed({ detail }) {
   if (!alive() || !wanted() || !["picker", "clipboard"].includes(detail) || Date.now() - lastMiss < 10_000 || (detail === "clipboard" && clipboard)) return;
   lastMiss = Date.now();
   clipboard ||= detail === "clipboard";
-  card({ id: newId(), at: null, rows: [{ text: t(`uploadMissed_${detail}`), bad: true }], acts: [["ok", t("uploadOk")]] });
+  card({ id: newId(), rows: [{ text: t(`uploadMissed_${detail}`), bad: true }], acts: [], leave: WARNING });
 }
 
 const EVENTS = [...SHIELDED.map((name) => [name, shield]), ["click", follow], ["fnq-upload-field", follow], ["dragstart", onDrag], ["dragend", onDrag], ["input", onInput], ["change", hush], ["submit", onSubmit], ["drop", onTransfer], ["paste", onTransfer], ["click", onClick], ["keydown", onKey], ["fnq-upload", onMissed], ["fnq-upload-new", leave]];
