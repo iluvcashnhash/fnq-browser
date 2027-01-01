@@ -7,8 +7,10 @@
 #[cfg(feature = "bindings")]
 uniffi::setup_scaffolding!();
 
+mod computer;
 mod copy;
 
+pub use computer::{Computer, Exchanged};
 pub use copy::{Copy, Taken, copies, take_copy};
 
 use std::cell::Cell;
@@ -57,6 +59,10 @@ pub fn version() -> String {
     env!("CARGO_PKG_VERSION").into()
 }
 
+fn now_ms() -> i64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
+}
+
 /// A phone in the place of a computer's desktop. It remembers whether it was asked for something that only a computer has.
 #[derive(Default)]
 struct Phone {
@@ -78,7 +84,7 @@ impl Desktop for Phone {
         self.refuse()
     }
     fn now_ms(&self) -> i64 {
-        SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
+        now_ms()
     }
     fn open_vault(&self, _: &str) -> Result<()> {
         self.refuse()
@@ -89,6 +95,9 @@ impl Desktop for Phone {
 #[cfg_attr(feature = "bindings", derive(uniffi::Object))]
 pub struct Core {
     store: Mutex<Store>,
+    data: PathBuf,
+    key: Zeroizing<[u8; 32]>,
+    calling: computer::Calling,
 }
 
 #[cfg_attr(feature = "bindings", uniffi::export)]
@@ -102,12 +111,13 @@ impl Core {
         if key.is_empty() && there {
             return Err(fail("key_missing", "there is data but no key for it"));
         }
-        let key = key.as_slice().try_into().map_err(|_| fail("invalid", "a key has 32 bytes"))?;
+        let key: Zeroizing<[u8; 32]> = Zeroizing::new(key.as_slice().try_into().map_err(|_| fail("invalid", "a key has 32 bytes"))?);
         if !there && fs::read_dir(data.with_extension("files")).is_ok_and(|mut files| files.next().is_some()) {
             return Err(fail("data_missing", "there are files but the database that names them is gone"));
         }
         fs::create_dir_all(&dir).map_err(|e| fail("storage", e))?;
-        Ok(Arc::new(Core { store: Mutex::new(Store::open(&data, Zeroizing::new(key))?) }))
+        let store = Mutex::new(Store::open(&data, key.clone())?);
+        Ok(Arc::new(Core { store, data, key, calling: computer::Calling::default() }))
     }
 
     /// Answers `{"op":…}` with `{"ok":…}` or `{"error":{"code":…,"message":…}}`, whatever happens.

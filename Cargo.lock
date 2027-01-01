@@ -1824,6 +1824,7 @@ name = "fnq-phone"
 version = "0.1.0"
 dependencies = [
  "fnq-core",
+ "fnq-meet",
  "getrandom 0.3.4",
  "serde_json",
  "tempfile",

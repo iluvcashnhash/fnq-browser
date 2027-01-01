@@ -21,6 +21,9 @@ check(key.count == 32 && !version().isEmpty, "a key and a version")
 
 do {
     let core = try Core.open(dir: data, key: key)
+    check(try core.computers().isEmpty, "no computer is paired")
+    check(code { _ = try core.pair(code: "https://example.com/", name: "Phone") } == "meet_bad_code", "a code of something else is refused")
+    check(code { _ = try core.exchange(computer: "none") } == "not_found", "an unknown computer is told by its code")
     let made = object(core.ask(request: #"{"op":"folder_create","name":"Диплом","parent":null}"#))
     check((made["ok"] as? [String: Any])?["name"] as? String == "Диплом", "a folder is made")
     let error = object(core.ask(request: #"{"op":"export"}"#))["error"] as? [String: Any]

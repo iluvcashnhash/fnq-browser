@@ -1,7 +1,5 @@
 # Joining and exchange (piece C2): detailed plan
 
-> **For agentic workers:** carried out in one session, test first (superpowers:executing-plans). Belongs to `docs/superpowers/plans/2026-12-27-phones.md`; it lies here because this piece may change only its own files.
-
 **Goal:** a phone and a computer end with the same folders, boards and cards, and no text is ever lost.
 
 **Architecture:** `fnq_core::rows` gives and takes the raw JSON of the exchanged rows. `fnq-meet` joins three such states without touching a store, keeps what it must remember in `meet.fnq`, and carries everything over a Noise channel on any `Read + Write`.
