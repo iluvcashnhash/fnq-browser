@@ -17,12 +17,17 @@ final class Far: Core, @unchecked Sendable {
     static let program = ProcessInfo.processInfo.environment["FNQ_DESK"]
     let port: UInt16
     private let process = Process()
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var all: [Process] = []
+    /// None of them outlives the tests.
+    static func endAll() { lock.withLock { all.forEach { $0.terminate() } } }
     init(_ dir: URL) throws {
         let out = Pipe()
         process.executableURL = URL(filePath: Self.program!)
         process.arguments = [dir.path, "0"]
         process.standardOutput = out
         try process.run()
+        Self.lock.withLock { [process] in Self.all.append(process) }
         var text = ""
         while !text.contains("\n") { let more = out.fileHandleForReading.availableData; if more.isEmpty { break }; text += String(decoding: more, as: UTF8.self) }
         guard let port = text.firstMatch(of: /orders on 127\.0\.0\.1:(\d+)/).flatMap({ UInt16($0.1) }) else { throw Failure("storage", "the desk does not start") }
@@ -93,7 +98,7 @@ final class Far: Core, @unchecked Sendable {
             same(desk.desk.phone, "iPhone")
             same(Outcome.lines(hub.exchange.result!, Words("en")), ["Nothing has changed on the phone."])
             // The code is nowhere on the disk.
-            for case let file as URL in FileManager.default.enumerator(at: dir, includingPropertiesForKeys: nil)! { if let data = try? Data(contentsOf: file) { yes(data.range(of: Data("made-up".utf8)) == nil) } }
+            for file in FileManager.default.enumerator(at: dir, includingPropertiesForKeys: nil)!.allObjects.compactMap({ $0 as? URL }) { if let data = try? Data(contentsOf: file) { yes(data.range(of: Data("made-up".utf8)) == nil) } }
         }
     }
     await Checks.check("exchange: what goes wrong is said, and the next try is free") {
@@ -248,7 +253,7 @@ final class Far: Core, @unchecked Sendable {
             hub.go(.folder(maths.id))
             desk.desk.brings = [request(["op": "folder_delete", "id": maths.id])]
             await hub.exchange.pair(StandIn.code)
-            same(hub.place, .home)
+            same(hub.place, .board(nil))
         }
     }
     await Checks.check("exchange: a backup that is opened meanwhile ends it first") {

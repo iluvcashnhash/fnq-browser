@@ -15,6 +15,7 @@ import FnqKit
     }
     static func note(_ text: String) { broken.append(text) }
     static func end() -> Never {
+        Far.endAll()
         print("\(passed) passed, \(failed) failed")
         exit(failed == 0 && passed > 0 ? 0 : 1)
     }

@@ -216,7 +216,7 @@ final class KeyList: Keys, @unchecked Sendable {
 /// Draws every screen the way it will look on an iPhone. Good for a first look: the system's own parts look different there.
 @MainActor func drawPictures(into dir: URL) async throws {
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-    let trial = { @MainActor (dir: URL, language: String) in try await hub(in: dir, language: language) }
+    @MainActor func trial(_ dir: URL, _ language: String) async throws -> Hub { try await hub(in: dir, language: language) }
     try await inFolder { work in
         let hub = try await hub(in: work)
         let maths = hub.folders[0]

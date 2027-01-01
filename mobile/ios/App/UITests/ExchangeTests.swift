@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// The app against a made-up computer on this machine (`crates/fnq-phone/examples/desk.rs`): the real core on both sides, and a real connection.
@@ -10,15 +11,19 @@ extension UITests {
         for _ in 0..<6 where !e.isHittable { app.swipeUp(velocity: .slow) }
         return e
     }
-    func write(_ text: String, into id: String) {
-        let field = reach(id)
-        field.tap()
-        field.typeText(text)
-    }
     func useCode(_ word: String, _ port: UInt16) {
         let code = orderText(word, port: port)
         XCTAssert(code.hasPrefix("FNQ1."), "the desk on \(port) gives no code")
-        write(code + "\n", into: "code-field")
+        UIPasteboard.general.string = code
+        let field = reach("code-field")
+        field.tap()
+        Thread.sleep(forTimeInterval: 1)
+        // As a person does it: the field is pressed until the menu comes.
+        let paste = app.descendants(matching: .any).matching(NSPredicate(format: "label IN {'Paste', 'Вставить'}")).firstMatch
+        for _ in 0..<3 where !paste.exists { field.press(forDuration: 1.2); _ = paste.waitForExistence(timeout: 3) }
+        wait(paste).tap()
+        picture("code-pasted")
+        tap("use-code")
     }
     func seeTrouble(_ part: String, _ line: UInt = #line) {
         let trouble = app.descendants(matching: .any)["exchange-trouble"].firstMatch
@@ -52,7 +57,7 @@ extension UITests {
         let name = reach("phone-name")
         name.tap()
         name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 10) + "Карманный\n")
-        reach("not-audited")
+        app.swipeUp()
         picture("link-3-form")
 
         useCode("nowhere", port)

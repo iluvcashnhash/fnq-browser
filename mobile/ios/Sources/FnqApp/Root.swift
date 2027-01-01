@@ -14,8 +14,8 @@ import WebKit
             if let problem = hub.problem { ProblemScreen(hub: hub, problem: problem) } else { screen }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { if hub.problem == nil, hub.place != .link { Bar(hub: hub) } }
-        // The keyboard of a page is WebKit's business. Only fnq's own field moves above it.
-        .ignoresSafeArea(hub.typing == nil ? .keyboard : [], edges: .bottom)
+        // The keyboard of a page is WebKit's business. Only fnq's own fields move above it.
+        .ignoresSafeArea(hub.typing == nil && hub.place != .link ? .keyboard : [], edges: .bottom)
         .overlay(alignment: .bottom) { ToastView(hub: hub) }
         .overlay { if phase != .active, hub.showsPrivate { Curtain() } }
         .animation(calm ? nil : .easeOut(duration: 0.18), value: hub.place)

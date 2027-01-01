@@ -9,6 +9,8 @@ import SwiftUI
     @State private var code = ""
     @State private var forgets: Computer?
     @State private var undoes = false
+    private enum Part { case name, code }
+    @FocusState private var part: Part?
     private var exchange: Exchange { hub.exchange }
     private var connects: Bool { exchange.computers.isEmpty || anew }
 
@@ -52,7 +54,9 @@ import SwiftUI
         VStack(spacing: 8) {
             if let run = exchange.run {
                 Button(words(run.stopping ? "breakingOff" : "breakOff")) { exchange.breakOff() }.buttonStyle(Wide()).disabled(run.stopping).accessibilityIdentifier("break-off")
-            } else if connects {
+            } else if connects, part == .code || !code.isEmpty {
+                Button(words("connectKey"), action: use).buttonStyle(Wide(main: true)).disabled(code.isEmpty).opacity(code.isEmpty ? 0.5 : 1).accessibilityIdentifier("use-code")
+            } else if connects, part == nil {
                 Button { hub.sheet = .scan } label: { HStack(spacing: 10) { Icon("camera"); Text(words("scanKey")) } }.buttonStyle(Wide(main: true)).accessibilityIdentifier("scan")
             } else if exchange.computers.count == 1, let one = exchange.computers.first { now(one) }
         }.padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 8).background(Color.bg)
@@ -128,23 +132,24 @@ import SwiftUI
         VStack(alignment: .leading, spacing: 6) {
             Text(words("phoneName")).font(.subheadline).foregroundStyle(Color.soft).accessibilityHidden(true)
             TextField(Exchange.usual, text: Binding(get: { exchange.name }, set: { exchange.name = $0 })).modifier(Field()).accessibilityLabel(words("phoneName")).accessibilityIdentifier("phone-name")
+                .focused($part, equals: .name)
                 .onSubmit { hub.keepNow() }
         }
         VStack(alignment: .leading, spacing: 6) {
             Text(words("codeField")).font(.subheadline).foregroundStyle(Color.soft).accessibilityHidden(true)
             // Hidden like a password: the code is one for five minutes, and keyboards learn nothing from such a field.
             SecureField(words("codeHint"), text: $code).modifier(Field()).accessibilityLabel(words("codeField")).accessibilityIdentifier("code-field")
+                .focused($part, equals: .code)
                 #if os(iOS)
                 .textContentType(.oneTimeCode).textInputAutocapitalization(.never)
                 #endif
                 .onSubmit(use)
-            Button(words("connectKey"), action: use).buttonStyle(Wide()).disabled(code.isEmpty).opacity(code.isEmpty ? 0.5 : 1).accessibilityIdentifier("use-code")
         }
     }
     private func use() {
         guard !code.isEmpty else { return }
         let text = code
-        code = ""
+        (code, part) = ("", nil)
         Task { await exchange.pair(text) }
     }
     @ViewBuilder private var others: some View {
