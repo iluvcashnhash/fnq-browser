@@ -289,7 +289,7 @@ test("whoever starts fresh or skips the film is not held up", async () => {
 });
 
 test("leaving in the middle of the move loses nothing", async () => {
-  took = []; slow = 1500;
+  took = []; slow = 6000; // longer than a busy computer needs to open a tab
   const page = await b.open(url("welcome.html"));
   await toMove(page);
   for (const kind of ["filmPasswords", "filmCards"]) await press(page, kind); // these would ask for a code first

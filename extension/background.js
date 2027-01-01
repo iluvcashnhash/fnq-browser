@@ -15,8 +15,6 @@ import * as eyes from "./lib/eyes.js";
 import { closeText, forgetText, showText } from "./lib/clear.js";
 import * as upload from "./lib/upload.js";
 import * as masks from "./lib/mask/keep.js";
-import { create as addressBar } from "./lib/address/keep.js";
-import { opener } from "./lib/address/open.js";
 import * as pdf from "./lib/pdf.js";
 import * as news from "./lib/news/keep.js";
 import * as video from "./lib/video.js";
@@ -88,7 +86,6 @@ async function request(message, from) {
 
 /** Tells open fnq pages to refresh. Nobody listening is fine. */
 function announce(event, more = {}) {
-  address?.forget();
   chrome.runtime.sendMessage({ event, ...more }).catch(() => {});
 }
 folders.onSwitch(() => announce("folder"));
@@ -508,36 +505,6 @@ chrome.commands.onCommand.addListener(async (command, tab) => {
   if (command === "reshape" && tab) badgeOnError(reshape.point(tab));
 });
 const badgeOnError = (work) => work.catch((e) => badge(Promise.reject(e)));
-
-/** Only FnQ has this: its engine asks what fnq finds for the address bar. Elsewhere the event is missing. */
-const address = chrome.omnibox?.onActionExecuted && addressBar({
-  call, language: chrome.i18n.getUILanguage().startsWith("ru") ? "ru" : "en",
-  async place() {
-    const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-    const windowId = tab?.windowId ?? (await chrome.windows.getLastFocused()).id;
-    return { tab, windowId, folder: await folders.active(windowId) };
-  },
-  tabs: async () => (await chrome.tabs.query({})).filter((tab) => !tab.incognito),
-  history: (text) => chrome.history.search({ text, startTime: 0, maxResults: 40 }),
-  actions: [
-    { id: "board", title: t("openBoard"), run: ({ windowId }) => openBoard(windowId) },
-    { id: "read", title: t("readAloud"), run: ({ tab }) => readAloud(tab), needs: "voice" },
-    { id: "copy", title: t("copyPage"), run: ({ tab }) => copyPage(tab.id) },
-    { id: "windows", title: t("openWindows"), run: ({ windowId }) => openSwitcher(windowId) },
-    { id: "chat", title: t("openChat"), words: "ChatGPT Codex Gemini", run: ({ windowId }) => openChat(windowId) },
-    ...[["agents", "agents.html", "agents"], ["stats", "stats.html"], ["flashcards", "flash.html"], ["planetarium", "planetarium.html"]]
-      .map(([name, page, needs]) => ({ id: name, title: t(name), needs, run: ({ windowId }) => chrome.tabs.create({ windowId, url: chrome.runtime.getURL(page) }) })),
-    { id: "history", title: t("history"), run: ({ windowId }) => chrome.tabs.create({ windowId, url: "chrome://history" }) },
-  ].filter(({ needs }) => !needs || has(needs)),
-  open: opener({
-    call, request, copy: writeClipboard, folder: folders.switchTo, board: openBoard,
-    book: (id) => openBook({ id }, {}), media: (id) => openMedia({ id }, {}),
-  }),
-});
-if (address) {
-  chrome.omnibox.onInputChanged.addListener(address.changed);
-  chrome.omnibox.onActionExecuted.addListener((chosen) => badgeOnError(address.chosen(chosen)));
-}
 
 chrome.action.onClicked.addListener((tab) => chrome.sidePanel.open({ windowId: tab.windowId }));
 

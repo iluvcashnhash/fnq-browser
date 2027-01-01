@@ -5,10 +5,26 @@
 import { host } from "./ui.js";
 import { webUrl } from "./web.js";
 import { above } from "./tree.js";
-import { score, shownUrl, wordsOf } from "./score.js";
 
 const HISTORY_ASKED = 40;
 const LIMITS = { do: 2, tab: 3, folder: 2, board: 2, item: 3, mark: 4, card: 3, old: 2, page: 4, book: 3, media: 3 };
+
+const plain = (s) => (s ?? "").normalize("NFKC").toLocaleLowerCase();
+const shownUrl = (url) => url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+
+/** Every typed word has to be there. A word start counts more than its middle. */
+function score(words, title, extra = "") {
+  const [a, b] = [plain(title), plain(extra)];
+  let total = 0;
+  for (const w of words) {
+    const at = a.indexOf(w);
+    if (at === 0) total += 4;
+    else if (at > 0) total += /[\p{L}\p{N}]/u.test(a[at - 1]) ? 2 : 3;
+    else if (b.includes(w)) total += 1;
+    else return 0;
+  }
+  return total;
+}
 
 function best(kind, rows) {
   return rows.filter((r) => r.score > 0).sort((a, b) => b.score - a.score).slice(0, LIMITS[kind]).map((r) => ({ kind, ...r }));
@@ -16,7 +32,7 @@ function best(kind, rows) {
 
 /** `actions` is a list of `{ title, icon, run, words }`. `words` are other names for the same thing. */
 export async function find(text, ownTab, actions = []) {
-  const words = wordsOf(text);
+  const words = plain(text).split(/\s+/).filter(Boolean);
   if (!words.length) return [];
   // One silent source must not hide the others.
   const [tabs, folders, boards, cards, archive, books, media, kept, pages] = await Promise.all([
