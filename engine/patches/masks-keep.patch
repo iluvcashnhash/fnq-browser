@@ -1,0 +1,227 @@
+Masks live in containers: keeps them in the profile and tells the engine which tab wears which.
+
+--- a/brave/components/containers/core/browser/BUILD.gn
++++ b/brave/components/containers/core/browser/BUILD.gn
+@@ -39,6 +39,7 @@ static_library("browser") {
+     "//base",
+     "//base/version_info",
+     "//brave/components/containers/core/common",
++    "//components/fnq_mask",
+     "//components/strings:components_strings",
+     "//components/keyed_service/core",
+     "//components/pref_registry",
+--- a/brave/components/containers/core/browser/containers_service.cc
++++ b/brave/components/containers/core/browser/containers_service.cc
+@@ -5,6 +5,7 @@
+ 
+ #include "brave/components/containers/core/browser/containers_service.h"
+ 
++#include <algorithm>
+ #include <utility>
+ #include <variant>
+ #include <vector>
+@@ -16,12 +17,16 @@
+ #include "base/logging.h"
+ #include "base/types/to_address.h"
+ #include "brave/components/containers/core/browser/containers_service_observer.h"
++#include "brave/components/containers/core/browser/default_containers_list.h"
+ #include "brave/components/containers/core/browser/pref_names.h"
+ #include "brave/components/containers/core/browser/prefs.h"
+ #include "brave/components/containers/core/browser/temporary_container.h"
+ #include "brave/components/containers/core/browser/unknown_container.h"
+ #include "brave/components/containers/core/mojom/containers.mojom.h"
++#include "components/fnq_mask/mask.h"
+ #include "components/prefs/pref_service.h"
++#include "components/prefs/scoped_user_pref_update.h"
++#include "third_party/skia/include/core/SkColor.h"
+ 
+ namespace containers {
+ 
+@@ -98,6 +103,46 @@ mojom::ContainerPtr ContainersService::GetOrCreateTemporaryContainerByName(
+   return container;
+ }
+ 
++bool ContainersService::PutMaskContainer(std::string_view id,
++                                         std::string_view name,
++                                         uint32_t color,
++                                         bool temporary) {
++  if (orphaned_containers_pending_removal_.contains(id)) {
++    return false;
++  }
++
++  // Tabs show only these colors, and any other as grey.
++  const SkColor wanted = SkColorSetA(color, SK_AlphaOPAQUE);
++  const auto distance = [&](SkColor one) {
++    const int r = SkColorGetR(one) - SkColorGetR(wanted);
++    const int g = SkColorGetG(one) - SkColorGetG(wanted);
++    const int b = SkColorGetB(one) - SkColorGetB(wanted);
++    return r * r + g * g + b * b;
++  };
++  auto container = mojom::Container::New(
++      std::string(id), std::string(name), mojom::Icon::kPrivate,
++      *std::ranges::min_element(kContainerBackgroundColors, {}, distance));
++
++  // Kept in both lists: the cleanup looks for data only in this one.
++  SetLocallyUsedContainerToPrefs(container, *prefs_);
++
++  auto containers = GetContainersFromPrefs(*prefs_);
++  const auto found =
++      std::ranges::find(containers, container->id, &mojom::Container::id);
++  if (temporary) {
++    if (found == containers.end()) {
++      return true;
++    }
++    containers.erase(found);
++  } else if (found == containers.end()) {
++    containers.push_back(std::move(container));
++  } else {
++    *found = std::move(container);
++  }
++  SetContainersToPrefs(containers, *prefs_);
++  return true;
++}
++
+ mojom::ContainerPtr ContainersService::GetRuntimeContainerById(
+     std::string_view id) const {
+   if (auto container = GetContainerFromPrefs(*prefs_, id)) {
+@@ -299,6 +344,9 @@ void ContainersService::OnContainerStorageDeleted(const std::string& id,
+   // used-container snapshot from the prefs to forget about it forever.
+   if (!GetContainerFromPrefs(*prefs_, id)) {
+     RemoveLocallyUsedContainerFromPrefs(id, *prefs_);
++    if (prefs_->GetDict(fnq_mask::kMasksPref).contains(id)) {
++      ScopedDictPrefUpdate(&*prefs_, fnq_mask::kMasksPref)->Remove(id);
++    }
+   }
+ }
+ 
+--- a/brave/components/containers/core/browser/containers_service.h
++++ b/brave/components/containers/core/browser/containers_service.h
+@@ -6,6 +6,8 @@
+ #ifndef BRAVE_COMPONENTS_CONTAINERS_CORE_BROWSER_CONTAINERS_SERVICE_H_
+ #define BRAVE_COMPONENTS_CONTAINERS_CORE_BROWSER_CONTAINERS_SERVICE_H_
+ 
++#include <stdint.h>
++
+ #include <memory>
+ #include <optional>
+ #include <string>
+@@ -81,6 +83,15 @@ class ContainersService : public KeyedService {
+   mojom::ContainerPtr GetOrCreateTemporaryContainerByName(
+       std::string_view name);
+ 
++  // FnQ: makes the container that a mask lives in, or gives it another name and
++  // color. A lasting one is among the containers of the person. A temporary one
++  // is not, so its data goes once no tab needs it. Fails while the data of this
++  // container is being deleted.
++  bool PutMaskContainer(std::string_view id,
++                        std::string_view name,
++                        uint32_t color,
++                        bool temporary);
++
+   // Returns the runtime container with the given `id`. Runtime containers are
+   // containers that are currently in use by the user. This can be a synced
+   // container or a removed, but still used container.
+--- a/brave/components/containers/core/browser/prefs_registration.cc
++++ b/brave/components/containers/core/browser/prefs_registration.cc
+@@ -11,6 +11,7 @@
+ #include "brave/components/containers/core/browser/pref_names.h"
+ #include "brave/components/containers/core/browser/prefs.h"
+ #include "brave/components/containers/core/common/features.h"
++#include "components/fnq_mask/mask.h"
+ #include "components/pref_registry/pref_registry_syncable.h"
+ 
+ namespace containers {
+@@ -36,6 +37,7 @@ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
+       user_prefs::PrefRegistrySyncable::SYNCABLE_PREF);
+   registry->RegisterDictionaryPref(prefs::kLocallyUsedContainers);
+   registry->RegisterDictionaryPref(prefs::kNewTabTarget);
++  registry->RegisterDictionaryPref(fnq_mask::kMasksPref);
+ }
+ 
+ }  // namespace containers
+--- a/chrome/browser/BUILD.gn
++++ b/chrome/browser/BUILD.gn
+@@ -1360,6 +1360,7 @@ source_set("core") {
+     "//components/facilitated_payments/core/mojom:facilitated_payments_agent_mojom",
+     "//components/feature_engagement/public:feature_constants",
+     "//components/feed:feature_list",
++    "//components/fnq_mask:browser",
+     "//components/guest_view/browser",
+     "//components/headless/select_file_dialog",
+     "//components/heap_profiling/in_process",
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -289,6 +289,7 @@
+ #include "components/error_page/common/error.h"
+ #include "components/error_page/common/error_page_switches.h"
+ #include "components/error_page/common/localized_error.h"
++#include "components/fnq_mask/masks.h"
+ #include "components/google/core/common/google_switches.h"
+ #include "components/google/core/common/google_util.h"
+ #include "components/guest_view/browser/guest_view_base.h"
+@@ -1891,6 +1892,12 @@ bool ChromeContentBrowserClient::ShouldUseDefaultHostZoomMapForStoragePartition(
+   return ShouldInheritStoragePartition(partition_config);
+ }
+ 
++const fnq_mask::Mask* ChromeContentBrowserClient::GetFnqMask(
++    content::BrowserContext* browser_context,
++    const content::StoragePartitionConfig& partition_config) {
++  return fnq_mask::Masks::Of(browser_context, partition_config);
++}
++
+ std::unique_ptr<content::WebContentsViewDelegate>
+ ChromeContentBrowserClient::GetWebContentsViewDelegate(
+     content::WebContents* web_contents) {
+--- a/chrome/browser/chrome_content_browser_client.h
++++ b/chrome/browser/chrome_content_browser_client.h
+@@ -213,6 +213,9 @@ class ChromeContentBrowserClient : public content::ContentBrowserClient {
+       const content::StoragePartitionConfig& partition_config) override;
+   bool ShouldUseDefaultHostZoomMapForStoragePartition(
+       const content::StoragePartitionConfig& partition_config) override;
++  const fnq_mask::Mask* GetFnqMask(
++      content::BrowserContext* browser_context,
++      const content::StoragePartitionConfig& partition_config) override;
+   std::unique_ptr<content::WebContentsViewDelegate> GetWebContentsViewDelegate(
+       content::WebContents* web_contents) override;
+   void RenderProcessWillLaunch(content::RenderProcessHost* host) override;
+--- a/content/public/browser/content_browser_client.cc
++++ b/content/public/browser/content_browser_client.cc
+@@ -823,6 +823,12 @@ bool ContentBrowserClient::ShouldUseDefaultHostZoomMapForStoragePartition(
+   return false;
+ }
+ 
++const fnq_mask::Mask* ContentBrowserClient::GetFnqMask(
++    BrowserContext* browser_context,
++    const StoragePartitionConfig& partition_config) {
++  return nullptr;
++}
++
+ bool ContentBrowserClient::IsWidevineAllowed(RenderFrameHost& frame) {
+   return true;
+ }
+--- a/content/public/browser/content_browser_client.h
++++ b/content/public/browser/content_browser_client.h
+@@ -157,6 +157,10 @@ class GeolocationSystemPermissionManager;
+ class LocationProvider;
+ }  // namespace device
+ 
++namespace fnq_mask {
++struct Mask;
++}  // namespace fnq_mask
++
+ namespace gfx {
+ class ImageSkia;
+ class Size;
+@@ -1224,6 +1228,12 @@ class CONTENT_EXPORT ContentBrowserClient {
+   virtual bool ShouldUseDefaultHostZoomMapForStoragePartition(
+       const StoragePartitionConfig& partition_config);
+ 
++  // FnQ: the mask that pages in |partition_config| wear, or null. It lives as
++  // long as |browser_context|, and only its proxy can change.
++  virtual const fnq_mask::Mask* GetFnqMask(
++      BrowserContext* browser_context,
++      const StoragePartitionConfig& partition_config);
++
+   // Allows the embedder to provide settings that determine if generated code
+   // can be cached and the amount of disk space used for caching generated code.
+   virtual GeneratedCodeCacheSettings GetGeneratedCodeCacheSettings(

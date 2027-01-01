@@ -1,0 +1,49 @@
+# Copyright 2027 The fnq Authors
+# You can use, redistribute, and/or modify this source code under
+# the terms of the GPL-3.0 license that can be found in the LICENSE file.
+
+# What sites are told in a tab with a mask. The browser and blink read it with
+# the same code.
+static_library("fnq_mask") {
+  sources = [
+    "mask.cc",
+    "mask.h",
+  ]
+  public_deps = [ "//base" ]
+  deps = [ "//third_party/icu" ]
+}
+
+static_library("user_agent") {
+  sources = [
+    "user_agent.cc",
+    "user_agent.h",
+  ]
+  public_deps = [
+    ":fnq_mask",
+    "//third_party/blink/public/common:headers",
+  ]
+  deps = [
+    "//base",
+    "//components/embedder_support:user_agent",
+    "//components/version_info",
+  ]
+}
+
+static_library("browser") {
+  sources = [
+    "masks.cc",
+    "masks.h",
+  ]
+  public_deps = [
+    ":fnq_mask",
+    "//base",
+  ]
+  deps = [
+    "//brave/components/containers/content/browser",
+    "//brave/components/containers/core/common",
+    "//components/prefs",
+    "//components/user_prefs",
+    "//components/version_info",
+    "//content/public/browser",
+  ]
+}
