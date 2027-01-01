@@ -19,7 +19,11 @@ function pocket(folder) {
   const child = spawn(program, [folder], { stdio: ["pipe", "pipe", "inherit"] });
   const waiting = [];
   createInterface({ input: child.stdout }).on("line", (line) => waiting.shift()(JSON.parse(line)));
-  const ask = (request) => new Promise((done) => { waiting.push(done); child.stdin.write(`${JSON.stringify(request)}\n`); });
+  const ask = (request) => new Promise((done, fail) => {
+    const late = setTimeout(() => fail(new Error(`the phone does not answer: ${JSON.stringify(request).slice(0, 40)}`)), 60_000);
+    waiting.push((answer) => { clearTimeout(late); done(answer); });
+    child.stdin.write(`${JSON.stringify(request)}\n`);
+  });
   return {
     ask,
     stop: () => child.kill(),
@@ -226,6 +230,27 @@ test("before much goes the owner is asked, and every answer does what it says", 
   await step().locator("[data-answer=keep]").click();
   assert.equal((await again).error, undefined);
   assert.deepEqual(await counts("MANYSTOP"), [30, 30]);
+});
+
+test("a window that closes late does not answer the next question", async () => {
+  // A browser tells of a closed window with the next picture that it draws. On a slow computer another question is there by then.
+  await step().evaluate((d) => d.addEventListener("close", (e) => {
+    if (e.late) return;
+    e.stopImmediatePropagation();
+    setTimeout(() => { d.dispatchEvent(Object.assign(new Event("close"), { late: true })); globalThis.closedLate = (globalThis.closedLate ?? 0) + 1; }, 700);
+  }, true));
+  const first = throwAway("LATE");
+  await step().locator("[data-answer=stop]").click();
+  assert.equal((await first).error.code, "meet_stopped");
+  const again = phone.ask({ exchange: true });
+  await step().locator("[data-answer=keep]").waitFor();
+  await until(() => page.evaluate(() => globalThis.closedLate === 1), "the first window is told as closed");
+  await step().locator("[data-answer=keep]").click();
+  assert.equal((await again).error, undefined);
+  assert.deepEqual(await counts("LATE"), [30, 30]);
+  await until(() => page.evaluate(() => globalThis.closedLate === 2), "the second one too");
+  await page.reload();
+  await settings();
 });
 
 test("a question that nobody sees comes as a notification, and a page that goes away means no", async () => {

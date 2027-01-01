@@ -73,6 +73,8 @@ function open(what, title, ...inside) {
   if (!step.open) step.showModal();
 }
 step.addEventListener("close", () => {
+  // The browser tells this with its next picture. By then the window may show something else, and that is not closed.
+  if (step.open) return;
   const { until, question } = shown;
   forget();
   if (until) attempt(() => ask("phone_uninvite"))();
@@ -97,7 +99,8 @@ function follow() {
     else if (Date.now() > until - 1000) toast(t("phoneLate"));
   }
   if (shown.question && state.question?.id !== shown.question) leave();
-  if (state.question && !shown.question && document.querySelector("#options").open) question(state.question);
+  if (!state.question) answered = 0; // a program that has started anew counts from the beginning
+  if (state.question && !shown.question && state.question.id !== answered && document.querySelector("#options").open) question(state.question);
 }
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -133,7 +136,12 @@ async function invite() {
   await load();
 }
 
-const answer = (id, said) => attempt(async () => { await host("phone_answer", { id, answer: said }); await load(); })();
+let answered = 0;
+const answer = (id, said) => attempt(async () => {
+  answered = id;
+  await host("phone_answer", { id, answer: said });
+  await load();
+})();
 
 function question({ id, name, here, there }) {
   if (shown.until) ask("phone_uninvite").catch((e) => console.warn("fnq:", e.code, e.message)); // nobody sees that code any more

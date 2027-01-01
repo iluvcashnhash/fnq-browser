@@ -469,11 +469,11 @@ impl Desk {
         drop(now);
         (self.world.tell)(json!({ "event": "phone", "ask": { "name": question.name } }));
         let answer = loop {
-            let now = self.wait(lock(&self.now), Duration::from_secs(1));
+            let now = lock(&self.now);
             if let Some(answer) = now.asked.as_ref().and_then(|a| a.answer) {
                 break answer;
             }
-            drop(now);
+            drop(self.wait(now, Duration::from_secs(1)));
             if Instant::now() >= end || has_gone(stream) {
                 break Answer::Stop;
             }
