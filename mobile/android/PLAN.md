@@ -1,7 +1,5 @@
 # FnQ for Android (A1): plan
 
-> **For agentic workers:** carried out in one session with superpowers:executing-plans, test first. Steps use checkboxes.
-
 **Goal:** a private browser with FnQ's folders and boards on Android, built and tried at GitHub only.
 
 **Architecture:** two Gradle modules. `:logic` is plain Kotlin without Android: what the core is asked, tabs, history, addresses, icons, the sky. `:app` is Compose around GeckoView. fnq's own page (the board) lives in a built-in extension and reaches the core through one door, `Bridge`, which checks who asks.
