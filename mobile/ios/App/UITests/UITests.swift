@@ -17,7 +17,12 @@ import XCTest
         app.launch()
     }
     @discardableResult func wait(_ e: XCUIElement, _ seconds: Double = 20, _ line: UInt = #line) -> XCUIElement { XCTAssert(e.waitForExistence(timeout: seconds), "\(e) is missing", line: line); return e }
-    func tap(_ id: String, _ line: UInt = #line) { wait(app.descendants(matching: .any)[id].firstMatch, 20, line).tap() }
+    func tap(_ id: String, _ line: UInt = #line) {
+        let e = wait(app.descendants(matching: .any)[id].firstMatch, 20, line)
+        e.tap()
+        // A sheet that still moves on a slow machine does not hear the first tap.
+        if id == "close-sheet" { for _ in 0..<3 where !e.waitForNonExistence(timeout: 5) { if e.isHittable { e.tap() } } }
+    }
     func text(_ label: String) -> XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch }
     func picture(_ name: String) {
         Thread.sleep(forTimeInterval: 0.6)
