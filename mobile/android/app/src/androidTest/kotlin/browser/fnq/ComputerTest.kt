@@ -205,6 +205,24 @@ class ComputerTest {
         assertNull(Phone.main { browser.notice }); assertNull(link.ended)
     }
 
+    @Test fun the_open_board_draws_what_has_come() {
+        Phone.start()
+        pair()
+        val stars = Phone.fnq { it.folders() }.single()
+        Phone.main { browser.go(Place.OnBoard(stars.id)) }
+        Phone.canvas(); Thread.sleep(2_000)
+        fun drawn() = Phone.points(Phone.find(Phone.tag("canvas")).visibleBounds)
+        val before = drawn()
+        Thread.sleep(1_000)
+        assertEquals("the board stands still", before, drawn())
+        for (card in Desk.fnq.cards(stars.id).take(4)) Desk.fnq.trashCard(card.id)
+        Desk.listen()
+        Phone.main { browser.meeting!!.exchange(browser.link.computers.single()) }
+        Phone.until("the exchange is done and its line has gone") { link.running == null && (link.ended as? Ended.Done)?.what?.removed == 4L && Phone.main { browser.notice } == null }
+        Phone.until("the board is drawn anew") { drawn() != before }
+        Phone.picture("board-after-exchange")
+    }
+
     @Test fun what_is_being_written_stays() {
         Phone.start()
         pair()

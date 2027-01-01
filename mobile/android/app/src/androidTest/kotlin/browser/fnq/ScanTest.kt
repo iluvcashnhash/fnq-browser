@@ -2,7 +2,9 @@ package browser.fnq
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Until
 import browser.fnq.logic.Ended
+import java.util.regex.Pattern
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,12 +19,18 @@ class ScanTest {
         Phone.start()
         Phone.main { browser.go(Place.Connect) }
         fun ask() { Phone.reach(Phone.tag("scan-code")); Phone.press(Phone.tag("scan-code")) }
+        /** Android does not hear a finger on its question while it is still moving in. */
+        fun answer(button: String) {
+            val at = By.res(Pattern.compile(".*:id/$button"))
+            Phone.find(at)
+            repeat(3) { Phone.device.findObject(at)?.click(); if (Phone.device.wait(Until.gone(at), 4_000)) return }
+        }
         ask()
-        Phone.press(By.res(java.util.regex.Pattern.compile(".*:id/permission_deny_button")))
+        answer("permission_deny_button")
         Phone.reach(Phone.line(R.string.scan_refused))
         Phone.picture("$mark-8-scan-refused")
         ask()
-        Phone.press(By.res(java.util.regex.Pattern.compile(".*:id/permission_allow_foreground_only_button")))
+        answer("permission_allow_foreground_only_button")
         Phone.find(Phone.tag("scan"))
         // The code is read at once, so there is little time for pictures.
         for (n in 1..2) Phone.picture("$mark-8-scan-$n")

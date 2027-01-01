@@ -64,12 +64,14 @@ object Phone {
         find(tag("canvas"))
         until("something is seen on the canvas") { colours(find(tag("canvas")).visibleBounds) > 2 }
     }
-    private fun colours(at: Rect): Int {
-        val whole = test.uiAutomation.takeScreenshot() ?: return 0
-        val seen = HashSet<Int>()
+    private fun colours(at: Rect) = points(at).toSet().size
+    /** What is drawn in a part of the screen, every seventh point of it. */
+    fun points(at: Rect): List<Int> {
+        val whole = test.uiAutomation.takeScreenshot() ?: return emptyList()
+        val seen = ArrayList<Int>()
         for (y in at.top until minOf(at.bottom, whole.height) step 7) for (x in at.left until minOf(at.right, whole.width) step 7) seen += whole.getPixel(x, y)
         whole.recycle()
-        return seen.size
+        return seen
     }
     fun boardAsList() { canvas(); press(named(R.string.more)); press(line(R.string.as_list)); find(tag("cards")) }
     fun open(url: String) = start(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
