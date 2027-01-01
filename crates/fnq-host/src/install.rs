@@ -86,6 +86,11 @@ pub fn bundle(app: &Path) -> io::Result<()> {
         let built = current.with_file_name(name);
         fs::copy(&built, programs.join(name)).map_err(|e| io::Error::other(format!("{}: {e}", built.display())))?;
     }
+    // The one for VPN is built apart. The programs for tests come without it.
+    let tunnel = current.with_file_name("fnq-tunnel");
+    if tunnel.exists() {
+        fs::copy(&tunnel, programs.join("fnq-tunnel"))?;
+    }
     put_inside(&programs, 0o755)?;
     // The browser finds the program from here, wherever the app lies.
     let text = json!({

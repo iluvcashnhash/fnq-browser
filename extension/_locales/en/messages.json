@@ -2019,13 +2019,166 @@
     "message": "Your IP address is still the real one and shows where you are. Choose a VPN in the same country."
   },
   "maskAll": {
-    "message": "Open all new tabs like this"
+    "message": "Keep this choice for new tabs"
   },
   "privacyBlocked": {
     "message": "Stopped today: ads and trackers"
   },
   "maskRandomSeen": {
     "message": "Place, language and computer are chosen anew for every tab and fit each other. With a VPN the place is in the country of the server."
+  },
+  "maskLink": {
+    "message": "Open link with a mask"
+  },
+  "maskEdit": {
+    "message": "Change the mask"
+  },
+  "maskActions": {
+    "message": "Actions for the mask $1"
+  },
+  "maskRemove": {
+    "message": "Delete the mask $1?"
+  },
+  "maskRemoveText": {
+    "message": "Open tabs that wear it stay as they are."
+  },
+  "maskEditNote": {
+    "message": "With other data it is another person: with new cookies and no sign-ins from before."
+  },
+  "maskComputer": {
+    "message": "Computer"
+  },
+  "maskOwn": {
+    "message": "My own"
+  },
+  "maskMore": {
+    "message": "All data"
+  },
+  "maskDice": {
+    "message": "At random"
+  },
+  "maskNoPlace": {
+    "message": "Refuse sites"
+  },
+  "maskWrong": {
+    "message": "This is not written as browsers do."
+  },
+  "maskField_name": {
+    "message": "Name"
+  },
+  "maskField_timezone": {
+    "message": "Time zone"
+  },
+  "maskField_languages": {
+    "message": "Languages"
+  },
+  "maskField_location": {
+    "message": "Latitude and longitude"
+  },
+  "maskField_os": {
+    "message": "System"
+  },
+  "maskField_osVersion": {
+    "message": "Version of the system"
+  },
+  "maskField_chrome": {
+    "message": "Version of the browser"
+  },
+  "maskField_screen": {
+    "message": "Screen"
+  },
+  "maskField_cores": {
+    "message": "Processor cores"
+  },
+  "maskField_memory": {
+    "message": "Memory"
+  },
+  "maskField_vendor": {
+    "message": "Maker of the graphics card"
+  },
+  "maskField_renderer": {
+    "message": "Graphics card"
+  },
+  "maskOdd_gpu": {
+    "message": "This graphics card does not fit the system."
+  },
+  "maskOdd_cores": {
+    "message": "Computers with this card usually have another number of cores."
+  },
+  "maskOdd_screen": {
+    "message": "This screen is unusual for such a computer."
+  },
+  "maskOdd_chrome": {
+    "message": "Sites can notice another version of the browser."
+  },
+  "maskOdd_languages": {
+    "message": "The language is unusual for this time zone."
+  },
+  "maskOdd_location": {
+    "message": "The place does not fit the time zone."
+  },
+  "vpnPaste": {
+    "message": "Link or settings of a server"
+  },
+  "vpnPasteAbout": {
+    "message": "Paste a link from your VPN (vless, vmess, trojan, ss, hysteria2, tuic, socks5 and others), a list of links, or a file of WireGuard or AmneziaWG. Keys are kept encrypted on this computer."
+  },
+  "vpnFile": {
+    "message": "From a file"
+  },
+  "vpnAdded": {
+    "message": "Servers added: $1"
+  },
+  "vpnSomeAdded": {
+    "message": "Servers added: $1. Not usable: $2"
+  },
+  "vpnRemove": {
+    "message": "Delete $1"
+  },
+  "vpnRemoveText": {
+    "message": "Tabs that go through it stay without a network until you choose another one."
+  },
+  "vpnGone": {
+    "message": "Deleted server"
+  },
+  "vpnOpen": {
+    "message": "This server is not protected: others can see the traffic on its way there."
+  },
+  "error_vpn_link": {
+    "message": "This does not look like a link or settings of a VPN."
+  },
+  "error_vpn_kind": {
+    "message": "fnq does not know this kind of VPN."
+  },
+  "error_vpn_address": {
+    "message": "The address of the server is wrong."
+  },
+  "error_vpn_key": {
+    "message": "A key or password is missing."
+  },
+  "error_vpn_transport": {
+    "message": "The server uses a transport that fnq does not have."
+  },
+  "error_vpn_plugin": {
+    "message": "fnq cannot use Shadowsocks with plugins."
+  },
+  "error_vpn_file": {
+    "message": "The file needs one section Interface and one Peer, with keys."
+  },
+  "error_vpn_amnezia_key": {
+    "message": "fnq cannot read a vpn:// key yet. Export a .conf file for AmneziaWG in the Amnezia app and add that."
+  },
+  "error_vpn_gone": {
+    "message": "This server was deleted. Choose another one, or open without a VPN."
+  },
+  "error_vpn_failed": {
+    "message": "The VPN did not start. Check the settings of the server."
+  },
+  "error_vpn_missing": {
+    "message": "This browser lacks the program for VPN."
+  },
+  "error_mask_many": {
+    "message": "There are too many masks. Delete some."
   },
   "uploadTitle": {
     "message": "Clean uploads"

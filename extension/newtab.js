@@ -16,6 +16,7 @@ import { shelf } from "./lib/shelf.js";
 import { askGoal } from "./lib/goal-button.js";
 import { toggleColumns } from "./lib/pick-columns.js";
 import { fling } from "./lib/home-alive.js";
+import { openAddress } from "./lib/mask/home.js";
 import "./lib/home.js";
 import "./lib/sky-line.js";
 import "./lib/links.js";
@@ -36,7 +37,7 @@ form.addEventListener("submit", attempt(async (e) => {
   const text = field.value;
   if (!text.trim()) return field.focus();
   if (at >= 0) return go(hits[at]);
-  if (!noting()) { fling(); return chrome.tabs.update({ url: typedUrl(text) }); }
+  if (!noting()) { fling(); return openAddress(typedUrl(text)); }
   const { board } = await send({ action: "note", windowId, text });
   field.value = "";
   suggest();
@@ -117,7 +118,7 @@ async function go(hit) {
   if (hit.thing && !hit.url) return host("shelf_open", { id: hit.thing.id });
   if (!hit.url) return host("item_open", { folder: hit.folder, item: hit.item });
   fling();
-  return chrome.tabs.update({ url: hit.url });
+  return openAddress(hit.url);
 }
 
 function toBoard(board, card) {

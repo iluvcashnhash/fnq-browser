@@ -89,6 +89,8 @@ fn main() -> ExitCode {
         ["install"] => install::install(None),
         ["install", "--profile", dir] => install::install(Some(dir.into())),
         ["bundle", app] => install::bundle(app.as_ref()),
+        #[cfg(target_os = "macos")]
+        ["check-tunnel"] => tunnel::check(),
         ["uninstall"] => install::uninstall(None),
         ["uninstall", "--profile", dir] => install::uninstall(Some(dir.into())),
         [origin, ..] if origin == format!("chrome-extension://{EXTENSION_ID}/") => serve(),

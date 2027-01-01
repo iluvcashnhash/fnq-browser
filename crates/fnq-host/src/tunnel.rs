@@ -120,16 +120,28 @@ fn command() -> io::Result<Command> {
     Ok(c)
 }
 
+/// Whether the program starts while it is shut in. It talks to nobody for that: the server is made up.
+pub fn check() -> io::Result<()> {
+    let made_up = br#"{"kind":"vless","host":"127.0.0.1","port":9,"user":"b831381d-6324-4d53-ad4f-8cda48b30811"}"#;
+    let running = launch(made_up, || {}).map_err(|e| io::Error::other(e.message))?;
+    std::net::TcpStream::connect(("127.0.0.1", running.port)).map(drop)
+}
+
 fn start(out: &Output, server: &str) -> Result<Running, Failure> {
-    let line = servers::for_tunnel(&open_store()?, server)?;
+    let out = Arc::clone(out);
+    launch(&servers::for_tunnel(&open_store()?, server)?, move || {
+        let _ = announce(&out, "tunnel");
+    })
+}
+
+fn launch(line: &[u8], ended: impl FnOnce() + Send + 'static) -> Result<Running, Failure> {
     let missing = |e: io::Error| if e.kind() == io::ErrorKind::NotFound { Failure { code: "vpn_missing", message: e.to_string() } } else { storage(e) };
     let mut child = command().map_err(missing)?.env_clear().stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().map_err(missing)?;
     let (Some(mut input), Some(output)) = (child.stdin.take(), child.stdout.take()) else {
         return Err(Failure { code: "vpn_failed", message: "no way to talk to the tunnel".into() });
     };
-    let written = input.write_all(&line).and_then(|()| input.write_all(b"\n")).and_then(|()| input.flush());
+    let written = input.write_all(line).and_then(|()| input.write_all(b"\n")).and_then(|()| input.flush());
     let (said, hears) = channel();
-    let (out, ours) = (Arc::clone(out), child.id());
     std::thread::spawn(move || {
         let mut lines = BufReader::new(output).lines();
         let first = lines.next().and_then(Result::ok);
@@ -138,8 +150,7 @@ fn start(out: &Output, server: &str) -> Result<Running, Failure> {
         // It says nothing more. The end of this is the end of the program, and the tabs then need another one.
         for _ in lines {}
         if worked {
-            eprintln!("fnq-host: tunnel {ours} has ended");
-            let _ = announce(&out, "tunnel");
+            ended();
         }
     });
     let answer = written.ok().and_then(|()| hears.recv_timeout(PATIENCE).ok().flatten()).and_then(|l| serde_json::from_str::<Value>(&l).ok());

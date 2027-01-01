@@ -2019,13 +2019,166 @@
     "message": "IP-адрес пока настоящий, и по нему видно, где ты. Выбери VPN в той же стране."
   },
   "maskAll": {
-    "message": "Так открывать все новые вкладки"
+    "message": "Запомнить выбор для новых вкладок"
   },
   "privacyBlocked": {
     "message": "Остановлено сегодня: реклама и слежка"
   },
   "maskRandomSeen": {
     "message": "Место, язык и компьютер выбираются заново для каждой вкладки и подходят друг другу. С VPN место будет в стране сервера."
+  },
+  "maskLink": {
+    "message": "Открыть ссылку с маской"
+  },
+  "maskEdit": {
+    "message": "Изменить маску"
+  },
+  "maskActions": {
+    "message": "Действия с маской $1"
+  },
+  "maskRemove": {
+    "message": "Удалить маску $1?"
+  },
+  "maskRemoveText": {
+    "message": "Открытые вкладки с ней останутся как есть."
+  },
+  "maskEditNote": {
+    "message": "Если изменить данные, это будет уже другой человек: с новыми cookies и без прежних входов."
+  },
+  "maskComputer": {
+    "message": "Компьютер"
+  },
+  "maskOwn": {
+    "message": "Своё"
+  },
+  "maskMore": {
+    "message": "Все данные"
+  },
+  "maskDice": {
+    "message": "Случайно"
+  },
+  "maskNoPlace": {
+    "message": "Отказывать сайтам"
+  },
+  "maskWrong": {
+    "message": "Так сайт эти данные не примет."
+  },
+  "maskField_name": {
+    "message": "Название"
+  },
+  "maskField_timezone": {
+    "message": "Часовой пояс"
+  },
+  "maskField_languages": {
+    "message": "Языки"
+  },
+  "maskField_location": {
+    "message": "Широта и долгота"
+  },
+  "maskField_os": {
+    "message": "Система"
+  },
+  "maskField_osVersion": {
+    "message": "Версия системы"
+  },
+  "maskField_chrome": {
+    "message": "Версия браузера"
+  },
+  "maskField_screen": {
+    "message": "Экран"
+  },
+  "maskField_cores": {
+    "message": "Ядра процессора"
+  },
+  "maskField_memory": {
+    "message": "Память"
+  },
+  "maskField_vendor": {
+    "message": "Производитель видеокарты"
+  },
+  "maskField_renderer": {
+    "message": "Видеокарта"
+  },
+  "maskOdd_gpu": {
+    "message": "Такая видеокарта не подходит к этой системе."
+  },
+  "maskOdd_cores": {
+    "message": "С такой видеокартой обычно другое число ядер."
+  },
+  "maskOdd_screen": {
+    "message": "Этот экран необычен для такого компьютера."
+  },
+  "maskOdd_chrome": {
+    "message": "Другую версию браузера сайт может распознать."
+  },
+  "maskOdd_languages": {
+    "message": "Язык необычен для этого часового пояса."
+  },
+  "maskOdd_location": {
+    "message": "Место не сходится с часовым поясом."
+  },
+  "vpnPaste": {
+    "message": "Ссылка или настройки сервера"
+  },
+  "vpnPasteAbout": {
+    "message": "Вставь ссылку от своего VPN (vless, vmess, trojan, ss, hysteria2, tuic, socks5 и другие), список ссылок или файл WireGuard либо AmneziaWG. Ключи хранятся зашифрованными на этом компьютере."
+  },
+  "vpnFile": {
+    "message": "Из файла"
+  },
+  "vpnAdded": {
+    "message": "Добавлено серверов: $1"
+  },
+  "vpnSomeAdded": {
+    "message": "Добавлено серверов: $1. Не подошло: $2"
+  },
+  "vpnRemove": {
+    "message": "Удалить $1"
+  },
+  "vpnRemoveText": {
+    "message": "Вкладки, которые идут через него, останутся без сети, пока не выберешь другой."
+  },
+  "vpnGone": {
+    "message": "Сервер удалён"
+  },
+  "vpnOpen": {
+    "message": "Этот сервер не защищён: по дороге к нему трафик могут увидеть другие."
+  },
+  "error_vpn_link": {
+    "message": "Не похоже на ссылку или настройки VPN."
+  },
+  "error_vpn_kind": {
+    "message": "Такой вид VPN fnq не знает."
+  },
+  "error_vpn_address": {
+    "message": "В ссылке неверный адрес сервера."
+  },
+  "error_vpn_key": {
+    "message": "В ссылке не хватает ключа или пароля."
+  },
+  "error_vpn_transport": {
+    "message": "Сервер использует способ связи, которого fnq не умеет."
+  },
+  "error_vpn_plugin": {
+    "message": "Shadowsocks с плагинами fnq не умеет."
+  },
+  "error_vpn_file": {
+    "message": "В файле должны быть один раздел Interface и один Peer с ключами."
+  },
+  "error_vpn_amnezia_key": {
+    "message": "Ключ vpn:// fnq пока не читает. В приложении Amnezia выбери экспорт в формате AmneziaWG и добавь файл .conf."
+  },
+  "error_vpn_gone": {
+    "message": "Этот сервер удалён. Выбери другой или открывай без VPN."
+  },
+  "error_vpn_failed": {
+    "message": "VPN не запустился. Проверь настройки сервера."
+  },
+  "error_vpn_missing": {
+    "message": "В этом браузере нет программы для VPN."
+  },
+  "error_mask_many": {
+    "message": "Масок уже слишком много. Удали ненужные."
   },
   "uploadTitle": {
     "message": "Чистая загрузка"

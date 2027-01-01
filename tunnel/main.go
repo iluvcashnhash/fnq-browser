@@ -5,6 +5,9 @@
 // programs, and it says nothing about where people go.
 package main
 
+// The roots that come with the program. macOS would have its own only for a program that may ask other ones.
+//go:debug x509usefallbackroots=1
+
 import (
 	"bufio"
 	"context"
@@ -14,6 +17,8 @@ import (
 	"net"
 	"os"
 	"time"
+
+	_ "golang.org/x/crypto/x509roots/fallback"
 )
 
 // Longer than any server with its keys.

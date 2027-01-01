@@ -39,6 +39,9 @@ jobs:
       - run: node --test engine/tools/*.test.mjs
       - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST"
       - run: tools/package/programs.sh programs
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with: { go-version: "1.27.5", cache-dependency-path: tunnel/go.sum }
+      - run: tools/package/tunnel.sh programs
       # A mistake here must show before the long build, and not after it.
       - name: Try to put them into an app
         run: |

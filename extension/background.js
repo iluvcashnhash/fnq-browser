@@ -14,6 +14,7 @@ import * as helper from "./lib/helper.js";
 import * as eyes from "./lib/eyes.js";
 import { closeText, forgetText, showText } from "./lib/clear.js";
 import * as upload from "./lib/upload.js";
+import * as masks from "./lib/mask/keep.js";
 import * as pdf from "./lib/pdf.js";
 import * as video from "./lib/video.js";
 import * as reading from "./lib/reading.js";
@@ -471,6 +472,7 @@ const actions = {
   backup_restart: () => updates.reload(),
   update_ready: () => updates.ready(),
   update: () => updates.update(),
+  ...masks.actions,
   ...replay.actions,
   ...reshape.actions,
 };
@@ -530,6 +532,7 @@ chrome.runtime.onInstalled.addListener(async () => {
 });
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (marks.folderIn(info)) badge(marks.mark(request, marks.folderIn(info), tab));
+  if (/^mask-link /.test(info.menuItemId)) badgeOnError(masks.fromMenu(info, tab));
   if (info.menuItemId === "peek") badgeOnError(peek(info.linkUrl, tab.windowId));
   if (info.menuItemId === "columns") badgeOnError(openSmall(`columns.html?window=${tab.windowId}`, tab.windowId, { width: 500, height: 640 }));
   if (info.menuItemId === "gather") badgeOnError(columns.gather(tab.windowId));
@@ -541,6 +544,8 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === "save-quote") badge(saveQuote(info, tab));
   if (info.menuItemId === "read-aloud") readAloud(tab, info);
 });
+
+masks.start({ announce });
 
 /* ---------- the owner's own agents ---------- */
 

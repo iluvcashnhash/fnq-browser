@@ -38,7 +38,9 @@ jobs:
       - run: go mod verify
       - run: test -z "$(gofmt -l .)"
       - run: go vet -tags "$TAGS" .
-      - run: go test -tags "$TAGS" -ldflags "-checklinkname=0" -timeout 10m -v . 2>&1 | grep -vE '^=== '
+      # The made-up servers have a certificate that only the test knows.
+      - env: { GODEBUG: x509usefallbackroots=0 }
+        run: go test -tags "$TAGS" -ldflags "-checklinkname=0" -timeout 10m -v . 2>&1 | grep -vE '^=== '
 
   build:
     name: Build, ${{ matrix.os }}
