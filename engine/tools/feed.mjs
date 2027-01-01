@@ -46,6 +46,9 @@ const found = (feed, pattern, what) => feed.match(pattern)?.[1] ?? (() => { thro
 export const versionIn = (feed) => found(feed, /<sparkle:version>([^<]+)<\/sparkle:version>/, "version");
 
 /** The new feed. It holds one version, the newest. */
+/** The text as people read it. Comments are meant for our own tools, and the window of an update would show them. */
+const said = (notes) => notes.replace(/<!--[\s\S]*?-->\n?/g, "").trim();
+
 export function add({ image, version, url, system, notes = "", before = "", secret, key, date = new Date() }) {
   if (publicOf(secret) !== raw(key, "the public key").toString("base64")) throw new Error("the secret does not belong to the key in the browser");
   if (!url.startsWith("https://") && !url.startsWith("http://127.0.0.1:")) throw new Error(`${url} is not a safe address`);
@@ -61,7 +64,7 @@ export function add({ image, version, url, system, notes = "", before = "", secr
       <sparkle:version>${version}</sparkle:version>
       <sparkle:shortVersionString>${version}</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>${escape(system)}</sparkle:minimumSystemVersion>
-      <description sparkle:format="plain-text">${escape(notes.trim())}</description>
+      <description sparkle:format="plain-text">${escape(said(notes))}</description>
       <enclosure url="${escape(url)}" length="${image.length}" type="application/octet-stream" sparkle:edSignature="${sign(image, secret)}"/>
     </item>
   </channel>

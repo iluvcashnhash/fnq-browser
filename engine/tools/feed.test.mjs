@@ -37,6 +37,12 @@ test("a secret of another key, no secret and an address without https are refuse
   assert.throws(() => make({ url: "http://example.com/FnQ.dmg" }), /safe address/);
 });
 
+test("comments in the notes are not shown to people", () => {
+  const feed = make({ notes: "<!-- news: pdf, cross -->\nFaster\n<!-- two\nlines -->\nand safer" });
+  assert.match(feed, />Faster\nand safer<\/description>/);
+  assert.doesNotMatch(feed, /news:|lines/);
+});
+
 test("notes cannot break out of the feed", () => {
   const feed = make({ notes: 'Faster & safer <b>"now"</b></description><sparkle:version>9.9.9.9</sparkle:version>' });
   assert.equal(feed.match(/<sparkle:version>/g).length, 1);
