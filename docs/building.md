@@ -32,6 +32,7 @@ The files of the Russian voice are made by [`tools/silero/convert.py`](../tools/
 ```sh
 cargo test --workspace
 cargo build -p fnq-host -p fnq-scan -p fnq-clean -p fnq-voice -p fnq-book -p fnq-media --features fnq-host/insecure-test-key,fnq-voice/fake --target-dir target/e2e
+cargo build -p fnq-phone --example pocket --target-dir target/e2e
 cd tests/e2e && npm install && FNQ_CHROMIUM="/path/to/chromium" npm test
 ```
 

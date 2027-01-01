@@ -4,7 +4,7 @@ name: Linux and Windows
 
 on:
   push:
-    branches: [main, "release/**", feat/port-programs]
+    branches: [main, "release/**", feat/port-programs, feat/phone-desk]
   pull_request:
   workflow_dispatch:
 
@@ -33,7 +33,7 @@ jobs:
     runs-on: ${{ matrix.system }}
     timeout-minutes: 60
     env:
-      PACKAGES: -p fnq-core -p fnq-shut -p fnq-book -p fnq-host -p fnq-wire
+      PACKAGES: -p fnq-core -p fnq-shut -p fnq-book -p fnq-host -p fnq-wire -p fnq-meet
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with: { persist-credentials: false }
@@ -88,6 +88,7 @@ jobs:
         with: { persist-credentials: false }
       - run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST"
       - run: cargo build --locked -p fnq-host -p fnq-book --features fnq-host/insecure-test-key --target-dir target/e2e
+      - run: cargo build --locked -p fnq-phone --example pocket --target-dir target/e2e
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with: { node-version: 24 }
       - name: Get Chromium
