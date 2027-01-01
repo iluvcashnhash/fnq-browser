@@ -3,10 +3,11 @@
 // It reads one line of JSON from standard input, the server, and answers with the port of a SOCKS5 proxy on this
 // computer. It ends when standard input closes, so it never outlives the browser. It reads no files and starts no
 // programs, and it says nothing about where people go.
-package main
-
-// The roots that come with the program. macOS would have its own only for a program that may ask other ones.
+//
+// The roots for TLS come with it. macOS would lend its own only to a program that may ask others.
+//
 //go:debug x509usefallbackroots=1
+package main
 
 import (
 	"bufio"
