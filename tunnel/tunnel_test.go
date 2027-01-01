@@ -151,7 +151,7 @@ func rayServer(t *testing.T, in map[string]any) uint16 {
 		t.Fatal(err)
 	}
 	var free conf.OutboundDetourConfig
-	_ = json.Unmarshal([]byte(`{"protocol":"freedom","settings":{}}`), &free)
+	_ = json.Unmarshal([]byte(`{"protocol":"freedom","settings":{"finalRules":[{"action":"allow"}]}}`), &free)
 	out, err := free.Build()
 	if err != nil {
 		t.Fatal(err)
@@ -411,6 +411,32 @@ func (w *told) Dial(_ context.Context, host string, port uint16) (net.Conn, erro
 	return nil, errors.New("only asked")
 }
 func (*told) Close() error { return nil }
+
+// Nothing may be written down about the places that people visit.
+func TestNothingIsSaidAboutPlaces(t *testing.T) {
+	old, oldErrors := os.Stdout, os.Stderr
+	read, write, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.Stdout, os.Stderr = write, write
+	said := make(chan []byte, 1)
+	go func() { all, _ := io.ReadAll(read); said <- all }()
+	for _, s := range []Server{{Kind: "vless", User: person}, {Kind: "trojan", Password: secret, TLS: TLS{Kind: "tls"}}, {Kind: "socks"}} {
+		// Nobody is there, so each of them has something to complain about.
+		s.Host, s.Port = "127.0.0.1", freePort(t)
+		if c, err := through(proxy(t, s), "private.example", 443); err == nil {
+			_, _ = io.WriteString(c, "hello")
+			_, _ = io.ReadAll(c)
+			c.Close()
+		}
+	}
+	os.Stdout, os.Stderr = old, oldErrors
+	write.Close()
+	if all := <-said; bytes.Contains(all, []byte("private.example")) {
+		t.Fatalf("%s", all)
+	}
+}
 
 func TestNamesAreNotLookedUpHere(t *testing.T) {
 	listener, err := net.Listen("tcp4", "127.0.0.1:0")

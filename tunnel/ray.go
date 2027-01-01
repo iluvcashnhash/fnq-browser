@@ -7,6 +7,7 @@ import (
 	"net"
 
 	"github.com/xtls/xray-core/app/dispatcher"
+	"github.com/xtls/xray-core/app/log"
 	"github.com/xtls/xray-core/app/proxyman"
 	_ "github.com/xtls/xray-core/app/proxyman/outbound"
 	xnet "github.com/xtls/xray-core/common/net"
@@ -103,7 +104,11 @@ func openRay(_ context.Context, s *Server) (Way, error) {
 		return nil, err
 	}
 	ray, err := core.New(&core.Config{
-		App:      []*serial.TypedMessage{serial.ToTypedMessage(&dispatcher.Config{}), serial.ToTypedMessage(&proxyman.OutboundConfig{})},
+		App: []*serial.TypedMessage{
+			// Without this it writes down where people go.
+			serial.ToTypedMessage(&log.Config{ErrorLogType: log.LogType_None, AccessLogType: log.LogType_None}),
+			serial.ToTypedMessage(&dispatcher.Config{}), serial.ToTypedMessage(&proxyman.OutboundConfig{}),
+		},
 		Outbound: []*core.OutboundHandlerConfig{built},
 	})
 	if err != nil {
