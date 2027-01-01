@@ -84,6 +84,39 @@ async function toMove(page) {
   await page.locator("#move .wide").waitFor();
 }
 
+test("where the browser has masks, somebody puts one on", async () => {
+  const errors = [];
+  const page = await b.context.newPage();
+  page.on("pageerror", (e) => errors.push(e.message));
+  // Only FnQ's own engine says which mask a tab wears.
+  await page.addInitScript(() => { const ask = globalThis.chrome?.tabs?.query.bind(chrome.tabs); if (ask) chrome.tabs.query = async (q) => (await ask(q)).map((tab) => ({ ...tab, fnqMask: "" })); });
+  for (const by of ["mouse", "keys"]) {
+    await page.goto(url("welcome.html"));
+    for (let scene = 0; scene < 4; scene++) {
+      if (scene === 2) { await page.keyboard.down("Space"); await page.locator("#go.on").waitFor(); await page.keyboard.up("Space"); }
+      else if (scene !== 1) { await page.keyboard.press("Enter"); await page.locator("#go.on").waitFor(); }
+      await page.keyboard.press("Enter");
+    }
+    await says(page, "filmWatched");
+    assert.equal(await page.locator("#face").isVisible(), false);
+    await page.keyboard.press("Enter");
+    await says(page, "filmFace");
+    assert.equal(await page.locator("#go").isVisible(), false, "first the mask");
+    const before = await page.locator("#face dd").allTextContents();
+    await picture(page, "4-face");
+    if (by === "mouse") await page.locator("#wear").click(); else await page.keyboard.press("Enter");
+    await says(page, "filmWorn");
+    await until(async () => await page.locator("#face dd.new").count() === 4, "every line has turned");
+    const after = await page.locator("#face dd").allTextContents();
+    for (const [n, value] of before.entries()) assert.ok(value && after[n] && value !== after[n], `${value} ${after[n]}`);
+    await picture(page, "4-mask");
+    await next(page);
+    await says(page, "filmMove");
+  }
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
 test("the film is played by hand up to the browsers on this Mac", async () => {
   const errors = [];
   const page = await b.open(url("welcome.html"));

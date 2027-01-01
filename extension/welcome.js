@@ -3,6 +3,7 @@ import { t, translate } from "./lib/ui.js";
 import { c, load, mix, page, resize } from "./lib/film/night.js";
 import { away, byHand, gauge } from "./lib/film/scenes.js";
 import { moveScene } from "./lib/film/move.js";
+import { able } from "./lib/mask/able.js";
 
 const $ = (s) => document.querySelector(s);
 translate();
@@ -15,7 +16,7 @@ const FREE = [1, 6]; // nothing has to be done here
 const FLIGHT = .95; // seconds
 
 const film = {
-  scene: -1, since: 0, now: performance.now() / 1000, done: false, doneAt: 0, pointer: null, held: false,
+  masks: false, scene: -1, since: 0, now: performance.now() / 1000, done: false, doneAt: 0, pointer: null, held: false,
   still: matchMedia("(prefers-reduced-motion: reduce)").matches,
   finish(words) {
     if (this.done) return;
@@ -122,6 +123,7 @@ function frame(ms) {
 }
 resize();
 addEventListener("resize", resize);
+able().then((yes) => { film.masks = yes; });
 open(0);
 requestAnimationFrame(frame);
 await load();

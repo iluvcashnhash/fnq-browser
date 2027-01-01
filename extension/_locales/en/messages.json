@@ -7232,6 +7232,24 @@
   "filmGuardedText": {
     "message": "Known ads and trackers simply do not load. The new tab can count them if you let it."
   },
+  "filmFace": {
+    "message": "And this is what every site sees"
+  },
+  "filmFaceText": {
+    "message": "Even without a name or a sign-in. Put on a mask."
+  },
+  "filmWear": {
+    "message": "Put on a mask"
+  },
+  "filmByVpn": {
+    "message": "hidden by a VPN"
+  },
+  "filmWorn": {
+    "message": "You choose who you are"
+  },
+  "filmWornText": {
+    "message": "Every tab can have a mask and a VPN of its own. The button for them is in the search field."
+  },
   "filmMove": {
     "message": "Bring what is yours"
   },

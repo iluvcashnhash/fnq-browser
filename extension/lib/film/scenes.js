@@ -2,6 +2,8 @@
  * The scenes of the film that are played by hand, in order. `film` knows the time, the pointer and whether the scene
  * is done. A scene may have `start`, `down`, `up`, `key` for those without a pointer, and `draw(time, passed)`.
  */
+import { PLACES } from "../mask/data.js";
+import { MAC } from "../system.js";
 import { el, t } from "../ui.js";
 import { box, c, clamp, dot, ink, LILAC, mix, names, out, page, ring, shining, sky, smooth, star, STEP, TURN, words } from "./night.js";
 
@@ -132,11 +134,50 @@ const thought = (film) => ({
   draw() { sky(film.now, { dim: .3 }); },
 });
 
-/** Red dots come for the page, and the star puts them out. */
+/** What every site sees without asking, and what it sees of a mask. Nothing of this leaves the page. */
+function faces() {
+  const language = chrome.i18n.getUILanguage(), zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const spoken = (tag) => new Intl.DisplayNames(language, { type: "language" }).of(tag.split("-")[0]);
+  const other = PLACES.find((p) => p.id === (zone === "Europe/Berlin" ? "new-york" : "berlin"));
+  // "Germany", where the browser has such a name, and not the English city of the zone.
+  const where = (timeZone) => new Intl.DateTimeFormat(language, { timeZone, timeZoneName: "shortGeneric" }).formatToParts(new Date()).find((p) => p.type === "timeZoneName").value;
+  return [
+    ["maskTime", where(zone), where(other.timezone)],
+    ["maskLanguage", spoken(navigator.language), spoken(other.languages[0])],
+    ["maskSystem", MAC ? "macOS" : navigator.userAgentData?.platform ?? "", MAC ? "Windows" : "macOS"],
+    ["maskAddress", t("maskReal"), t("filmByVpn")],
+  ];
+}
+
+/** Red dots come for the page, and the star puts them out. Where the browser has masks, somebody then puts one on. */
 const ENOUGH = 12;
 const watchers = (film) => ({
-  start() { Object.assign(this, { dots: [], sparks: [], gone: 0, next: 0, alone: false }); },
-  key() { this.alone = true; },
+  start() {
+    Object.assign(this, { dots: [], sparks: [], gone: 0, next: 0, alone: false, clean: null, worn: false });
+    $("#face").hidden = true;
+  },
+  key() { if (this.clean === null) this.alone = true; else this.wear(); },
+  /** The page is clean, and turns into what its owner knows all the same. */
+  face() {
+    const rows = faces();
+    $("#face dl").replaceChildren(...rows.flatMap(([name, mine]) => [el("dt", {}, t(name)), el("dd", {}, mine)]));
+    $("#face").hidden = $("#wear").disabled = false;
+    $("#wear").onclick = () => this.wear(rows);
+    film.say("filmFace", "filmFaceText");
+  },
+  wear(rows = faces()) {
+    if (this.worn) return;
+    this.worn = true;
+    $("#wear").disabled = true;
+    const values = [...$("#face").querySelectorAll("dd")];
+    const turn = (node, i) => { node.textContent = rows[i][2]; node.classList.add("new"); };
+    if (film.still) values.forEach(turn);
+    else for (const [i, node] of values.entries()) {
+      const way = { duration: 220, delay: i * 160, easing: "ease-in", fill: "both" };
+      node.animate([{ transform: "none" }, { transform: "rotateX(90deg)" }], way).onfinish = ({ target }) => { target.cancel(); turn(node, i); node.animate([{ transform: "rotateX(-90deg)" }, { transform: "none" }], { duration: 260, easing: "ease-out" }); };
+    }
+    setTimeout(() => { if (film.scene === 4) film.finish(["filmWorn", "filmWornText"]); }, film.still ? 0 : 900);
+  },
   draw(time, passed) {
     const { now } = film, { width, height } = page;
     sky(now, { dim: .4 });
@@ -144,18 +185,18 @@ const watchers = (film) => ({
     box(left, top, wide, high, 20, "#151930", "#39417099");
     box(left + 24, top + 30, wide * .62, 15, 5, "#e8eaf7");
     for (let i = 0; i < 8; i++) box(left + 24, top + 72 + i * 30, wide * (.62 + .22 * Math.sin(i * 2.3)), 8, 4, "#9ba2c640");
-    if (!film.done && time > this.next && this.dots.length < 16) {
+    if (this.clean === null && time > this.next && this.dots.length < 16) {
       this.next = time + .16;
       const from = Math.random() * TURN;
       this.dots.push({ x: x + Math.cos(from) * width * .42, y: y + Math.sin(from) * height * .62, own: .7 + Math.random() * .6 });
     }
     const guard = film.pointer ?? [x + Math.cos(time * 2) * wide, y + Math.sin(time * 2) * high * .6];
-    const wave = film.done ? (now - film.doneAt) * width * .7 : 0;
+    const wave = this.clean === null ? 0 : (now - this.clean) * width * .7;
     this.dots = this.dots.filter((d) => {
       const far = Math.hypot(x - d.x, y - d.y), speed = (far < wide * .62 ? 14 : 92) * d.own;
       d.x += (x - d.x) / far * speed * passed + Math.sin(time * 3 + d.own * 20) * .5;
       d.y += (y - d.y) / far * speed * passed;
-      if (Math.hypot(d.x - guard[0], d.y - guard[1]) < 48 || this.alone || (film.done && far < wave)) {
+      if (Math.hypot(d.x - guard[0], d.y - guard[1]) < 48 || this.alone || (this.clean !== null && far < wave)) {
         this.gone++;
         for (let i = 0; i < 7; i++) this.sparks.push({ x: d.x, y: d.y, way: Math.random() * TURN, since: now });
         return false;
@@ -170,9 +211,12 @@ const watchers = (film) => ({
       if (share < 1) dot(s.x + Math.cos(s.way) * 46 * out(share), s.y + Math.sin(s.way) * 46 * out(share), 2.2 * (1 - share), ink((1 - share) ** 2));
       return share < 1;
     });
-    if (film.done && wave < width * 1.4) ring(x, y, wave, .6 * (1 - wave / width / 1.4), 2);
+    if (this.clean !== null && wave < width * 1.4) ring(x, y, wave, .6 * (1 - wave / width / 1.4), 2);
     shining(...guard, 22, time * 2.4);
-    if (this.gone >= ENOUGH) { this.alone = false; film.finish(); }
+    if (this.gone >= ENOUGH && this.clean === null) {
+      Object.assign(this, { alone: false, clean: now });
+      if (film.masks) this.face(); else film.finish();
+    }
   },
 });
 
