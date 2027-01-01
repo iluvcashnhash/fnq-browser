@@ -1,0 +1,59 @@
+name: Tunnels for single tabs
+
+# The program with the protocols of VPN. It holds much code of others, so it is built and run here first.
+on:
+  push:
+    branches: [feat/tunnel, main]
+    paths: ["tunnel/**", ".github/workflows/tunnel.yml"]
+  pull_request:
+    paths: ["tunnel/**", ".github/workflows/tunnel.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+    working-directory: tunnel
+
+env:
+  CGO_ENABLED: "0"
+  GOTOOLCHAIN: local
+  # What was checked is in go.sum, and nothing else may get in.
+  GOFLAGS: -mod=readonly -trimpath
+  TAGS: with_quic,with_utls,badlinkname
+  LINK: -s -w -buildid= -checklinkname=0
+
+jobs:
+  test:
+    name: Every protocol
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with: { go-version: "1.27.5", cache-dependency-path: tunnel/go.sum }
+      - run: go mod verify
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet -tags "$TAGS" .
+      - run: go test -tags "$TAGS" -ldflags "-checklinkname=0" -timeout 10m -v . 2>&1 | grep -vE '^=== '
+
+  build:
+    name: Build, ${{ matrix.os }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      matrix: { include: [{ os: darwin, arch: arm64 }, { os: linux, arch: amd64 }] }
+    env: { GOOS: "${{ matrix.os }}", GOARCH: "${{ matrix.arch }}" }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with: { go-version: "1.27.5", cache-dependency-path: tunnel/go.sum }
+      # A driver that malware likes to use. It belongs to sing-box for Windows and must never get into fnq.
+      - run: "! go list -deps -tags \"$TAGS\" . | grep -i windivert"
+      - run: go build -tags "$TAGS" -ldflags "$LINK" -o "../out/fnq-tunnel" . && cd ../out && sha256sum fnq-tunnel | tee sha256.txt && ls -l
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with: { name: "fnq-tunnel-${{ matrix.os }}", path: out, retention-days: 14 }
