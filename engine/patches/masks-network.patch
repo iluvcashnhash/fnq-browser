@@ -1,0 +1,321 @@
+The proxy of a mask, and no way past it: no names, no UDP, no old connections.
+
+--- a/services/network/network_context.cc
++++ b/services/network/network_context.cc
+@@ -114,6 +114,7 @@
+ #include "net/net_buildflags.h"
+ #include "net/proxy_resolution/configured_proxy_resolution_service.h"
+ #include "net/proxy_resolution/proxy_config.h"
++#include "net/proxy_resolution/proxy_config_with_annotation.h"
+ #include "net/shared_dictionary/shared_dictionary_isolation_key.h"
+ #include "net/shared_dictionary/shared_dictionary_network_transaction_factory.h"
+ #include "net/socket/delayed_client_socket_factory.h"
+@@ -248,6 +249,57 @@ namespace network {
+ 
+ namespace {
+ 
++constexpr char kFnqWait[] = "wait";
++
++// Rules for the names of a context with a mask. Whatever wants to go past the
++// proxy has to come by here with a name or an address: prefetches, preconnects,
++// WebRTC, WebTransport. Never empty, so that the resolver can get others later.
++std::string FnqHostRules(const std::string& proxy) {
++  if (proxy.empty()) {
++    return "EXCLUDE *";
++  }
++  std::string rules =
++      "MAP * ^NOTFOUND, EXCLUDE localhost, EXCLUDE *.localhost, "
++      "EXCLUDE 127.0.0.1, EXCLUDE ::1";
++  const size_t host = proxy.find("://");
++  if (host != std::string::npos) {
++    base::StrAppend(
++        &rules,
++        {", EXCLUDE ",
++         net::HostPortPair::FromString(proxy.substr(host + 3)).host()});
++  }
++  return rules;
++}
++
++// One proxy and nothing after it, or nullopt for the usual network. There is no
++// way back to waiting, so "wait" becomes a proxy that FnqHostRules() never
++// lets anybody find.
++std::optional<net::ProxyConfigWithAnnotation> FnqProxyConfig(
++    const std::string& proxy) {
++  if (proxy.empty()) {
++    return std::nullopt;
++  }
++  constexpr net::NetworkTrafficAnnotationTag kTrafficAnnotation =
++      net::DefineNetworkTrafficAnnotation("fnq_mask_proxy", R"(
++          semantics {
++            sender: "Mask of a tab"
++            description: "The requests of a tab with a mask that has a proxy."
++            trigger: "Somebody opens a tab with such a mask."
++            data: "All traffic of the tab."
++            destination: PROXY_SERVER
++          }
++          policy {
++            cookies_allowed: NO
++            setting: "Only if somebody has chosen it for a mask."
++            policy_exception_justification: "Off until somebody turns it on."
++          })");
++  net::ProxyConfig config;
++  config.proxy_rules().ParseFromString(
++      proxy == kFnqWait ? "socks5://wait.invalid:1" : proxy);
++  CHECK(!config.proxy_rules().single_proxies.IsEmpty());
++  return net::ProxyConfigWithAnnotation(config, kTrafficAnnotation);
++}
++
+ // Validates and normalizes `rules_str` from `kDnsHostMappingExperimentRules`.
+ // Only comma-separated `MAP <source_host> <target_host>` clauses where both
+ // hosts canonicalize to compliant, non-IP, non-localhost hostnames within the
+@@ -2405,6 +2457,46 @@ void NetworkContext::SetAcceptLanguage(const std::string& new_accept_language) {
+   user_agent_settings_->set_accept_language(new_accept_language);
+ }
+ 
++void NetworkContext::SetFnqProxy(const std::string& proxy) {
++  if (!fnq_proxy_ || *fnq_proxy_ == proxy) {
++    return;
++  }
++  fnq_proxy_ = proxy;
++
++  // First nothing new may take the old way, then what is open goes.
++  static_cast<net::MappedHostResolver*>(url_request_context_->host_resolver())
++      ->SetRulesFromString(FnqHostRules(proxy));
++  const bool was_waiting = fnq_proxy_service_->is_waiting_for_fnq_config();
++  fnq_proxy_service_->SetFnqConfig(FnqProxyConfig(proxy));
++  if (was_waiting) {
++    // Nothing went out yet. What waited goes on by itself.
++    return;
++  }
++
++  std::vector<net::URLRequest*> requests;
++  for (const net::URLRequest* request : *url_request_context_->url_requests()) {
++    requests.push_back(const_cast<net::URLRequest*>(request));
++  }
++  for (net::URLRequest* request : requests) {
++    request->CancelWithError(net::ERR_NETWORK_CHANGED);
++  }
++#if BUILDFLAG(ENABLE_WEBSOCKETS)
++  websocket_factory_.reset();
++#endif  // BUILDFLAG(ENABLE_WEBSOCKETS)
++  std::exchange(web_transports_, {}).clear();
++#if BUILDFLAG(IS_P2P_ENABLED)
++  std::exchange(socket_managers_, {}).clear();
++#endif  // BUILDFLAG(IS_P2P_ENABLED)
++  url_request_context_->http_transaction_factory()
++      ->GetSession()
++      ->CloseAllConnections(net::ERR_NETWORK_CHANGED, "Proxy of the mask");
++  for (const scoped_refptr<IsolatedSession>& session :
++       GetAllIsolatedSessions()) {
++    session->session->CloseAllConnections(net::ERR_NETWORK_CHANGED,
++                                          "Proxy of the mask");
++  }
++}
++
+ void NetworkContext::SetEnableReferrers(bool enable_referrers) {
+   // This may only be called on NetworkContexts created with the constructor
+   // that calls MakeURLRequestContext().
+@@ -3112,6 +3204,9 @@ void NetworkContext::CreateP2PSocketManager(
+           base::BindRepeating(&NetworkContext::DestroySocketManager,
+                               base::Unretained(this)),
+           url_request_context_);
++  if (!fnq_proxy_.value_or("").empty()) {
++    socket_manager->RefuseUdp();
++  }
+   socket_managers_[socket_manager.get()] = std::move(socket_manager);
+ }
+ #endif  // BUILDFLAG(IS_P2P_ENABLED)
+@@ -3551,10 +3646,20 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
+     params_->initial_proxy_config =
+         net::ProxyConfigWithAnnotation::CreateDirect();
+   }
+-  builder.set_proxy_config_service(std::make_unique<ProxyConfigServiceMojo>(
++  auto proxy_config_service = std::make_unique<ProxyConfigServiceMojo>(
+       std::move(params_->proxy_config_client_receiver),
+       std::move(params_->initial_proxy_config),
+-      std::move(params_->proxy_config_poller_client)));
++      std::move(params_->proxy_config_poller_client));
++  if (params_->fnq_proxy) {
++    fnq_proxy_ = params_->fnq_proxy;
++    fnq_proxy_service_ = proxy_config_service.get();
++    if (*fnq_proxy_ == kFnqWait) {
++      fnq_proxy_service_->WaitForFnqConfig();
++    } else {
++      fnq_proxy_service_->SetFnqConfig(FnqProxyConfig(*fnq_proxy_));
++    }
++  }
++  builder.set_proxy_config_service(std::move(proxy_config_service));
+   builder.set_pac_quick_check_enabled(params_->pac_quick_check_enabled);
+ 
+   std::unique_ptr<PrefService> pref_service;
+@@ -3701,7 +3806,9 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
+             std::move(network_layer));
+       }));
+ 
+-  if (command_line->HasSwitch(switches::kHostResolverRules)) {
++  if (fnq_proxy_) {
++    builder.set_host_mapping_rules(FnqHostRules(*fnq_proxy_));
++  } else if (command_line->HasSwitch(switches::kHostResolverRules)) {
+     builder.set_host_mapping_rules(
+         command_line->GetSwitchValueASCII(switches::kHostResolverRules));
+   } else if (command_line->HasSwitch(switches::kHostRules)) {
+--- a/services/network/network_context.h
++++ b/services/network/network_context.h
+@@ -152,6 +152,7 @@ class PendingTrustTokenStore;
+ class PrefetchCache;
+ class PrefetchMatchingURLLoaderFactory;
+ class ProxyCheckingHostResolverRequest;
++class ProxyConfigServiceMojo;
+ class ProxyLookupRequest;
+ class ResourceSchedulerClient;
+ class SCTAuditingHandler;
+@@ -381,6 +382,7 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
+       const base::UnguessableToken& throttling_profile_id,
+       const GURL& url);
+   void SetAcceptLanguage(const std::string& new_accept_language) override;
++  void SetFnqProxy(const std::string& proxy) override;
+   void SetEnableReferrers(bool enable_referrers) override;
+ #if BUILDFLAG(IS_CT_SUPPORTED)
+   void SetCTPolicy(mojom::CTPolicyPtr ct_policy) override;
+@@ -1214,6 +1216,10 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) NetworkContext
+   // Owned by the URLRequestContext
+   raw_ptr<net::StaticHttpUserAgentSettings> user_agent_settings_ = nullptr;
+ 
++  // FnQ: the same, and what it was told last. Nullopt without a mask.
++  raw_ptr<ProxyConfigServiceMojo> fnq_proxy_service_ = nullptr;
++  std::optional<std::string> fnq_proxy_;
++
+ #if BUILDFLAG(IS_CT_SUPPORTED)
+   scoped_refptr<certificate_transparency::ChromeRequireCTDelegate>
+       require_ct_delegate_;
+--- a/services/network/p2p/socket_manager.cc
++++ b/services/network/p2p/socket_manager.cc
+@@ -436,6 +436,11 @@ void P2PSocketManager::CreateSocket(
+     return;
+   }
+ 
++  // The renderer may not know it, or not care.
++  if (refuse_udp_ && type == P2P_SOCKET_UDP) {
++    return;
++  }
++
+   if (base::FeatureList::IsEnabled(kEnforceP2PSocketPortRestrictions)) {
+     // When creating UDP sockets, the renderer initially passes port 0.
+     // Port 0 is normally restricted, so we skip validation when type is UDP
+--- a/services/network/p2p/socket_manager.h
++++ b/services/network/p2p/socket_manager.h
+@@ -94,6 +94,9 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) P2PSocketManager final
+   void PauseNetworkChangeNotifications() override;
+   void ResumeNetworkChangeNotifications() override;
+ 
++  // FnQ: UDP would go around the proxy of this network.
++  void RefuseUdp() { refuse_udp_ = true; }
++
+  private:
+   class DnsRequest;
+ 
+@@ -169,6 +172,7 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) P2PSocketManager final
+   bool dump_incoming_rtp_packet_ = false;
+   bool dump_outgoing_rtp_packet_ = false;
+ 
++  bool refuse_udp_ = false;
+   bool notifications_paused_ = false;
+   bool pending_network_change_notification_ = false;
+ 
+--- a/services/network/proxy_config_service_mojo.cc
++++ b/services/network/proxy_config_service_mojo.cc
+@@ -55,11 +55,27 @@ void ProxyConfigServiceMojo::OnProxyConfigUpdated(
+ 
+   config_pending_ = false;
+   config_ = proxy_config;
++  if (fnq_pending_ || fnq_config_) {
++    return;
++  }
+ 
+   for (auto& observer : observers_)
+     observer.OnProxyConfigChanged(config_, CONFIG_VALID);
+ }
+ 
++void ProxyConfigServiceMojo::SetFnqConfig(
++    std::optional<net::ProxyConfigWithAnnotation> config) {
++  fnq_pending_ = false;
++  fnq_config_ = std::move(config);
++  net::ProxyConfigWithAnnotation latest;
++  if (GetLatestProxyConfig(&latest) == CONFIG_PENDING) {
++    return;
++  }
++  for (auto& observer : observers_) {
++    observer.OnProxyConfigChanged(latest, CONFIG_VALID);
++  }
++}
++
+ void ProxyConfigServiceMojo::FlushProxyConfig(
+     FlushProxyConfigCallback callback) {
+   std::move(callback).Run();
+@@ -76,7 +92,11 @@ void ProxyConfigServiceMojo::RemoveObserver(Observer* observer) {
+ net::ProxyConfigService::ConfigAvailability
+ ProxyConfigServiceMojo::GetLatestProxyConfig(
+     net::ProxyConfigWithAnnotation* config) {
+-  if (config_pending_) {
++  if (fnq_config_) {
++    *config = *fnq_config_;
++    return CONFIG_VALID;
++  }
++  if (fnq_pending_ || config_pending_) {
+     *config = net::ProxyConfigWithAnnotation();
+     return CONFIG_PENDING;
+   }
+--- a/services/network/proxy_config_service_mojo.h
++++ b/services/network/proxy_config_service_mojo.h
+@@ -56,6 +56,12 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) ProxyConfigServiceMojo
+       net::ProxyConfigWithAnnotation* config) override;
+   void OnLazyPoll() override;
+ 
++  // FnQ: what counts instead of the usual configuration, which comes back with
++  // nullopt. Waiting is only possible before there was any.
++  void SetFnqConfig(std::optional<net::ProxyConfigWithAnnotation> config);
++  void WaitForFnqConfig() { fnq_pending_ = true; }
++  bool is_waiting_for_fnq_config() const { return fnq_pending_; }
++
+   // Flushes pending messages on `proxy_poller_client_` so unit tests can
+   // deterministically observe sent or suppressed `OnLazyProxyConfigPoll()` IPCs
+   // without spinning `RunUntilIdle()`.
+@@ -87,6 +93,9 @@ class COMPONENT_EXPORT(NETWORK_SERVICE) ProxyConfigServiceMojo
+   net::ProxyConfigWithAnnotation config_;
+   bool config_pending_ = true;
+ 
++  std::optional<net::ProxyConfigWithAnnotation> fnq_config_;
++  bool fnq_pending_ = false;
++
+   mojo::Receiver<mojom::ProxyConfigClient> receiver_{this};
+ 
+   base::ObserverList<Observer>::Unchecked observers_;
+--- a/services/network/public/mojom/network_context.mojom
++++ b/services/network/public/mojom/network_context.mojom
+@@ -452,6 +452,10 @@ struct NetworkContextParams {
+   ProxyConfigWithAnnotation? initial_proxy_config;
+   pending_receiver<ProxyConfigClient>? proxy_config_client_receiver;
+ 
++  // FnQ: the way out of tabs with a mask, see SetFnqProxy(). Null for all
++  // others, and then nothing about them is different.
++  string? fnq_proxy;
++
+   // If |custom_proxy_config_client_receiver| is set, this context will listen
+   // for updates to the custom proxy config, and use it if applicable for URL
+   // requests.
+@@ -1483,6 +1487,15 @@ interface NetworkContext {
+   // Updates the Accept-Language header to be used for requests.
+   SetAcceptLanguage(string new_accept_language);
+ 
++  // FnQ: changes NetworkContextParams.fnq_proxy and closes everything that is
++  // open over the old way. Only for contexts that were made with one.
++  //
++  // Empty is the usual network. With "scheme://host:port" nothing leaves past
++  // that proxy: if it does not answer, requests fail, names are not resolved
++  // here, and WebRTC gets no UDP. "wait" is the same while the proxy is not
++  // known yet. Requests then wait for it, or fail if there was one before.
++  SetFnqProxy(string proxy);
++
+   // If false, the referrer of requests is never populated.
+   SetEnableReferrers(bool enable_referrers);
+ 
