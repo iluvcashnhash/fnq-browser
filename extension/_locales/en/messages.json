@@ -7837,5 +7837,248 @@
   },
   "flashNotFound_pc": {
     "message": "Not found on this computer."
+  },
+  "newsTitle": {
+    "message": "What is new"
+  },
+  "newsLead": {
+    "message": "FnQ has been updated. Your tabs are where they were."
+  },
+  "newsStage": {
+    "message": "Try it right here"
+  },
+  "newsChanged": {
+    "message": "Works differently now"
+  },
+  "newsSmall": {
+    "message": "Also new"
+  },
+  "newsClose": {
+    "message": "Close and go back to the tabs"
+  },
+  "newsOpen": {
+    "message": "Show"
+  },
+  "newsAbout": {
+    "message": "What the last updates brought, with scenes to try."
+  },
+  "news_masks": {
+    "message": "Masks"
+  },
+  "news_masks_text": {
+    "message": "Open a site as somebody else. Language, place, time zone and system change together, and such a tab has cookies of its own. A mask does not hide the IP address, a VPN does that."
+  },
+  "news_masks_where": {
+    "message": "The button in the search field of the new tab. For links: right-click."
+  },
+  "news_masks_try": {
+    "message": "Try it"
+  },
+  "news_vpn": {
+    "message": "A VPN for one tab"
+  },
+  "news_vpn_text": {
+    "message": "Add a link or a file of your VPN, and only the tab with a mask goes through it. If the server does not answer, that tab stays offline and never goes around it. FnQ has no servers of its own."
+  },
+  "news_vpn_where": {
+    "message": "The card “Privacy” on the new tab."
+  },
+  "news_vpn_try": {
+    "message": "Add your VPN"
+  },
+  "news_pdf": {
+    "message": "PDFs open in FnQ"
+  },
+  "news_pdf_text": {
+    "message": "From Finder, from mail and right after a download. If you change your mind and turn it off, the program from before comes back."
+  },
+  "news_pdf_where": {
+    "message": "Turned on here or in the settings of fnq."
+  },
+  "news_pdf_try": {
+    "message": "Open PDFs in FnQ"
+  },
+  "news_uploadCross": {
+    "message": "Clean uploads are quieter."
+  },
+  "news_uploadCross_text": {
+    "message": "Its messages have a cross now, and they leave sooner by themselves."
+  },
+  "newsTime": {
+    "message": "Time"
+  },
+  "newsAny": {
+    "message": "At random"
+  },
+  "newsMasksHint": {
+    "message": "Put on a mask and see what changes."
+  },
+  "newsMasked": {
+    "message": "Tab with a mask"
+  },
+  "newsMail": {
+    "message": "Mail"
+  },
+  "newsMaps": {
+    "message": "Maps"
+  },
+  "newsUsual": {
+    "message": "as always"
+  },
+  "newsSite": {
+    "message": "Site"
+  },
+  "newsSeesYou": {
+    "message": "sees your address"
+  },
+  "newsSeesServer": {
+    "message": "sees the server’s address"
+  },
+  "newsSeesNothing": {
+    "message": "has learned nothing"
+  },
+  "newsServer": {
+    "message": "Your server"
+  },
+  "newsServerOn": {
+    "message": "on"
+  },
+  "newsServerOff": {
+    "message": "does not answer"
+  },
+  "newsByVpn": {
+    "message": "through the VPN"
+  },
+  "newsNoNet": {
+    "message": "offline"
+  },
+  "newsVpnHint": {
+    "message": "Click the server to switch it off."
+  },
+  "newsVpnShut": {
+    "message": "The tab waits and does not give you away. The others work."
+  },
+  "newsPdfHint": {
+    "message": "Open any file."
+  },
+  "newsPdfOpen": {
+    "message": "It opened right in the browser, without another program."
+  },
+  "newsDownloads": {
+    "message": "Downloads"
+  },
+  "newsTicket": {
+    "message": "Ticket"
+  },
+  "newsContract": {
+    "message": "Contract"
+  },
+  "newsLecture": {
+    "message": "Lecture"
+  },
+  "newsOwnPlace": {
+    "message": "yours"
+  },
+  "news_address": {
+    "message": "One line for everything"
+  },
+  "news_address_text": {
+    "message": "Your folders, boards, books and open tabs are found right in the address bar. The best find comes first, the web search right below. It does sums and understands a forgotten keyboard layout. What you type stays with you until you press Enter, unless you turned on suggestions of the search engine."
+  },
+  "news_address_where": {
+    "message": "Press ⌘L and type “12% of 4500”."
+  },
+  "newsAddressHint": {
+    "message": "Choose an example."
+  },
+  "newsType1": {
+    "message": "stu"
+  },
+  "newsFind1": {
+    "message": "Studies"
+  },
+  "newsSays1": {
+    "message": "A few letters are enough for your own folder."
+  },
+  "newsType2": {
+    "message": "12% of 4500"
+  },
+  "newsFind2": {
+    "message": "540"
+  },
+  "newsSays2": {
+    "message": "Sums need no site and no network."
+  },
+  "newsType3": {
+    "message": "5 miles in km"
+  },
+  "newsFind3": {
+    "message": "8.05 km"
+  },
+  "newsSays3": {
+    "message": "Units are converted right here."
+  },
+  "newsType4": {
+    "message": "екшз"
+  },
+  "newsFind4": {
+    "message": "Trip"
+  },
+  "newsSays4": {
+    "message": "Typed in the wrong layout, and found anyway."
+  },
+  "newsOpens": {
+    "message": "Enter opens it"
+  },
+  "newsCopies": {
+    "message": "Enter copies it"
+  },
+  "newsSearch": {
+    "message": "Search the web"
+  },
+  "news_lock": {
+    "message": "A lock for folders"
+  },
+  "news_lock_text": {
+    "message": "Lock a folder, and without Touch ID or the password of the Mac nobody sees in fnq what is in it. It locks itself when you leave or the screen locks. The history of the browser still remembers the pages."
+  },
+  "news_lock_where": {
+    "message": "Right-click a folder on the new tab, then “Lock”."
+  },
+  "news_lock_try": {
+    "message": "Choose a folder"
+  },
+  "newsPrivate": {
+    "message": "Personal"
+  },
+  "newsTaxes": {
+    "message": "Taxes"
+  },
+  "newsDoctor": {
+    "message": "Doctor"
+  },
+  "newsGift": {
+    "message": "A gift for Ann"
+  },
+  "newsLocked": {
+    "message": "The folder is locked"
+  },
+  "newsLeave": {
+    "message": "Walk away from the Mac"
+  },
+  "newsUnlock": {
+    "message": "Come back with Touch ID"
+  },
+  "newsLockHint": {
+    "message": "Walk away and see what others will see."
+  },
+  "newsLockShut": {
+    "message": "Nobody sees what is inside. In the browser Touch ID is asked for real."
+  },
+  "news_links": {
+    "message": "Links find their folder."
+  },
+  "news_links_text": {
+    "message": "Name the sites of a folder with a right-click, and a link from a mail or a chat opens in it."
   }
 }

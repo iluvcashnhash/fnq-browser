@@ -1,0 +1,22 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"><title>fnq</title>
+  <link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="news.css">
+  <script type="module" src="news.js"></script>
+</head>
+<body>
+  <canvas id="night" aria-hidden="true"></canvas>
+  <main>
+    <section id="words">
+      <h1 data-t="newsTitle"></h1>
+      <p class="lead" data-t="newsLead"></p>
+      <div id="features"><svg id="star" viewBox="0 0 24 24" aria-hidden="true"><path/></svg></div>
+      <div id="changed" class="others" hidden><h2 data-t="newsChanged"></h2><ul></ul></div>
+      <div id="small" class="others" hidden><h2 data-t="newsSmall"></h2><ul></ul></div>
+      <button id="close" data-t="newsClose"></button>
+    </section>
+    <section id="stage" data-t-label="newsStage"></section>
+  </main>
+</body>
+</html>

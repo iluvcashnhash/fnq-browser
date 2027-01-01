@@ -4,6 +4,7 @@ import { c, load, mix, page, resize } from "./lib/film/night.js";
 import { away, byHand, gauge } from "./lib/film/scenes.js";
 import { moveScene } from "./lib/film/move.js";
 import { able } from "./lib/mask/able.js";
+import { settle } from "./lib/news/keep.js";
 
 const $ = (s) => document.querySelector(s);
 translate();
@@ -124,6 +125,7 @@ function frame(ms) {
 resize();
 addEventListener("resize", resize);
 able().then((yes) => { film.masks = yes; });
+settle().catch((e) => console.warn("fnq:", e.message));
 open(0);
 requestAnimationFrame(frame);
 await load();

@@ -7837,5 +7837,248 @@
   },
   "flashNotFound_pc": {
     "message": "На этом компьютере не найден."
+  },
+  "newsTitle": {
+    "message": "Что нового"
+  },
+  "newsLead": {
+    "message": "FnQ обновился. Вкладки на своих местах."
+  },
+  "newsStage": {
+    "message": "Попробуй прямо здесь"
+  },
+  "newsChanged": {
+    "message": "Теперь иначе"
+  },
+  "newsSmall": {
+    "message": "И ещё"
+  },
+  "newsClose": {
+    "message": "Закрыть и вернуться к вкладкам"
+  },
+  "newsOpen": {
+    "message": "Показать"
+  },
+  "newsAbout": {
+    "message": "Что принесли последние обновления, со сценками, которые можно потрогать."
+  },
+  "news_masks": {
+    "message": "Маски"
+  },
+  "news_masks_text": {
+    "message": "Открой сайт под другой личностью. Язык, место, часовой пояс и система меняются вместе, а cookies у такой вкладки свои. IP-адрес маска не скрывает, для этого есть VPN."
+  },
+  "news_masks_where": {
+    "message": "Кнопка в строке поиска на новой вкладке. Для ссылок: правая кнопка мыши."
+  },
+  "news_masks_try": {
+    "message": "Попробовать"
+  },
+  "news_vpn": {
+    "message": "VPN для одной вкладки"
+  },
+  "news_vpn_text": {
+    "message": "Добавь ссылку или файл своего VPN, и через него пойдёт только вкладка с маской. Если сервер не ответит, она останется без сети и не пойдёт в обход. Своих серверов у FnQ нет."
+  },
+  "news_vpn_where": {
+    "message": "Карточка «Приватность» на новой вкладке."
+  },
+  "news_vpn_try": {
+    "message": "Добавить свой VPN"
+  },
+  "news_pdf": {
+    "message": "PDF открываются в FnQ"
+  },
+  "news_pdf_text": {
+    "message": "Из Finder, из почты и сразу после скачивания. Передумаешь и выключишь, вернётся прежняя программа."
+  },
+  "news_pdf_where": {
+    "message": "Включается здесь или в настройках fnq."
+  },
+  "news_pdf_try": {
+    "message": "Открывать PDF в FnQ"
+  },
+  "news_uploadCross": {
+    "message": "«Чистая загрузка» стала тише."
+  },
+  "news_uploadCross_text": {
+    "message": "Её сообщения можно закрыть крестиком, и сами они уходят быстрее."
+  },
+  "newsTime": {
+    "message": "Время"
+  },
+  "newsAny": {
+    "message": "Случайно"
+  },
+  "newsMasksHint": {
+    "message": "Надень маску и посмотри, что изменится."
+  },
+  "newsMasked": {
+    "message": "Вкладка с маской"
+  },
+  "newsMail": {
+    "message": "Почта"
+  },
+  "newsMaps": {
+    "message": "Карты"
+  },
+  "newsUsual": {
+    "message": "как обычно"
+  },
+  "newsSite": {
+    "message": "Сайт"
+  },
+  "newsSeesYou": {
+    "message": "видит твой адрес"
+  },
+  "newsSeesServer": {
+    "message": "видит адрес сервера"
+  },
+  "newsSeesNothing": {
+    "message": "ничего не узнал"
+  },
+  "newsServer": {
+    "message": "Твой сервер"
+  },
+  "newsServerOn": {
+    "message": "включён"
+  },
+  "newsServerOff": {
+    "message": "не отвечает"
+  },
+  "newsByVpn": {
+    "message": "через VPN"
+  },
+  "newsNoNet": {
+    "message": "без сети"
+  },
+  "newsVpnHint": {
+    "message": "Нажми на сервер, чтобы выключить его."
+  },
+  "newsVpnShut": {
+    "message": "Вкладка ждёт и не выдаёт тебя. Остальные работают."
+  },
+  "newsPdfHint": {
+    "message": "Открой любой файл."
+  },
+  "newsPdfOpen": {
+    "message": "Открылся прямо в браузере, без другой программы."
+  },
+  "newsDownloads": {
+    "message": "Загрузки"
+  },
+  "newsTicket": {
+    "message": "Билет"
+  },
+  "newsContract": {
+    "message": "Договор"
+  },
+  "newsLecture": {
+    "message": "Лекция"
+  },
+  "newsOwnPlace": {
+    "message": "твоё"
+  },
+  "news_address": {
+    "message": "Одна строка для всего"
+  },
+  "news_address_text": {
+    "message": "Папки, доски, книги и открытые вкладки находятся прямо в адресной строке. Сначала лучшая находка, сразу под ней поиск. Она считает и понимает забытую раскладку. До Enter набранное остаётся у тебя, если ты не включил подсказки поисковика."
+  },
+  "news_address_where": {
+    "message": "Нажми ⌘L и набери «12% от 4500»."
+  },
+  "newsAddressHint": {
+    "message": "Выбери пример."
+  },
+  "newsType1": {
+    "message": "учё"
+  },
+  "newsFind1": {
+    "message": "Учёба"
+  },
+  "newsSays1": {
+    "message": "Своя папка находится по первым буквам."
+  },
+  "newsType2": {
+    "message": "12% от 4500"
+  },
+  "newsFind2": {
+    "message": "540"
+  },
+  "newsSays2": {
+    "message": "Для расчётов не нужны ни сайт, ни сеть."
+  },
+  "newsType3": {
+    "message": "5 миль в км"
+  },
+  "newsFind3": {
+    "message": "8,05 км"
+  },
+  "newsSays3": {
+    "message": "Единицы переводятся тут же."
+  },
+  "newsType4": {
+    "message": "jngecr"
+  },
+  "newsFind4": {
+    "message": "Отпуск"
+  },
+  "newsSays4": {
+    "message": "Набрано не в той раскладке, а всё равно нашлось."
+  },
+  "newsOpens": {
+    "message": "Enter откроет"
+  },
+  "newsCopies": {
+    "message": "Enter скопирует"
+  },
+  "newsSearch": {
+    "message": "Искать в сети"
+  },
+  "news_lock": {
+    "message": "Замок на папку"
+  },
+  "news_lock_text": {
+    "message": "Запри папку, и без Touch ID или пароля Mac никто не увидит в fnq, что в ней. Она запирается сама, когда ты отходишь или блокируешь экран. История браузера эти страницы всё равно помнит."
+  },
+  "news_lock_where": {
+    "message": "Правая кнопка по папке на новой вкладке, «Запереть на замок»."
+  },
+  "news_lock_try": {
+    "message": "Выбрать папку"
+  },
+  "newsPrivate": {
+    "message": "Личное"
+  },
+  "newsTaxes": {
+    "message": "Налоги"
+  },
+  "newsDoctor": {
+    "message": "Врач"
+  },
+  "newsGift": {
+    "message": "Подарок для Ани"
+  },
+  "newsLocked": {
+    "message": "Папка заперта"
+  },
+  "newsLeave": {
+    "message": "Отойти от Mac"
+  },
+  "newsUnlock": {
+    "message": "Вернуться по Touch ID"
+  },
+  "newsLockHint": {
+    "message": "Отойди и посмотри, что увидят другие."
+  },
+  "newsLockShut": {
+    "message": "Что внутри, не видно. В браузере Touch ID спросят по-настоящему."
+  },
+  "news_links": {
+    "message": "Ссылки находят свою папку."
+  },
+  "news_links_text": {
+    "message": "Задай папке сайты по правой кнопке, и ссылка из письма или чата откроется в ней."
   }
 }

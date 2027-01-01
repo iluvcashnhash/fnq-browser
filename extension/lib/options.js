@@ -129,7 +129,8 @@ async function draw() {
 
 dialog.append(el("header", {}, el("h2", {}, t("options")), el("button", { class: "square", "aria-label": t("close"), title: t("close"), onclick: () => dialog.close() }, icon("close"))),
   ...PARTS.map(({ key }) => el("section", { data: { part: key } })), backup.section(dialog),
-  el("section", {}, el("header", {}, el("h3", {}, t("filmTitle")), el("button", { type: "button", class: "button", onclick: attempt(() => chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") })) }, t("filmWatch"))), el("p", { class: "muted" }, t("filmWatchText"))));
+  el("section", {}, el("header", {}, el("h3", {}, t("filmTitle")), el("button", { type: "button", class: "button", onclick: attempt(() => chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") })) }, t("filmWatch"))), el("p", { class: "muted" }, t("filmWatchText"))),
+  el("section", { data: { part: "news" } }, el("header", {}, el("h3", {}, t("newsTitle")), el("button", { type: "button", class: "button", onclick: attempt(() => chrome.tabs.create({ url: chrome.runtime.getURL("news.html") })) }, t("newsOpen"))), el("p", { class: "muted" }, t("newsAbout"))));
 $("#options-open").addEventListener("click", () => dialog.showModal());
 for (const { onChange } of [login, pdf, memoryPart, helper, eyes, video, mini, upload, blocked, table, sky, opening]) onChange(draw);
 area.onChanged.addListener((change) => { if (change.answered) draw(); });

@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Что нового: макет</title>
+<style>
+:root { color-scheme: dark; --bg: #07091a; --surface: #151930; --raised: #1c2140; --ink: #e8eaf7; --soft: #9ba2c6; --line: #272d4d; --hover: #20264a; --accent: #aab6ff; --good: #7fe0bd; --bad: #ff8f86; font: 15px/1.5 system-ui, sans-serif; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); }
+h1, h2, h3, p, ul, dl, dd { margin: 0; }
+button { font: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+#night { position: fixed; inset: 0; width: 100%; height: 100%; }
+main { position: relative; display: grid; grid-template-columns: minmax(330px, 5fr) 7fr; gap: clamp(32px, 6vw, 100px); align-items: center; max-width: 1320px; min-height: 100vh; margin: auto; padding: 56px clamp(24px, 5vw, 80px); }
+/* It stays where it is when another feature opens. */
+main > section:first-child { align-self: start; padding-top: max(0px, 50vh - 370px); }
+h1 { font-size: clamp(36px, 4.4vw, 60px); line-height: 1.05; font-weight: 300; letter-spacing: -.035em; }
+.version { margin: 12px 0 30px; color: var(--soft); }
+
+/* The features. The star stands at the one that is open. */
+#features { position: relative; list-style: none; padding: 0; }
+#star { position: absolute; left: 0; top: 0; width: 24px; height: 24px; fill: #fff; filter: drop-shadow(0 0 9px #aab6ff90); transition: transform .6s cubic-bezier(.3, .9, .3, 1); }
+#features li { padding-left: 42px; }
+#features h2 { font-size: 21px; font-weight: 500; }
+#features h2 button { width: 100%; padding: 10px 0; text-align: left; color: var(--soft); transition: color .2s; }
+#features h2 button:hover, #features [aria-expanded="true"] { color: var(--ink); }
+.more { display: grid; grid-template-rows: 0fr; visibility: hidden; opacity: 0; transition: grid-template-rows .45s cubic-bezier(.2, .8, .2, 1), opacity .3s, visibility .45s; }
+.open .more { grid-template-rows: 1fr; visibility: visible; opacity: 1; }
+.more > div { min-height: 0; overflow: clip; overflow-clip-margin: 6px; }
+.more p { max-width: 44ch; color: #b9c0e2; }
+.more .where { margin-top: 8px; color: var(--soft); font-size: 13.5px; }
+.try { min-height: 42px; margin: 16px 0 18px; padding: 0 20px; border-radius: 14px; background: var(--ink); color: #0d1021; font-weight: 600; }
+.try:hover { background: #fff; }
+#small { margin-top: 24px; padding: 18px 0 0 42px; border-top: 1px solid var(--line); color: var(--soft); font-size: 14px; }
+#small b { color: var(--ink); font-weight: 500; }
+#close { margin: 24px 0 0 42px; color: var(--accent); font-weight: 600; }
+
+/* The stage. */
+#stage { position: relative; height: min(560px, 74vh); min-height: 430px; }
+.scene { position: absolute; inset: 0; opacity: 0; visibility: hidden; transform: translateY(14px); transition: opacity .35s, transform .5s cubic-bezier(.2, .8, .2, 1), visibility .35s; }
+.scene.on { opacity: 1; visibility: visible; transform: none; }
+.card { background: var(--raised); border: 1px solid #39417099; border-radius: 20px; box-shadow: 0 24px 70px #03040e99; }
+.hint { position: absolute; inset: auto 0 0; text-align: center; color: var(--soft); font-size: 14px; }
+
+/* Masks */
+#face { position: absolute; left: 50%; top: 46%; translate: -50% -50%; width: min(410px, 100%); padding: 26px; transition: border-color .4s; }
+#face h3 { margin-bottom: 18px; color: var(--soft); font-size: 14px; font-weight: 500; }
+#face dl { display: grid; grid-template-columns: auto 1fr; gap: 14px 18px; font-size: 16px; }
+#face dt { color: var(--soft); }
+#face dd { text-align: right; color: var(--bad); font-variant-numeric: tabular-nums; transition: color .3s; }
+#face.masked dd:not(.stays) { color: var(--good); }
+.picks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 24px; }
+.picks button { min-height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-size: 13.5px; }
+.picks button:hover { background: var(--hover); }
+.picks [aria-pressed="true"] { border-color: var(--accent); background: #aab6ff26; }
+
+/* VPN */
+#ways { position: absolute; inset: 0; width: 100%; height: 88%; }
+#ways path { fill: none; stroke: #aab6ff66; stroke-width: 2; stroke-dasharray: 3 11; stroke-linecap: round; vector-effect: non-scaling-stroke; animation: run 1s linear infinite; transition: stroke .3s, opacity .3s; }
+#ways .vpn { stroke: var(--good); }
+@keyframes run { to { stroke-dashoffset: -14; } }
+.off #ways .vpn { stroke: var(--bad); animation: none; opacity: .35; }
+.field { position: absolute; inset: 0 0 12%; }
+.tab, .site, #server { position: absolute; translate: -50% -50%; padding: 11px 15px; border-radius: 14px; background: var(--raised); border: 1px solid var(--line); text-align: center; white-space: nowrap; font-size: 14px; line-height: 1.35; }
+.tab { width: 27%; left: 13.5%; }
+.site { width: 27%; left: 86.5%; }
+.tab small, .site small, #server small { display: block; color: var(--soft); font-size: 12px; }
+.tab.masked { border-color: #7fe0bd88; }
+.off .tab.masked { border-color: #ff8f8688; }
+#server { left: 50%; top: 20%; width: 27%; border-color: #7fe0bd88; }
+#server:hover { background: var(--hover); }
+.off #server { border-color: #ff8f8688; }
+.state { color: var(--good) !important; }
+.off .state { color: var(--bad) !important; }
+
+/* PDF */
+#finder { position: absolute; left: 0; bottom: 12%; width: 56%; padding: 14px 16px 20px; transition: opacity .4s; }
+.bar { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; color: var(--soft); font-size: 13px; }
+.bar i { width: 10px; height: 10px; border-radius: 50%; background: #39417a; }
+.bar span { margin-left: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.files { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.files button { display: grid; justify-items: center; gap: 8px; padding: 12px 4px; border-radius: 12px; font-size: 13px; }
+.files button:hover, .files [aria-pressed="true"] { background: #aab6ff26; }
+.paper { position: relative; display: block; width: 46px; height: 58px; border-radius: 5px; background: #e8eaf7; }
+.paper::before { content: ""; position: absolute; inset: 11px 9px auto; height: 3px; background: #9ba2c6; box-shadow: 0 7px #c6cbe6, 0 14px #c6cbe6; }
+.paper::after { content: "PDF"; position: absolute; inset: auto 0 5px; text-align: center; font: 700 10px system-ui; color: #c0443a; }
+#reader { position: absolute; right: 0; top: 0; width: 72%; height: 80%; padding: 14px 16px 0; overflow: hidden; transform-origin: var(--from, 20%) 100%; transition: transform .55s cubic-bezier(.2, .9, .2, 1), opacity .3s, visibility .3s; }
+#reader.shut { transform: translateY(30%) scale(.12); opacity: 0; visibility: hidden; }
+#sheet { width: min(300px, 84%); height: 100%; margin: auto; padding: 28px 26px; border-radius: 5px 5px 0 0; background: #f4f5fb; color: #20243c; }
+#sheet h3 { margin-bottom: 16px; font: 600 20px/1.2 ui-serif, Georgia, serif; }
+#sheet i { display: block; height: 6px; margin: 11px 0; border-radius: 3px; background: #d3d7ea; }
+
+#toast { position: fixed; left: 50%; bottom: 20px; translate: -50% 20px; max-width: calc(100vw - 24px); padding: 11px 16px; border-radius: 14px; background: var(--raised); border: 1px solid var(--line); opacity: 0; visibility: hidden; transition: .2s; }
+#toast.show { opacity: 1; visibility: visible; translate: -50% 0; }
+
+@media (max-width: 860px) {
+  main { grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; padding: 32px 20px; }
+  main > section:first-child { padding-top: 0; }
+  #stage { height: 430px; }
+  .tab, .site, #server { padding: 9px 6px; font-size: 12.5px; white-space: normal; width: 30%; }
+  .tab { left: 15%; } .site { left: 85%; }
+}
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<canvas id="night" aria-hidden="true"></canvas>
+<main>
+  <section>
+    <h1>Что нового</h1>
+    <p class="version">FnQ обновился. Вкладки на своих местах.</p>
+    <ul id="features">
+      <svg id="star" viewBox="0 0 24 24" aria-hidden="true"><path/></svg>
+      <li data-scene="masks"><h2><button>Маски</button></h2><div class="more"><div>
+        <p>Открой сайт под другой личностью. Язык, место, часовой пояс и система меняются вместе, а cookies у такой вкладки свои. IP-адрес маска не скрывает, для этого есть VPN.</p>
+        <p class="where">Кнопка в строке поиска на новой вкладке. Для ссылок: правая кнопка мыши.</p>
+        <button class="try" data-says="В браузере здесь откроется карточка «Приватность»">Попробовать</button></div></div></li>
+      <li data-scene="vpn"><h2><button>VPN для одной вкладки</button></h2><div class="more"><div>
+        <p>Добавь ссылку или файл своего VPN, и через него пойдёт только вкладка с маской. Если сервер не ответит, она останется без сети и не пойдёт в обход. Своих серверов у FnQ нет.</p>
+        <p class="where">Карточка «Приватность» на новой вкладке.</p>
+        <button class="try" data-says="В браузере здесь откроется карточка «Приватность», раздел VPN">Добавить свой VPN</button></div></div></li>
+      <li data-scene="pdf"><h2><button>PDF открываются в FnQ</button></h2><div class="more"><div>
+        <p>Из Finder, из почты и сразу после скачивания. Передумаешь и выключишь, вернётся прежняя программа.</p>
+        <p class="where">Включается здесь или в настройках fnq.</p>
+        <button class="try" data-says="В браузере здесь включатся PDF. Без нажатия ничего не меняется">Открывать PDF в FnQ</button></div></div></li>
+    </ul>
+    <p id="small"><b>И ещё.</b> Сообщения «Чистой загрузки» можно закрыть крестиком, и сами они уходят быстрее.</p>
+    <button id="close">Закрыть и вернуться к вкладкам</button>
+  </section>
+
+  <section id="stage" aria-label="Попробуй прямо здесь">
+    <div class="scene" id="masks">
+      <div id="face" class="card"><h3>Что видит сайт</h3>
+        <dl><dt>Язык</dt><dd></dd><dt>Место</dt><dd></dd><dt>Время</dt><dd></dd><dt>Система</dt><dd></dd><dt>IP-адрес</dt><dd class="stays"></dd></dl>
+        <div class="picks"><button>Без маски</button><button>Токио</button><button>Берлин</button><button>Случайно</button></div></div>
+      <p class="hint">Надень маску и посмотри, что изменится.</p>
+    </div>
+    <div class="scene" id="vpn">
+      <svg id="ways" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="vpn" d="M27 20H37"/><path class="vpn" d="M63 20H73"/><path d="M27 50H73"/><path d="M27 80H73"/></svg>
+      <div class="field">
+        <div class="tab masked" style="top:20%">Вкладка с маской<small class="state" aria-live="polite"></small></div><div class="tab" style="top:50%">Почта<small>как обычно</small></div><div class="tab" style="top:80%">Карты<small>как обычно</small></div>
+        <button id="server"><span>Твой сервер</span><small class="state"></small></button>
+        <div class="site" style="top:20%">Сайт<small class="sees"></small></div><div class="site" style="top:50%">Сайт<small>видит твой адрес</small></div><div class="site" style="top:80%">Сайт<small>видит твой адрес</small></div>
+      </div>
+      <p class="hint">Нажми на сервер, чтобы выключить его.</p>
+    </div>
+    <div class="scene" id="pdf">
+      <div id="reader" class="card shut"><div class="bar"><i></i><i></i><i></i><span></span></div><div id="sheet"><h3></h3><i></i><i></i><i style="width:70%"></i><i style="margin-top:26px"></i><i></i><i style="width:45%"></i></div></div>
+      <div id="finder" class="card"><div class="bar"><i></i><i></i><i></i><span>Загрузки</span></div>
+        <div class="files"><button><span class="paper"></span>Билет</button><button><span class="paper"></span>Договор</button><button><span class="paper"></span>Лекция</button></div></div>
+      <p class="hint">Открой любой файл.</p>
+    </div>
+  </section>
+</main>
+<p id="toast" role="status"></p>
+<script>
+const $ = (s, at = document) => at.querySelector(s), all = (s, at = document) => [...at.querySelectorAll(s)];
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+
+/* The star of fnq, from extension/lib/star.js. */
+const RAY = [[.819, -.1471], [1.823, -.8669], [2.902, -1.1102], [4.091, -1.2189], [5.355, -1.2733], [6.718, -1.298], [8.18, -1.3086], [9.741, -1.3134], [11.513, -1.3332], [10.105, -1.4408], [8.656, -1.5327], [7.233, -1.6317], [5.838, -1.7447], [4.472, -1.8869], [3.157, -2.084], [1.928, -2.4223], [.819, -3.2887]];
+$("#star path").setAttribute("d", Array.from({ length: 6 }, (_, i) => RAY.map(([far, at], j) => `${j ? "L" : "M"}${(12 + Math.cos(at + i * Math.PI / 3) * far).toFixed(2)} ${(12 + Math.sin(at + i * Math.PI / 3) * far).toFixed(2)}`).join("") + "z").join(""));
+
+/* The browser draws the real sky here. The mockup only has dots, always the same ones. */
+function night() {
+  const canvas = $("#night"), sharp = Math.min(devicePixelRatio || 1, 2), g = canvas.getContext("2d");
+  [canvas.width, canvas.height] = [innerWidth * sharp, innerHeight * sharp];
+  g.scale(sharp, sharp);
+  let seed = 7;
+  const any = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < 420; i++) {
+    const light = any() ** 5;
+    g.fillStyle = `rgb(226 231 255 / ${.14 + .6 * light})`;
+    g.beginPath(); g.arc(any() * innerWidth, any() * innerHeight, .5 + 1.2 * light, 0, 7); g.fill();
+  }
+}
+
+const items = all("#features li");
+let turn = 0;
+function place() {
+  const open = $("#features .open");
+  $("#star").style.transform = `translateY(${open.offsetTop + 13}px) rotate(${turn}deg)`;
+}
+function show(item) {
+  turn += 120;
+  for (const li of items) {
+    li.classList.toggle("open", li === item);
+    $("h2 button", li).setAttribute("aria-expanded", li === item);
+    $(`#${li.dataset.scene}`).classList.toggle("on", li === item);
+  }
+  place();
+}
+new ResizeObserver(place).observe($("#features"));
+for (const li of items) $("h2 button", li).onclick = () => show(li);
+
+/* Masks */
+const FACES = [["Русский", "Москва", 3, "macOS"], ["日本語", "Токио", 9, "Windows"], ["Deutsch", "Берлин", 1, "Linux"]];
+const MORE = [["Português", "Лиссабон", 0, "Android"], ["Español", "Мехико", -6, "Windows"], ["Français", "Монреаль", -5, "macOS"], ["한국어", "Сеул", 9, "Android"]];
+const facts = all("#face dd"), picks = all(".picks button");
+let last = -1, ticket = 0;
+function wear(n) {
+  if (n === 3) last = (last + 1) % MORE.length;
+  const [language, city, zone, system] = n === 3 ? MORE[last] : FACES[n];
+  const time = new Date(Date.now() + zone * 36e5).toISOString().slice(11, 16);
+  const says = [language, city, `${time}, UTC${zone < 0 ? "−" : "+"}${Math.abs(zone)}`, system, "настоящий"];
+  $("#face").classList.toggle("masked", n > 0);
+  picks.forEach((b, i) => b.setAttribute("aria-pressed", i === n));
+  const mine = ++ticket, began = performance.now();
+  (function step(now) {
+    if (mine !== ticket) return;
+    const share = still.matches ? 1 : (now - began) / 520;
+    facts.forEach((dd, i) => {
+      const text = says[i], sure = Math.ceil(text.length * Math.max(0, share * 1.5 - i * .12));
+      if (dd.classList.contains("stays")) return dd.textContent = text;
+      dd.textContent = sure >= text.length ? text : text.slice(0, sure) + [...text.slice(sure)].map(() => "·×+*"[Math.random() * 4 | 0]).join("");
+    });
+    if (share < 1) requestAnimationFrame(step);
+  })(began);
+}
+picks.forEach((b, i) => b.onclick = () => wear(i));
+
+/* VPN */
+function server(on) {
+  $("#vpn").classList.toggle("off", !on);
+  $("#server").setAttribute("aria-pressed", on);
+  $(".tab .state").textContent = on ? "через VPN" : "без сети";
+  $("#server .state").textContent = on ? "включён" : "не отвечает";
+  $(".sees").textContent = on ? "видит адрес сервера" : "ничего не узнал";
+  $("#vpn .hint").textContent = on ? "Нажми на сервер, чтобы выключить его." : "Вкладка ждёт и не выдаёт тебя. Остальные работают.";
+}
+$("#server").onclick = () => server($("#vpn").classList.contains("off"));
+
+/* PDF */
+const files = all(".files button");
+files.forEach((b, i) => b.onclick = () => {
+  const name = b.textContent.trim(), reader = $("#reader");
+  const fill = () => {
+    $(".bar span", reader).textContent = `${name}.pdf`;
+    $("#sheet h3").textContent = name;
+    reader.style.setProperty("--from", `${i * 22}%`);
+    reader.classList.remove("shut");
+  };
+  files.forEach((f) => f.setAttribute("aria-pressed", f === b));
+  reader.classList.add("shut");
+  setTimeout(fill, still.matches ? 0 : 180);
+  $("#pdf .hint").textContent = "Открылся прямо в браузере, без другой программы.";
+});
+
+let hide;
+function say(text) { $("#toast").textContent = text; $("#toast").classList.add("show"); clearTimeout(hide); hide = setTimeout(() => $("#toast").classList.remove("show"), 3200); }
+for (const b of all(".try")) b.onclick = () => say(b.dataset.says);
+$("#close").onclick = () => say("В браузере вкладка закроется и больше не откроется сама");
+
+addEventListener("resize", () => { night(); place(); });
+night(); wear(0); server(true); show(items[0]);
+</script>
+</body>
+</html>

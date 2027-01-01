@@ -18,6 +18,7 @@ import * as masks from "./lib/mask/keep.js";
 import { create as addressBar } from "./lib/address/keep.js";
 import { opener } from "./lib/address/open.js";
 import * as pdf from "./lib/pdf.js";
+import * as news from "./lib/news/keep.js";
 import * as video from "./lib/video.js";
 import * as reading from "./lib/reading.js";
 import * as mini from "./lib/mini.js";
@@ -585,6 +586,10 @@ masks.start({ announce });
 if (has("agents")) agents.start({ request, fill, switchTo: folders.switchTo });
 // Without this the worker would not wake up with the browser. Agents would find nobody, and new files would wait.
 chrome.runtime.onStartup.addListener(() => { marks.renew(call); });
+// After an update: what is new in it, once. A browser that loads fnq anew says "installed" at every start, and never "startup".
+chrome.runtime.onInstalled.addListener(news.begin);
+chrome.runtime.onStartup.addListener(news.begin);
+news.begin();
 
 /* ---------- the sign next to selected text ---------- */
 

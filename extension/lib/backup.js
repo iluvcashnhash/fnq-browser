@@ -8,7 +8,7 @@ const EVERY = 30; // minutes
 const DAY = 86_400_000;
 const PATIENCE = 3 * DAY; // so long a place may fail before anybody is told
 /** What belongs to this browser alone or is out of date tomorrow. Whom the owner has let in is asked anew on another Mac. */
-const STAYS = new Set(["agents", "agentGrants", "agentLog", "agentAsks", "updateTabs", "updateRunning", "updateTried", "checks", "pendingChecks", "homeSeen", "skyWeather", "skyFailed", "calendarBell", "listening", "backupTold"]);
+const STAYS = new Set(["agents", "agentGrants", "agentLog", "agentAsks", "updateTabs", "updateRunning", "updateTried", "checks", "pendingChecks", "homeSeen", "news", "skyWeather", "skyFailed", "calendarBell", "listening", "backupTold"]);
 
 let call;
 const goesAlong = ([key]) => !STAYS.has(key);
