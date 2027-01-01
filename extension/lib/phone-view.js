@@ -57,7 +57,7 @@ function draw() {
     some ? el("div", { class: "phones", role: "group", "aria-label": t("phonePaired") }, ...phones.map(phone)) : null,
     ...(last ? outcome(last) : []),
     el("div", { class: "row" }, button("phoneConnect", invite, some ? "" : "main"), last?.undone !== true && phones.some((p) => p.seen) ? el("button", { type: "button", class: "button", onclick: undo }, t("phoneUndo")) : null),
-    el("details", {}, el("summary", {}, t("phoneHelp")), el("ul", { class: "muted" }, ...["phoneHelpNet", "phoneHelpWall", "phoneHelpOpen"].map((key) => el("li", {}, t(key)))),
+    el("details", { open: root.querySelector("details")?.open ?? false }, el("summary", {}, t("phoneHelp")), el("ul", { class: "muted" }, ...["phoneHelpNet", "phoneHelpWall", "phoneHelpOpen"].map((key) => el("li", {}, t(key)))),
       state.hosts.length ? el("p", { class: "muted small" }, t("phoneWhere", state.hosts.join(", "), state.port)) : null),
     el("p", { class: "muted small" }, t("phoneNoAudit")),
   ].filter(Boolean));
@@ -136,6 +136,7 @@ async function invite() {
 const answer = (id, said) => attempt(async () => { await host("phone_answer", { id, answer: said }); await load(); })();
 
 function question({ id, name, here, there }) {
+  if (shown.until) ask("phone_uninvite").catch((e) => console.warn("fnq:", e.code, e.message)); // nobody sees that code any more
   const say = (said) => () => { leave(); answer(id, said); };
   const side = (title, { count, folders, names }) => (count ? [el("h3", {}, t(title, count)), el("ul", {},
     ...folders.map((f) => el("li", {}, t("phoneAskFolder", f.name, f.gone, f.all))), ...(names.length ? [el("li", {}, t("phoneAskNames", names.join(", ")))] : []))] : []);

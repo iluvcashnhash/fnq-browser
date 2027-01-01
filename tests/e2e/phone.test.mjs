@@ -247,6 +247,18 @@ test("a question that nobody sees comes as a notification, and a page that goes 
   assert.deepEqual(await counts("UNSEEN"), [5, 5]);
 });
 
+test("a question takes the place of a code, which ends then", async () => {
+  const folder = (await b.host(page, "folder_list")).find((f) => f.name === "MANYKEEP");
+  await phone.api("items_remove", { folder: folder.id, items: folder.items.slice(0, 25).map((i) => i.id) });
+  await showCode();
+  const exchange = phone.ask({ exchange: true });
+  await step().locator("[data-answer=keep]").waitFor();
+  await until(async () => (await state()).until === null, "no code that nobody sees");
+  await step().locator("[data-answer=keep]").click();
+  assert.equal((await exchange).error, undefined);
+  assert.deepEqual(await counts("MANYKEEP"), [30, 30]);
+});
+
 test("the last exchange can be undone here", async () => {
   await phone.api("folder_create", { name: "REGRETTED" });
   assert.equal((await phone.ask({ exchange: true })).error, undefined);
