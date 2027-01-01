@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -68,10 +70,15 @@ fun BoardScreen(browser: Browser, over: Over, place: Place.OnBoard) = Column(Mod
 }
 
 @Composable
-private fun Cards(browser: Browser, modifier: Modifier) = LazyColumn(modifier.fillMaxWidth().testTag("cards"), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+private fun Cards(browser: Browser, modifier: Modifier) {
     val cards = browser.cards.filter { it.art == null || it.title.isNotBlank() || it.body.isNotBlank() }
-    if (cards.isEmpty()) item { Words(stringResource(R.string.empty_so_far), color = Ink.soft) }
-    items(cards, key = { it.id }) { card -> Note(card) { browser.editing = card } }
+    val place = rememberLazyListState()
+    // A new card comes above the first one. Whoever is at the top sees it, and whoever reads further down is not moved.
+    LaunchedEffect(cards.firstOrNull()?.id) { if (place.firstVisibleItemIndex <= 1) place.scrollToItem(0) }
+    LazyColumn(modifier.fillMaxWidth().testTag("cards"), place, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (cards.isEmpty()) item { Words(stringResource(R.string.empty_so_far), color = Ink.soft) }
+        items(cards, key = { it.id }) { card -> Note(card) { browser.editing = card } }
+    }
 }
 
 @Composable
