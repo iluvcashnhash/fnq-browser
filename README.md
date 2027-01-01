@@ -37,13 +37,12 @@ Everything else, with the limits of each part, is in [All features](docs/feature
 
 | System | State |
 |---|---|
-| **macOS 13 or later, Apple silicon** | The browser is finished and in daily use. Its first public version is about to come out on the [releases page](https://github.com/iluvcashnhash/fnq-browser/releases). |
-| **Linux and Windows, x64** | fnq's own programs run and are tested on both. The browser around them is being prepared. |
-| **iPhone and Android** | Early apps in the branches `feat/phone-ios` and `feat/phone-android`, tried in simulators only. |
+| **macOS 13 or later, Apple silicon** | **[Download the newest version](https://github.com/iluvcashnhash/fnq-browser/releases/latest)** |
+| **Linux, x64** | A preview is built and passes its tests at GitHub. It comes out once it has been tried on real computers. |
+| **Windows, x64** | fnq's own programs run and are tested there. The browser around them is being built. |
+| **iPhone and Android** | Early apps in the branch `feat/phone-link`, tried in simulators only. |
 
 The image for the Mac ends with `arm64.dmg`: open it and drag FnQ to Applications. FnQ has no Apple certificate yet, so macOS stops it the first time. Open *System Settings → Privacy & Security*, scroll down and press *Open Anyway*. After that FnQ updates itself with signed updates.
-
-Until then there is [fnq 0.1.0](https://github.com/iluvcashnhash/fnq-browser/releases/tag/v0.1.0), an early preview that runs as an extension in Helium.
 
 ## How it is built
 
