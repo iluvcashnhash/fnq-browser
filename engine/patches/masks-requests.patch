@@ -1,0 +1,450 @@
+Headers, workers and the place of tabs with a mask, from the very first request.
+
+--- a/chrome/browser/net/BUILD.gn
++++ b/chrome/browser/net/BUILD.gn
+@@ -205,6 +205,7 @@ source_set("impl") {
+     "//components/enterprise/client_certificates/core",
+     "//components/enterprise/connectors/core",
+     "//components/enterprise/encryption/cache",
++    "//components/fnq_mask:browser",
+     "//components/language/core/browser",
+     "//components/link_header_util",
+     "//components/metrics",
+--- a/chrome/browser/net/profile_network_context_service.cc
++++ b/chrome/browser/net/profile_network_context_service.cc
+@@ -66,6 +66,7 @@
+ #include "components/embedder_support/switches.h"
+ #include "components/enterprise/buildflags/buildflags.h"
+ #include "components/enterprise/connectors/core/connectors_prefs.h"
++#include "components/fnq_mask/masks.h"
+ #include "components/language/core/browser/language_prefs.h"
+ #include "components/language/core/browser/pref_names.h"
+ #include "components/metrics/metrics_pref_names.h"
+@@ -694,6 +695,10 @@ void ProfileNetworkContextService::UpdateAcceptLanguage() {
+   const std::string accept_language = ComputeAcceptLanguage();
+   profile_->ForEachLoadedStoragePartition(
+       [&](content::StoragePartition* storage_partition) {
++        // Tabs with a mask keep the languages of the mask.
++        if (fnq_mask::Masks::Of(profile_, storage_partition->GetConfig())) {
++          return;
++        }
+         storage_partition->GetNetworkContext()->SetAcceptLanguage(
+             accept_language);
+       });
+--- a/content/browser/BUILD.gn
++++ b/content/browser/BUILD.gn
+@@ -168,6 +168,8 @@ source_set("browser") {
+     "//components/embedder_support:user_agent",
+     "//components/file_access",
+     "//components/filename_generation",
++    "//components/fnq_mask",
++    "//components/fnq_mask:user_agent",
+     "//components/input",
+     "//components/lens:buildflags",
+     "//components/language/core/common",
+@@ -1073,6 +1075,8 @@ source_set("browser") {
+     "find_in_page_client.h",
+     "find_request_manager.cc",
+     "find_request_manager.h",
++    "fnq_mask.cc",
++    "fnq_mask.h",
+     "font_access/font_access_manager.cc",
+     "font_access/font_access_manager.h",
+     "font_access/font_enumeration_cache.cc",
+--- a/content/browser/client_hints/client_hints.cc
++++ b/content/browser/client_hints/client_hints.cc
+@@ -20,7 +20,10 @@
+ #include "base/strings/string_util.h"
+ #include "base/time/time.h"
+ #include "build/build_config.h"
++#include "components/fnq_mask/mask.h"
++#include "components/fnq_mask/user_agent.h"
+ #include "content/browser/devtools/devtools_instrumentation.h"
++#include "content/browser/fnq_mask.h"
+ #include "content/browser/preloading/prerender/prerender_host.h"
+ #include "content/browser/renderer_host/frame_tree.h"
+ #include "content/browser/renderer_host/frame_tree_node.h"
+@@ -237,11 +240,13 @@ void RemoveClientHintHeader(WebClientHintsType client_hint_type,
+ }
+ 
+ void AddDeviceMemoryHeader(net::HttpRequestHeaders* headers,
++                           const fnq_mask::Mask* mask,
+                            bool use_deprecated_version = false) {
+   CHECK(headers, base::NotFatalUntil::M160);
+   blink::ApproximatedDeviceMemory::Initialize();
+   const float device_memory =
+-      blink::ApproximatedDeviceMemory::GetApproximatedDeviceMemory();
++      mask ? mask->memory
++           : blink::ApproximatedDeviceMemory::GetApproximatedDeviceMemory();
+   CHECK_LT(0.0, device_memory, base::NotFatalUntil::M160);
+   SetHeaderToDouble(headers,
+                     use_deprecated_version
+@@ -709,8 +714,11 @@ void UpdateNavigationRequestClientUaHeadersImpl(
+   }
+ 
+   if (!disable_due_to_custom_ua) {
+-    if (!ua_metadata.has_value())
+-      ua_metadata = delegate->GetUserAgentMetadata();
++    if (!ua_metadata.has_value()) {
++      const fnq_mask::Mask* mask = GetFnqMask(ftn_for_web_contents_override);
++      ua_metadata = mask ? fnq_mask::UserAgentData(*mask)
++                         : delegate->GetUserAgentMetadata();
++    }
+ 
+     // The `Sec-CH-UA` client hint is attached to all outgoing requests. This is
+     // (intentionally) different than other client hints.
+@@ -879,11 +887,12 @@ void AddRequestClientHintsHeaders(
+   GURL url = origin.GetURL();
+ 
+   // Add Headers
++  const fnq_mask::Mask* mask = GetFnqMask(frame_tree_node);
+   if (ShouldAddClientHint(data, WebClientHintsType::kDeviceMemory_DEPRECATED)) {
+-    AddDeviceMemoryHeader(headers, /*use_deprecated_version*/ true);
++    AddDeviceMemoryHeader(headers, mask, /*use_deprecated_version*/ true);
+   }
+   if (ShouldAddClientHint(data, WebClientHintsType::kDeviceMemory)) {
+-    AddDeviceMemoryHeader(headers);
++    AddDeviceMemoryHeader(headers, mask);
+   }
+   if (ShouldAddClientHint(data, WebClientHintsType::kDpr_DEPRECATED)) {
+     AddDPRHeader(headers, context, url, /*use_deprecated_version*/ true);
+--- a/content/browser/geolocation/geolocation_service_impl.cc
++++ b/content/browser/geolocation/geolocation_service_impl.cc
+@@ -8,8 +8,13 @@
+ 
+ #include "base/check.h"
+ #include "base/functional/bind.h"
++#include "base/location.h"
++#include "base/time/time.h"
++#include "base/timer/timer.h"
+ #include "components/content_settings/core/common/content_settings.h"
+ #include "components/content_settings/core/common/features.h"
++#include "components/fnq_mask/mask.h"
++#include "content/browser/fnq_mask.h"
+ #include "content/browser/permissions/permission_controller_impl.h"
+ #include "content/browser/web_contents/web_contents_impl.h"
+ #include "content/common/features.h"
+@@ -75,6 +80,43 @@ namespace {
+ 
+ using GeolocationPermissionLevel = device::mojom::GeolocationPermissionLevel;
+ 
++// Says the place of a mask. The real one is not even looked up.
++class FnqMaskGeolocation : public device::mojom::Geolocation {
++ public:
++  FnqMaskGeolocation(const fnq_mask::Location& location, bool is_precise)
++      : location_(location), is_precise_(is_precise) {}
++
++  void SetHighAccuracyHint(bool high_accuracy) override {}
++
++  void QueryNextPosition(QueryNextPositionCallback callback) override {
++    callback_ = std::move(callback);
++    // A page that watches the place asks again at once. It gets the same one,
++    // but not without a pause.
++    timer_.Start(FROM_HERE, told_ ? base::Seconds(5) : base::TimeDelta(),
++                 base::BindOnce(&FnqMaskGeolocation::Tell,
++                                base::Unretained(this)));
++    told_ = true;
++  }
++
++ private:
++  void Tell() {
++    auto position = device::mojom::Geoposition::New();
++    position->latitude = location_.latitude;
++    position->longitude = location_.longitude;
++    position->accuracy = location_.accuracy;
++    position->timestamp = base::Time::Now();
++    position->is_precise = is_precise_;
++    std::move(callback_).Run(
++        device::mojom::GeopositionResult::NewPosition(std::move(position)));
++  }
++
++  const fnq_mask::Location location_;
++  const bool is_precise_;
++  bool told_ = false;
++  QueryNextPositionCallback callback_;
++  base::OneShotTimer timer_;
++};
++
+ GeolocationPermissionLevel GetPermissionLevel(
+     const PermissionResult& permission_result) {
+   if (base::FeatureList::IsEnabled(
+@@ -185,6 +227,14 @@ void GeolocationServiceImpl::CreateGeolocation(
+     return;
+   }
+ 
++  // A mask without a place refuses. Nobody has to be asked for that.
++  const fnq_mask::Mask* mask =
++      GetFnqMask(render_frame_host_->GetStoragePartition());
++  if (mask && !mask->location) {
++    std::move(callback).Run(blink::mojom::PermissionStatus::DENIED);
++    return;
++  }
++
+   // If the geolocation service is destroyed before the callback is run, ensure
+   // it is called with DENIED status.
+   auto scoped_callback = mojo::WrapCallbackWithDefaultInvokeIfNotRun(
+@@ -224,7 +274,16 @@ void GeolocationServiceImpl::CreateGeolocationWithPermissionResult(
+   bool has_precise_permission =
+       permission_level == GeolocationPermissionLevel::kPrecise;
+ 
+-  if (base::FeatureList::IsEnabled(features::kGeolocationProxy)) {
++  const fnq_mask::Mask* mask =
++      GetFnqMask(render_frame_host_->GetStoragePartition());
++  if (mask) {
++    // CreateGeolocation() has refused those without a place.
++    fnq_mask_geolocations_.Add(
++        std::make_unique<FnqMaskGeolocation>(*mask->location,
++                                             has_precise_permission),
++        std::move(receiver));
++    std::move(callback).Run(blink::mojom::PermissionStatus::GRANTED);
++  } else if (base::FeatureList::IsEnabled(features::kGeolocationProxy)) {
+     mojo::PendingRemote<device::mojom::Geolocation> geolocation_impl_remote;
+     geolocation_context->BindGeolocation(
+         geolocation_impl_remote.InitWithNewPipeAndPassReceiver(),
+@@ -275,6 +334,9 @@ void GeolocationServiceImpl::HandlePermissionResultChange(
+ 
+   GeolocationPermissionLevel permission_level =
+       GetPermissionLevel(permission_result);
++  if (permission_level == GeolocationPermissionLevel::kDenied) {
++    fnq_mask_geolocations_.Clear();
++  }
+   if (permission_level == GeolocationPermissionLevel::kDenied &&
+       permission_subscription_) {
+     permission_subscription_.reset();
+--- a/content/browser/geolocation/geolocation_service_impl.h
++++ b/content/browser/geolocation/geolocation_service_impl.h
+@@ -12,6 +12,7 @@
+ #include "content/public/browser/permission_result.h"
+ #include "mojo/public/cpp/bindings/pending_receiver.h"
+ #include "mojo/public/cpp/bindings/receiver_set.h"
++#include "mojo/public/cpp/bindings/unique_receiver_set.h"
+ #include "services/device/public/mojom/geolocation.mojom.h"
+ #include "services/device/public/mojom/geolocation_context.mojom.h"
+ #include "third_party/blink/public/mojom/geolocation/geolocation_service.mojom.h"
+@@ -122,6 +123,9 @@ class CONTENT_EXPORT GeolocationServiceImpl
+   // GeolocationImpl.
+   std::vector<std::unique_ptr<GeolocationProxy>> active_proxies_;
+ 
++  // The same for pages that wear a mask. These never reach the device.
++  mojo::UniqueReceiverSet<device::mojom::Geolocation> fnq_mask_geolocations_;
++
+   base::WeakPtrFactory<GeolocationServiceImpl> weak_factory_{this};
+ };
+ 
+--- a/content/browser/renderer_host/navigation_request.cc
++++ b/content/browser/renderer_host/navigation_request.cc
+@@ -49,6 +49,7 @@
+ #include "base/types/pass_key.h"
+ #include "build/build_config.h"
+ #include "build/buildflag.h"
++#include "components/fnq_mask/user_agent.h"
+ #include "components/viz/host/host_frame_sink_manager.h"
+ #include "content/browser/agent_cluster_key.h"
+ #include "content/browser/back_forward_cache/back_forward_cache_impl.h"
+@@ -62,6 +63,7 @@
+ #include "content/browser/devtools/network_service_devtools_observer.h"
+ #include "content/browser/download/download_manager_impl.h"
+ #include "content/browser/fenced_frame/fenced_frame_url_mapping.h"
++#include "content/browser/fnq_mask.h"
+ #include "content/browser/helium_noise/noise_token_data.h"
+ #include "content/browser/loader/browser_initiated_resource_request.h"
+ #include "content/browser/loader/cached_navigation_url_loader.h"
+@@ -377,7 +379,8 @@ bool NeedsHTTPOrigin(const std::string& method) {
+ // Computes the value that should be set for the User-Agent header, if
+ // `user_agent_override` is non-empty, `user_agent_override` is returned as the
+ // header value.
+-std::string ComputeUserAgentValue(const std::string& user_agent_override) {
++std::string ComputeUserAgentValue(const std::string& user_agent_override,
++                                  FrameTreeNode* frame_tree_node) {
+   if (!user_agent_override.empty()) {
+     base::UmaHistogramEnumeration("Navigation.UserAgentStringType",
+                                   UserAgentStringType::kOverriden);
+@@ -391,6 +394,9 @@ std::string ComputeUserAgentValue(const std::string& user_agent_override) {
+           ? UserAgentStringType::kReducedVersion
+           : UserAgentStringType::kFullVersion);
+ 
++  if (const fnq_mask::Mask* mask = GetFnqMask(frame_tree_node)) {
++    return fnq_mask::UserAgent(*mask);
++  }
+   return GetContentClient()->browser()->GetUserAgent();
+ }
+ 
+@@ -426,7 +432,8 @@ void AddAdditionalRequestHeaders(
+   headers->SetHeaderIfMissing("Upgrade-Insecure-Requests", "1");
+ 
+   headers->SetHeaderIfMissing(net::HttpRequestHeaders::kUserAgent,
+-                              ComputeUserAgentValue(user_agent_override));
++                              ComputeUserAgentValue(user_agent_override,
++                                                    frame_tree_node));
+ 
+   auto sanitized_referrer = referrer_sanitizer::sanitize_referrer(
+       referrer->url, url, referrer->policy, render_prefs.enable_referrers);
+@@ -6978,7 +6985,7 @@ void NavigationRequest::OnRedirectChecksComplete(
+     if (!devtools_user_agent_override_) {
+       headers_update_params.modified_headers.SetHeader(
+           net::HttpRequestHeaders::kUserAgent,
+-          ComputeUserAgentValue(GetUserAgentOverride()));
++          ComputeUserAgentValue(GetUserAgentOverride(), frame_tree_node_));
+     }
+   }
+ 
+@@ -11584,7 +11591,8 @@ void NavigationRequest::SetIsOverridingUserAgent(bool override_ua) {
+         common_params_->url);
+   }
+   headers.SetHeader(net::HttpRequestHeaders::kUserAgent,
+-                    ComputeUserAgentValue(GetUserAgentOverride()));
++                    ComputeUserAgentValue(GetUserAgentOverride(),
++                                          frame_tree_node_));
+   begin_params_->headers = headers.ToString();
+   // |request_headers_| comes from |begin_params_|. Clear |request_headers_| now
+   // so that if |request_headers_| are needed, they will be updated.
+--- a/content/browser/renderer_host/render_process_host_impl.cc
++++ b/content/browser/renderer_host/render_process_host_impl.cc
+@@ -75,6 +75,8 @@
+ #include "build/build_config.h"
+ #include "cc/base/switches.h"
+ #include "components/embedder_support/switches.h"
++#include "components/fnq_mask/mask.h"
++#include "components/fnq_mask/user_agent.h"
+ #include "components/input/features.h"
+ #include "components/input/utils.h"
+ #include "components/metrics/histogram_controller.h"
+@@ -106,6 +108,7 @@
+ #include "content/browser/field_trial_synchronizer.h"
+ #include "content/browser/file_system/file_system_manager_impl.h"
+ #include "content/browser/file_system_access/file_system_access_manager_impl.h"
++#include "content/browser/fnq_mask.h"
+ #include "content/browser/gpu/browser_gpu_client_delegate.h"
+ #include "content/browser/gpu/compositor_util.h"
+ #include "content/browser/gpu/gpu_data_manager_impl.h"
+@@ -2073,7 +2076,11 @@ bool RenderProcessHostImpl::Init() {
+ 
+   // Calculate the CPU performance tier, allowing for overrides.
+   content::cpu_performance::Tier cpu_tier;
+-  if (std::optional<int> override =
++  const fnq_mask::Mask* mask = GetFnqMask(*this);
++  if (mask) {
++    cpu_tier = content::cpu_performance::GetTierFromCpuInfo(
++        mask->os == fnq_mask::Os::kMacos ? "Apple M1" : "", mask->cores);
++  } else if (std::optional<int> override =
+           GetContentClient()->browser()->GetCpuPerformanceTierOverride(
+               GetBrowserContext())) {
+     cpu_tier = content::cpu_performance::TierFromInt(*override).value_or(
+@@ -2088,8 +2095,10 @@ bool RenderProcessHostImpl::Init() {
+   TRACE_EVENT("navigation", "RenderProcessHostImpl::Init",
+               perfetto::Flow::Global(trace_id));
+   GetRendererInterface()->InitializeRenderer(
+-      GetContentClient()->browser()->GetUserAgent(),
+-      GetContentClient()->browser()->GetUserAgentMetadata(),
++      mask ? fnq_mask::UserAgent(*mask)
++           : GetContentClient()->browser()->GetUserAgent(),
++      mask ? fnq_mask::UserAgentData(*mask)
++           : GetContentClient()->browser()->GetUserAgentMetadata(),
+       storage_partition_impl_->cors_exempt_header_list(),
+       GetContentClient()->browser()->GetOriginTrialsSettings(), cpu_tier,
+       trace_id);
+@@ -3879,7 +3888,14 @@ void RenderProcessHostImpl::AppendRendererCommandLine(
+   // Pass on the browser locale.
+   const base::i18n::LanguageTag locale =
+       GetContentClient()->browser()->GetApplicationLocale();
+-  command_line->AppendSwitchASCII(switches::kLang, locale.tag_string());
++  if (const fnq_mask::Mask* mask = GetFnqMask(*this)) {
++    command_line->AppendSwitchASCII(fnq_mask::kMaskSwitch,
++                                    fnq_mask::MaskToSwitch(*mask));
++    // Sites see this language in Intl and in the messages of forms.
++    command_line->AppendSwitchASCII(switches::kLang, GetFnqMaskLocale(*mask));
++  } else {
++    command_line->AppendSwitchASCII(switches::kLang, locale.tag_string());
++  }
+ 
+   // A non-empty RendererCmdPrefix implies that Zygote is disabled.
+   if (!base::CommandLine::ForCurrentProcess()
+--- a/content/browser/service_worker/service_worker_version.cc
++++ b/content/browser/service_worker/service_worker_version.cc
+@@ -34,11 +34,13 @@
+ #include "base/trace_event/trace_id_helper.h"
+ #include "base/uuid.h"
+ #include "build/android_buildflags.h"
++#include "components/fnq_mask/user_agent.h"
+ #include "components/services/storage/public/mojom/cache_storage_control.mojom.h"
+ #include "components/services/storage/public/mojom/service_worker_database.mojom-forward.h"
+ #include "content/browser/back_forward_cache/back_forward_cache_can_store_document_result.h"
+ #include "content/browser/bad_message.h"
+ #include "content/browser/connection_allowlist_utils.h"
++#include "content/browser/fnq_mask.h"
+ #include "content/browser/helium_noise/noise_token_data.h"
+ #include "content/browser/renderer_host/local_network_access_util.h"
+ #include "content/browser/security/cpsp/child_process_security_policy_impl.h"
+@@ -2894,8 +2896,12 @@ void ServiceWorkerVersion::StartWorkerInternal() {
+       outside_fetch_client_settings_object_.Clone();
+ 
+   ContentBrowserClient* browser_client = GetContentClient()->browser();
+-  params->user_agent = browser_client->GetUserAgent();
+-  params->ua_metadata = browser_client->GetUserAgentMetadata();
++  const fnq_mask::Mask* mask =
++      GetFnqMask(context_->wrapper()->storage_partition());
++  params->user_agent = mask ? fnq_mask::UserAgent(*mask)
++                            : browser_client->GetUserAgent();
++  params->ua_metadata = mask ? fnq_mask::UserAgentData(*mask)
++                             : browser_client->GetUserAgentMetadata();
+   params->is_installed = IsInstalled(status_);
+   params->script_url_to_skip_throttling = updated_script_url_;
+   params->main_script_load_params = std::move(main_script_load_params_);
+--- a/content/browser/storage_partition_impl.cc
++++ b/content/browser/storage_partition_impl.cc
+@@ -69,6 +69,7 @@
+ #include "content/browser/devtools/devtools_url_loader_interceptor.h"
+ #include "content/browser/file_system/browser_file_system_helper.h"
+ #include "content/browser/file_system_access/file_system_access_manager_impl.h"
++#include "content/browser/fnq_mask.h"
+ #include "content/browser/font_access/font_access_manager.h"
+ #include "content/browser/gpu/gpu_disk_cache_factory.h"
+ #include "content/browser/guest_page_holder_impl.h"
+@@ -3563,6 +3564,9 @@ void StoragePartitionImpl::InitNetworkContext() {
+   GetContentClient()->browser()->ConfigureNetworkContextParams(
+       browser_context_, is_in_memory(), relative_partition_path_,
+       context_params.get(), cert_verifier_creation_params.get());
++  if (const fnq_mask::Mask* mask = GetFnqMask(this)) {
++    WearFnqMask(*mask, *context_params);
++  }
+   // Should be initialized with existing per-profile CORS access lists.
+   DCHECK(context_params->cors_origin_access_list.empty())
+       << "NetworkContextParams::cors_origin_access_list should be populated "
+--- a/content/browser/worker_host/shared_worker_host.cc
++++ b/content/browser/worker_host/shared_worker_host.cc
+@@ -12,12 +12,14 @@
+ #include "base/memory/raw_ptr.h"
+ #include "base/metrics/histogram_functions.h"
+ #include "base/unguessable_token.h"
++#include "components/fnq_mask/user_agent.h"
+ #include "content/browser/broadcast_channel/broadcast_channel_provider.h"
+ #include "content/browser/broadcast_channel/broadcast_channel_service.h"
+ #include "content/browser/code_cache/generated_code_cache_context.h"
+ #include "content/browser/devtools/devtools_instrumentation.h"
+ #include "content/browser/devtools/shared_worker_devtools_manager.h"
+ #include "content/browser/file_system_access/file_system_access_manager_impl.h"
++#include "content/browser/fnq_mask.h"
+ #include "content/browser/loader/url_loader_factory_utils.h"
+ #include "content/browser/network/cross_origin_embedder_policy_reporter.h"
+ #include "content/browser/process_lock.h"
+@@ -478,14 +480,18 @@ void SharedWorkerHost::Start(
+                                    .GetWebExposedIsolationInfo()
+                                    .is_isolated();
+ 
++  const fnq_mask::Mask* mask = GetFnqMask(*GetProcessHost());
++
+   // Send the CreateSharedWorker message.
+   factory_.Bind(std::move(factory));
+   factory_->CreateSharedWorker(
+       std::move(info), token_, instance_.creator_storage_key(),
+       instance_.worker_storage_key().origin(),
+       creator_policy_container_host_->policies().is_web_secure_context,
+-      GetContentClient()->browser()->GetUserAgent(),
+-      GetContentClient()->browser()->GetUserAgentMetadata(),
++      mask ? fnq_mask::UserAgent(*mask)
++           : GetContentClient()->browser()->GetUserAgent(),
++      mask ? fnq_mask::UserAgentData(*mask)
++           : GetContentClient()->browser()->GetUserAgentMetadata(),
+       devtools_handle_->pause_on_start(), devtools_handle_->dev_tools_token(),
+       std::move(renderer_preferences), std::move(preference_watcher_receiver),
+       std::move(content_settings), std::move(container_info),
