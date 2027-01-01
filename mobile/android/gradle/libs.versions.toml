@@ -7,6 +7,8 @@ core = "1.20.0"
 coroutines = "1.11.0"
 serialization = "1.13.0"
 jna = "5.19.1"
+# Reads the code on the computer's screen. Apache-2.0, plain Java, needs nothing else.
+zxing = "3.5.4"
 # Mozilla releases every two weeks. The same number stands in the README.
 geckoview = "162.0.20261218144139"
 junit = "4.13.2"
@@ -28,6 +30,7 @@ serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-jso
 geckoview-arm64 = { module = "org.mozilla.geckoview:geckoview-arm64-v8a", version.ref = "geckoview" }
 geckoview-x64 = { module = "org.mozilla.geckoview:geckoview-x86_64", version.ref = "geckoview" }
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
+zxing = { module = "com.google.zxing:core", version.ref = "zxing" }
 junit = { module = "junit:junit", version.ref = "junit" }
 test-runner = { module = "androidx.test:runner", version.ref = "test-runner" }
 test-junit = { module = "androidx.test.ext:junit", version.ref = "test-junit" }

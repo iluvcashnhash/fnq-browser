@@ -7,6 +7,7 @@ java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaV
 kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17; allWarningsAsErrors = true } }
 dependencies {
     api(libs.serialization.json)
+    implementation(libs.zxing)
     testImplementation(libs.junit)
 }
 // The tests read the icons and the stars of the computer's fnq.
