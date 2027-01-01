@@ -109,7 +109,8 @@ test("the code is shown for a while, and closing its window ends it", async () =
   const kept = await page.evaluate(async () => JSON.stringify([await chrome.storage.local.get(null), await chrome.storage.session.get(null), { ...localStorage }, location.href]));
   assert.equal(kept.includes(code.slice(5, 40)), false);
   assert.equal(JSON.stringify(await state()).includes(code.slice(5, 40)), false);
-  for (const name of readdirSync(join(b.tmp, "data"), { withFileTypes: true }).filter((f) => f.isFile())) {
+  // Windows lets nobody read those that are locked. One is an index of pages, and the others are empty.
+  for (const name of readdirSync(join(b.tmp, "data"), { withFileTypes: true }).filter((f) => f.isFile() && !/-shm$|\.lock$/.test(f.name))) {
     assert.equal(readFileSync(join(b.tmp, "data", name.name)).includes(code.slice(5, 40)), false, name.name);
   }
 

@@ -406,7 +406,6 @@ impl Desk {
         let Some((link, round)) = self.turn(n, stream, &first) else {
             return self.news.notify_all();
         };
-        let by_code = first[0] == BY_CODE;
         let mut link = link.unwrap_or_else(|| Link::listen("")); // only a new phone hears a name
         let when = (self.world.now)();
         let _ = stream.set_nodelay(true);
@@ -415,10 +414,7 @@ impl Desk {
         // A mistake in the program must not keep the turn for ever, or no phone would get through any more.
         let done = catch_unwind(AssertUnwindSafe(|| opened(&self.world, &mut serving).ok().map(|store| {
             let line = Line { desk: self, stream, rest: io::Cursor::new(first.clone()), first, until: Some(Instant::now() + self.world.patience.proof), said: 0 };
-            let done = link.serve(line, store, when, |question| self.ask(stream, question, store));
-            // The name of the phone may have arrived although the connection broke right after it. Then the code is used.
-            let used = by_code && fnq_meet::peers(store).is_ok_and(|all| all.iter().any(|p| p.paired == when));
-            (done, used)
+            link.serve(line, store, when, |question| self.ask(stream, question, store))
         })));
         let done = done.unwrap_or_else(|_| {
             *serving = None;
@@ -430,16 +426,12 @@ impl Desk {
 
         let mut now = lock(&self.now);
         let proven = now.talk.take().is_some_and(|t| t.proven);
-        let used = done.as_ref().is_some_and(|d| d.1);
+        // Its code is still good for the next one, unless this phone has used it.
         if now.round == round {
-            if used {
-                now.code = None;
-            } else {
-                now.link = Some(link);
-            }
+            now.link = Some(link);
         }
         let mut event = json!({ "event": "phone" });
-        if let Some((done, _)) = done.filter(|_| proven) {
+        if let Some(done) = done.filter(|_| proven) {
             let last = outcome(&done, when);
             event["done"] = last.clone();
             event["changed"] = json!(done.is_ok_and(|r| has_changed(&r)));
@@ -448,7 +440,7 @@ impl Desk {
         self.news.notify_all();
         drop(now);
         // Strangers make no news.
-        if proven || used {
+        if proven {
             (self.world.tell)(event);
         }
     }

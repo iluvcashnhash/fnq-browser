@@ -138,7 +138,8 @@ impl Phone {
 
 /// Reads to the end, and answers what has come.
 fn heard(mut stream: TcpStream) -> Vec<u8> {
-    stream.set_read_timeout(Some(Duration::from_secs(60))).unwrap();
+    // macOS refuses this once the other side has hung up, and then nothing has to wait.
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(60)));
     let mut all = Vec::new();
     // A connection that is cut with unread bytes in it ends with an error.
     let end = stream.read_to_end(&mut all);
@@ -308,11 +309,11 @@ fn whoever_is_slow_is_cut() {
     pc.invite();
     let mut slow = pc.call();
     let writer = slow.try_clone().unwrap();
-    // One byte at a time would be enough to go on for ever if every byte had its own time.
-    let drip = thread::spawn(move || { for _ in 0..400 { if (&writer).write_all(&[1]).is_err() { break; } thread::sleep(Duration::from_millis(50)); } });
     slow.write_all(&[KNOWN, 1, 0]).unwrap();
+    // Every byte comes in time, and all of them together do not.
+    let drip = thread::spawn(move || (0..256).take_while(|_| { thread::sleep(Duration::from_millis(50)); (&writer).write_all(&[1]).is_ok() }).count());
     assert_eq!(heard(slow), b"");
-    drop(drip);
+    assert!(drip.join().unwrap() < 256, "it was cut before its message was whole");
 }
 
 /// Between both: writes down what the phone says first, and passes everything on.
@@ -465,6 +466,20 @@ fn turning_it_off_breaks_off_what_goes_on() {
         assert!(TcpStream::connect((Ipv4Addr::LOCALHOST, other)).is_err());
     });
     pc.idle();
+    assert_eq!(sites(&pc.store()), 40);
+
+    // The same with a phone that is forgotten while it waits, and the port stays open for another one.
+    let id = pc.state()["phones"][0]["id"].clone();
+    Phone::new().pair(&pc.invite()).unwrap();
+    pc.idle();
+    thread::scope(|s| {
+        let dir = phone.dir.path();
+        let done = s.spawn(move || exchange(dir));
+        until("a question", || !pc.state()["question"].is_null());
+        assert!(pc.ask(json!({ "op": "phone_forget", "id": id })).unwrap()["port"].is_u64());
+        assert!(done.join().unwrap().is_err());
+        until("no question any more", || pc.state()["question"].is_null());
+    });
     assert_eq!(sites(&pc.store()), 40);
 }
 
