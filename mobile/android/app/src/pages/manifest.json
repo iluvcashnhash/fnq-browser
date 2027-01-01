@@ -1,0 +1,9 @@
+{
+  "manifest_version": 2,
+  "name": "fnq pages",
+  "version": "1.0",
+  "description": "fnq's own pages inside the app. No site can open them or speak to them.",
+  "browser_specific_settings": { "gecko": { "id": "pages@fnq.browser" } },
+  "permissions": ["nativeMessaging", "geckoViewAddons"],
+  "content_security_policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self' blob:; connect-src 'self' blob:; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
+}

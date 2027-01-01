@@ -1,0 +1,140 @@
+name: Android app
+
+on:
+  push:
+    branches: [feat/phone-android]
+    paths: ["mobile/**", "crates/fnq-core/**", "crates/fnq-meet/**", "crates/fnq-phone/**", "Cargo.*", "extension/**", ".github/workflows/phone-android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phone-android-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: mobile/android
+
+env:
+  FNQ_CACHE: ${{ github.workspace }}/mobile/android/tools/cache
+
+jobs:
+  build:
+    name: Logic and apps
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env: { RUST: "1.96.0", CARGO_TERM_COLOR: never }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      # Everything in here is checked again when it is used, by checksum.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            mobile/android/tools/cache
+            ~/.gradle/caches/modules-2
+          key: android-${{ hashFiles('mobile/android/gradle/*', 'mobile/android/tools/*.sh') }}
+      - run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+      - run: tools/platform.sh
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: core
+        with:
+          path: mobile/core/out/android
+          key: core-android-${{ hashFiles('crates/**', '!crates/*/examples/**', 'Cargo.*', 'mobile/core/*.sh') }}
+      - name: The core in Rust
+        if: steps.core.outputs.cache-hit != 'true'
+        run: |
+          rustup toolchain install "$RUST" --profile minimal --target aarch64-linux-android,x86_64-linux-android
+          RUSTUP_TOOLCHAIN=$RUST ANDROID_NDK_HOME=${ANDROID_NDK_HOME:-$ANDROID_NDK_LATEST_HOME} ../core/build-android.sh
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: desk
+        with:
+          path: mobile/android/out/desk
+          key: desk-android-${{ hashFiles('crates/**', 'Cargo.*') }}
+      - name: A made-up computer for the emulator
+        if: steps.desk.outputs.cache-hit != 'true'
+        run: |
+          rustup toolchain install "$RUST" --profile minimal
+          cargo "+$RUST" build --locked -p fnq-phone --example desk_android --target-dir "$RUNNER_TEMP/desk"
+          mkdir -p out/desk && cp "$RUNNER_TEMP/desk/debug/examples/desk_android" out/desk/
+      # Without the list of checksums nothing here may be green. To renew it, delete the file, push, and look at what this makes.
+      # Gradle leaves out of the list what it already has, so it gets an empty folder of its own.
+      - name: List of checksums
+        if: hashFiles('mobile/android/gradle/verification-metadata.xml') == ''
+        env: { GRADLE_USER_HOME: "${{ runner.temp }}/empty" }
+        run: |
+          tools/gradle.sh --write-verification-metadata sha256 --no-configuration-cache :logic:test :madeup:test :app:assembleDebug :app:assembleX64DebugAndroidTest :app:lintArm64Debug --continue || true
+          python3 -I tools/compare-checksums.py gradle/verification-metadata.xml "$GRADLE_USER_HOME/caches/modules-2/files-2.1" | tee gradle/compared.txt
+          exit 1
+      - name: Logic
+        run: tools/gradle.sh :logic:test :madeup:test --continue
+      - name: Apps
+        run: tools/gradle.sh :app:assembleArm64Debug :app:assembleX64Debug :app:assembleX64DebugAndroidTest :app:lintArm64Debug --continue
+      - name: Size, alignment and rights
+        run: |
+          mkdir -p out/arm64 out/x64
+          cp app/build/outputs/apk/arm64/debug/*.apk out/arm64/FnQ-arm64-debug.apk
+          cp app/build/outputs/apk/x64/debug/*.apk app/build/outputs/apk/androidTest/x64/debug/*.apk out/x64/
+          for apk in out/arm64/*.apk out/x64/app-x64-debug.apk; do tools/look-at-apk.sh "$apk"; done | tee -a "$GITHUB_STEP_SUMMARY"
+          (cd out/arm64 && sha256sum *.apk | tee SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: FnQ-android-arm64, path: mobile/android/out/arm64, if-no-files-found: error, retention-days: 14 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: for-the-emulator, path: mobile/android/out/x64, if-no-files-found: error, retention-days: 1 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: desk, path: mobile/android/out/desk, if-no-files-found: error, retention-days: 1 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: failed
+          path: |
+            mobile/android/gradle/verification-metadata.xml
+            mobile/android/gradle/compared.txt
+            mobile/android/*/build/reports
+            mobile/android/*/build/test-results
+          retention-days: 3
+
+  emulator:
+    name: Emulator, ${{ matrix.name }}
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: tasks, android: 36, still: true, runs: "TasksTest;KeyTest;AccessTest" }
+          - { name: sites, android: 36, still: true, runs: "SitesTest;QuietTest;RestartTest" }
+          - { name: computer, android: 36, still: true, runs: "ComputerTest" }
+          - { name: camera, android: 36, still: true, camera: "yes", runs: "ScanTest words=ru;ScanTest words=en;ScanTest words=ru big=yes" }
+          - { name: pictures, android: 36, still: false, runs: "PicturesTest words=ru;PicturesTest words=en;PicturesTest words=ru big=yes" }
+          - { name: memory, android: 36, still: true, runs: "MemoryTest isolation=nothing;MemoryTest isolation=high;MemoryTest isolation=everything" }
+          - { name: oldest Android, android: 26, still: true, runs: "TasksTest;KeyTest;RestartTest;ComputerTest" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: for-the-emulator, path: mobile/android/out/x64 }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: desk, path: mobile/android/out/desk }
+      - name: Start the made-up computer
+        run: chmod +x out/desk/desk_android && { nohup out/desk/desk_android > "$RUNNER_TEMP/desk.log" 2>&1 & }
+      - name: Start the phone
+        env: { FNQ_CAMERA: "${{ matrix.camera }}" }
+        run: FNQ_LOG="$RUNNER_TEMP/emulator.log" tools/emulator.sh ${{ matrix.android }}
+      - name: No movement
+        if: matrix.still
+        run: for one in window_animation_scale transition_animation_scale animator_duration_scale; do "$ANDROID_HOME/platform-tools/adb" shell settings put global $one 0; done
+      - name: Tests
+        env: { RUNS: "${{ matrix.runs }}" }
+        run: |
+          IFS=';' read -ra runs <<< "$RUNS"
+          tools/tests.sh out/x64 out/seen "${runs[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: tail -50 "$RUNNER_TEMP/emulator.log" "$RUNNER_TEMP/desk.log"
+        if: failure()
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: "seen-${{ matrix.name }}", path: mobile/android/out/seen, if-no-files-found: ignore, retention-days: 14 }
