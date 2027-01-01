@@ -88,9 +88,16 @@ object Phone {
         repeat(3) { press(what); if (device.wait(Until.hasObject(shows), 8_000)) return }
         find(shows)
     }
-    /** Scrolls to what does not fit on the screen. */
+    /** Scrolls to what does not fit on the screen. A keyboard that comes late takes room after the first look, so it looks again. */
     fun reach(what: BySelector) {
-        for (way in listOf(Direction.DOWN, Direction.UP)) { device.waitForIdle(); if (!device.hasObject(what)) device.findObject(By.scrollable(true))?.scrollUntil(way, Until.findObject(what)) }
+        repeat(4) {
+            for (way in listOf(Direction.DOWN, Direction.UP)) {
+                device.waitForIdle()
+                if (device.hasObject(what)) return
+                try { device.findObject(By.scrollable(true))?.scrollUntil(way, Until.findObject(what)) } catch (_: androidx.test.uiautomator.StaleObjectException) { }
+            }
+            Thread.sleep(500)
+        }
         find(what)
     }
     fun word(id: Int, vararg with: Any): String = (activity() ?: context).getString(id, *with)
