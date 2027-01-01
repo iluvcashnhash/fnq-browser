@@ -206,6 +206,17 @@ export const forget = (folderId) => inOrder(async () => {
   notify();
 });
 
+/** After folders have changed elsewhere, as on a phone: open groups get new names and colors, and deleted folders are dropped. */
+export async function refresh() {
+  const all = new Map((await call({ op: "folder_list" })).map((f) => [f.id, f]));
+  const open = new Set();
+  for (const { id } of await chrome.windows.getAll()) {
+    const { active, groups } = await place(id);
+    for (const folder of [active, ...Object.keys(groups)]) if (folder) open.add(folder);
+  }
+  for (const id of open) await (all.has(id) ? restyle(all.get(id)) : forget(id));
+}
+
 // New tabs land in the folder they were opened from.
 chrome.tabs.onCreated.addListener((tab) => inOrder(async () => {
   const { active: folder, groups } = await readState(tab.windowId);
