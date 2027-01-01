@@ -252,6 +252,47 @@ fn a_zip_that_differs_from_its_index_is_not_clean() {
     assert_eq!(skipped(&scan(&[("empty.zip", &empty)])), []);
 }
 
+/// macOS keeps the extended attributes of `x.zip` in an entry named `._x.zip`.
+#[test]
+fn notes_that_macos_adds_to_an_archive_are_not_archives() {
+    let dir = folder();
+    sh(
+        dir.path(),
+        "mkdir d; zip -q d/good.zip in/hello.txt; xattr -w com.example.note hi d/good.zip; xattr -w com.apple.ResourceFork fork d/good.zip; ditto -c -k d flat.zip; ditto -c -k --sequesterRsrc d aside.zip",
+    );
+    let read = |name: &str| std::fs::read(dir.path().join(name)).unwrap();
+    for name in ["flat.zip", "aside.zip"] {
+        let data = read(name);
+        assert!(data.windows(10).any(|w| w == b"._good.zip"), "{name} has no note");
+        assert_eq!(skipped(&scan(&[(name, &data)])), [], "{name}");
+    }
+
+    // The exception is for the whole of such a note and for nothing that looks like one.
+    let note = {
+        let mut note = vec![0, 5, 0x16, 7, 0, 2, 0, 0];
+        note.extend_from_slice(b"Mac OS X        ");
+        note.extend_from_slice(&[0, 2]);
+        for part in [[9u32, 50, 32], [2, 82, 0]] {
+            note.extend(part.iter().flat_map(|n| n.to_be_bytes()));
+        }
+        note.resize(82, 0);
+        note
+    };
+    assert_eq!(skipped(&scan(&[("._x.rar", &note)])), []);
+    let mut other_part = note.clone();
+    other_part[29] = 1;
+    for (name, data) in [
+        ("x.rar", note.clone()),
+        ("._x.rar", [note.as_slice(), b"Rar!\x1a\x07\x01\x00"].concat()),
+        ("._x.rar", note[..60].to_vec()),
+        ("._x.rar", note[..8].to_vec()),
+        ("._x.rar", other_part),
+        ("._x.zip", b"not a note".to_vec()),
+    ] {
+        assert_eq!(skipped(&scan(&[(name, &data)])), [Reason::Unsupported], "{name} {}", data.len());
+    }
+}
+
 fn tar(name: &str, kind: u8, magic: &[u8], content: &[u8]) -> Vec<u8> {
     let mut head = vec![0; 512];
     head[..name.len()].copy_from_slice(name.as_bytes());

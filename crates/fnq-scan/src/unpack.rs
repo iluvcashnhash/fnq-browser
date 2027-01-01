@@ -66,7 +66,7 @@ impl<'a> Walk<'a> {
         let image = formats.contains(&Format::Image);
         if mounted {
             formats.retain(|f| *f != Format::Image);
-        } else if formats.is_empty() && !data.is_empty() && named_like_archive(path) {
+        } else if formats.is_empty() && !data.is_empty() && named_like_archive(path) && !is_mac_note(path, data) {
             formats.push(Format::Unsupported);
         }
         // This kind of disk image is a folder, and its content is cut into pieces.
@@ -521,6 +521,29 @@ fn named_like_archive(path: &str) -> bool {
         "sparseimage",
     ];
     path.rsplit('/').next().and_then(|n| n.rsplit_once('.')).is_some_and(|(_, e)| ENDINGS.contains(&e.to_lowercase().as_str()))
+}
+
+/// macOS keeps the extended attributes of `x.zip` beside it in `._x.zip`, which is no
+/// archive. Only the whole of such a note counts: a table, and then exactly the two
+/// parts it names, so that nothing else fits into the file.
+fn is_mac_note(path: &str, data: &[u8]) -> bool {
+    const SIGN: &[u8] = b"\0\x05\x16\x07\0\x02\0\0";
+    const ATTRIBUTES: u32 = 9;
+    const RESOURCES: u32 = 2;
+    let number = |at| array(data, at).map(u32::from_be_bytes);
+    if !path.rsplit('/').next().is_some_and(|n| n.starts_with("._")) || !data.starts_with(SIGN) {
+        return false;
+    }
+    let Some(count) = array(data, 24).map(u16::from_be_bytes).map(usize::from) else { return false };
+    let mut end = 26 + 12 * count;
+    for at in (26..end).step_by(12) {
+        let (Some(id), Some(from), Some(len)) = (number(at), number(at + 4), number(at + 8)) else { return false };
+        if !matches!(id, ATTRIBUTES | RESOURCES) || from as usize != end {
+            return false;
+        }
+        end += len as usize;
+    }
+    end == data.len()
 }
 
 /// A program that pretends to be a document: `invoice.pdf.app`, or `photo.jpg`
