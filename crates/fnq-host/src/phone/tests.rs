@@ -490,6 +490,8 @@ fn a_phone_in_the_same_network_finds_the_computer() {
     assert_eq!(text(routes(&[("192.168.1.0", "192.168.1.5"), ("10.0.0.0", "10.0.0.7"), ("192.168.64.0", "192.168.64.1"), ("0.0.0.0", "10.0.0.7")], "10.0.0.7")), ["192.168.1.5", "10.0.0.7", "192.168.64.1"]);
     assert_eq!(text(routes(&[("172.20.10.0", "172.20.10.3"), ("0.0.0.0", "172.20.10.3")], "172.20.10.3")), ["172.20.10.3"]);
     assert_eq!(near(|_| None), [Ipv4Addr::UNSPECIFIED; 0]);
+    // Whatever network this computer is in. Nothing is sent for that.
+    assert!(near(way).iter().all(Ipv4Addr::is_private));
 
     for (name, local) in [("Made-Up", Some("Made-Up.local")), ("made-up.local\n", Some("made-up.local")), ("localhost", None), ("", None), ("a b", None)] {
         assert_eq!(local_name(name).as_deref(), local);
