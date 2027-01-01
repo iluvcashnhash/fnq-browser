@@ -172,6 +172,7 @@
     <string name="error_meet_broken_pairing">The computer has hung up. A code works for five minutes and only once. Show a new one on the computer and try again. Nothing is half done.</string>
     <string name="error_meet_stopped">Somebody at the computer has said no to this exchange. Nothing has changed. You can exchange again at any time.</string>
     <string name="error_meet_broken_off">Nothing is half done. The next exchange goes on from here.</string>
+    <string name="error_meet_broken_off_pairing">Nothing is half done. To connect, show a new code on the computer.</string>
     <string name="error_meet_busy">An exchange is running already. Wait for its end or break it off.</string>
     <string name="error_meet_other_computer">This code comes from the same data that this phone has. Take the code from the computer.</string>
     <string name="error_meet_they_are_old">The fnq on the computer is too old for this phone. Update it there, then exchange again.</string>

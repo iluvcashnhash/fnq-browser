@@ -77,8 +77,8 @@ fun ConnectScreen(browser: Browser) = Column(Modifier.fillMaxSize().statusBarsPa
         if (link.computers.isNotEmpty()) Known(browser)
         if (link.running == null) Pairing(browser, first = link.computers.isEmpty())
         Words(stringResource(R.string.connect_unaudited), Modifier.padding(vertical = 18.dp).testTag("unaudited"), size = 13f, color = Ink.soft)
+        if (link.computers.isEmpty() && link.running == null) Wide(stringResource(R.string.open_backup), Modifier.padding(bottom = 16.dp)) { browser.notice = Notice(R.string.backup_later) }
     }
-    if (link.computers.isEmpty() && link.running == null) Wide(stringResource(R.string.open_backup), Modifier.padding(bottom = 16.dp)) { browser.notice = Notice(R.string.backup_later) }
 }
 
 @Composable
@@ -111,7 +111,8 @@ private fun How(ended: Ended) = Part("ended") {
     when (ended) {
         is Ended.Done -> Result(ended.what)
         is Ended.Undone -> { Result(ended.what); Words(stringResource(R.string.undo_exchange_after), color = Ink.soft) }
-        is Ended.Failed -> Words(if (ended.pairing && ended.code == "meet_broken") stringResource(R.string.error_meet_broken_pairing) else errorText(ended.code), Modifier.testTag("error:${ended.code}"), color = Ink.soft)
+        // Without a pair there is no next exchange that could go on, only a new code.
+        is Ended.Failed -> Words(if (ended.pairing && ended.code == "meet_broken") stringResource(R.string.error_meet_broken_pairing) else if (ended.pairing && ended.code == "meet_broken_off") stringResource(R.string.error_meet_broken_off_pairing) else errorText(ended.code), Modifier.testTag("error:${ended.code}"), color = Ink.soft)
     }
 }
 
