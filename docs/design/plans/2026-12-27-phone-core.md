@@ -1,14 +1,12 @@
 # C1, the core for phones: implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** the iPhone and Android apps can open fnq's data, ask it everything the extension asks, take data from a backup, and show the computer's board.
 
 **Architecture:** `crates/fnq-phone` is a thin library over `fnq-core`. Its logic is plain Rust; UniFFI hangs on it as the feature `bindings`, so that tests on a computer need no new packages. `mobile/pages/build.mjs` copies the board's page with everything it loads, and `phone.js` gives that page a `chrome` that talks to the core through the app.
 
 **Tech stack:** Rust 1.96, UniFFI 0.33.0, Swift, Kotlin with JNA, Node 24, Playwright's Chromium, GitHub Actions.
 
-**Spec:** `docs/superpowers/specs/2026-12-27-phones-design.md`, piece C1 of `2026-12-27-phones.md`.
+**Spec:** `docs/design/specs/2026-12-27-phones-design.md`, piece C1 of `2026-12-27-phones.md`.
 
 ## Global constraints
 

@@ -16,8 +16,12 @@ const inside = (work, arg = null, from = page) => from.evaluate(`(async () => ($
 const at = () => inside((m) => m.time.at.toISOString());
 const view = () => inside((m) => m.picture.view);
 const go = (iso) => inside((m, when) => { if (!m.time.paused) m.time.toggle(); m.time.go(new Date(when)); }, iso);
-const settled = async () => { let last; await until(async () => { const now = JSON.stringify(await view()); const same = now === last; last = now; return same; }, "the camera stands still"); };
+/** Two pictures pass between two looks, or a slow computer that has not begun to turn the camera would seem to be done. */
+const passed = (from) => from.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+const settled = async () => { let last, same = 0; await until(async () => { await passed(page); const now = JSON.stringify(await view()); same = now === last ? same + 1 : 0; last = now; return same >= 2; }, "the camera stands still"); };
 const search = async (text) => { await page.locator("#find input").fill(text); await page.keyboard.press("Enter"); await settled(); };
+/** The language of the browser is that of the computer. */
+const russian = () => page.evaluate(() => chrome.i18n.getUILanguage().startsWith("ru"));
 const about = () => page.locator("#about").innerText();
 const free = () => page.evaluate(() => document.activeElement.blur());
 
@@ -102,8 +106,7 @@ test("search finds, turns and tells", async () => {
 });
 
 test("what is below the horizon says when it rises, and only the button changes the time", async () => {
-  await search("венера");
-  if (!await page.locator("#about").isVisible()) await search("venus");
+  await search(await russian() ? "венера" : "venus");
   assert.equal(await at(), NIGHT);
   const { altitude } = await view();
   assert.ok(altitude < 0, "the camera looks below the horizon");
@@ -165,10 +168,12 @@ test("keys", async () => {
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("+");
-  const to = await view();
-  assert.ok(to.azimuth !== from.azimuth && to.altitude > from.altitude && to.fov < from.fov);
+  let to;
+  await until(async () => { to = await view(); return to.azimuth !== from.azimuth && to.altitude > from.altitude && to.fov < from.fov; }, "the keys move the camera");
+  await settled();
+  to = await view();
   await page.keyboard.press("-");
-  assert.ok((await view()).fov > to.fov);
+  await until(async () => (await view()).fov > to.fov, "and back");
   const paused = () => inside((m) => m.time.paused);
   assert.equal(await paused(), true);
   await page.keyboard.press(" ");
@@ -192,8 +197,10 @@ test("the pointer turns, zooms and chooses", async () => {
   await page.mouse.down();
   await page.mouse.move(800, 450, { steps: 4 });
   await page.mouse.up();
-  const to = await view();
-  assert.ok(to.azimuth < from.azimuth - 3 && to.altitude > from.altitude + 1, JSON.stringify([from, to]));
+  let to;
+  await until(async () => { to = await view(); return to.azimuth < from.azimuth - 3 && to.altitude > from.altitude + 1; }, "the pointer turns the sky");
+  await settled();
+  to = await view();
   assert.equal(await page.locator("#about").isVisible(), false, "dragging chooses nothing");
   await page.mouse.wheel(0, -100);
   await until(async () => (await view()).fov < to.fov, "the wheel comes closer");
@@ -294,7 +301,7 @@ test("the new tab leads here", async () => {
   await home.waitForURL(/planetarium\.html/);
   await home.locator("#home").click();
   await home.waitForURL(/newtab\.html/);
-  for (const word of ["планетарий", "небо", "planetarium"]) {
+  for (const word of await russian() ? ["планетарий", "небо", "planetarium"] : ["planetarium", "sky"]) {
     await home.locator("#go textarea").fill(word);
     await home.locator("#hits .hit", { hasText: await msg("planetarium") }).waitFor();
   }

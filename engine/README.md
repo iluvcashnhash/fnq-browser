@@ -2,7 +2,7 @@
 
 *Fast and Cute FnQ*, in the Dock just **FnQ**, is [Helium](https://github.com/imputnet/helium) with fnq built in. Nothing has to be installed on top.
 
-> Status: ready for Macs with Apple silicon, see [Download](../README.md#download). Linux and Windows are being prepared ([design](../docs/superpowers/specs/2026-12-27-releases-design.md)).
+> Status: ready for Macs with Apple silicon, see [Download](../README.md#download). Linux and Windows are being prepared ([design](../docs/design/specs/2026-12-27-releases-design.md)).
 
 ## How it is made
 

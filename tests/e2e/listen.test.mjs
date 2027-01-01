@@ -77,6 +77,12 @@ test("the first book offers the voices, and then sounds without its tab", async 
   assert.doesNotMatch(words, /XIX|1 на берегу/);
   await until(async () => String((await book(boats)).place) === String(now.from), "the place is kept");
   assert.equal(await home.evaluate(async () => JSON.stringify(await chrome.storage.local.get()).includes("Лодки")), false, "the title stays in the encrypted database");
+  // The voices were offered in the side panel. While it is open, the player is there and on no page.
+  const windowId = await home.evaluate(async () => (await chrome.windows.getCurrent()).id);
+  await home.bringToFront();
+  await home.waitForTimeout(500);
+  assert.equal(await player(home).count(), 0);
+  await b.worker.evaluate((id) => chrome.sidePanel.close({ windowId: id }), windowId);
 });
 
 test("the small player lies over fnq's pages and moves to the corner where it is put", async () => {

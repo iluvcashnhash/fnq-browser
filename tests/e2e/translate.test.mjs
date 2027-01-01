@@ -14,7 +14,7 @@ const fs = require("node:fs"), path = require("node:path");
 const here = (name) => path.join(__dirname, name), mode = process.argv[2];
 const asked = JSON.parse(fs.readFileSync(0, "utf8"));
 fs.appendFileSync(here("asked.log"), JSON.stringify({ mode, ...asked }) + "\\n");
-const say = (answer) => process.stdout.write(JSON.stringify({ from: "en", to: asked.to, ...answer }));
+const say = (answer) => process.stdout.write(JSON.stringify({ from: "en", to: asked.to === "en" ? asked.other : asked.to, ...answer }));
 if (asked.text.startsWith("crash")) process.exit(1);
 if (asked.text.startsWith("unsupported")) say({ state: "unsupported", from: "he" });
 else if (mode === "prepare") { fs.writeFileSync(here("languages"), ""); say({ state: "done", text: "[" + asked.text + "]" }); }

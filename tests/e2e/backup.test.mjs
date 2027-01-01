@@ -77,7 +77,7 @@ test("nothing is copied before the owner has the code on paper", async () => {
   await click(step(), "done");
   await place("folder").waitFor();
   assert.equal(await step().evaluate((d) => d.open), false);
-  assert.equal(await step().textContent(), "", "the code does not stay in the page");
+  await until(async () => await step().textContent() === "", "the code does not stay in the page");
   assert.equal((await state()).on, true);
   assert.equal(await part().locator(".button.main").isDisabled(), true, "nowhere to copy to yet");
 });

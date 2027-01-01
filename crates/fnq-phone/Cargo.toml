@@ -23,6 +23,7 @@ bindgen = ["bindings", "uniffi/cli"]
 
 [dependencies]
 fnq-core = { path = "../fnq-core" }
+fnq-meet = { path = "../fnq-meet" }
 serde_json.workspace = true
 thiserror.workspace = true
 getrandom.workspace = true

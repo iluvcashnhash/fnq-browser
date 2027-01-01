@@ -1,7 +1,5 @@
 # Read aloud implementation plan
 
-> **For agentic workers:** use superpowers:executing-plans to implement this plan task by task.
-
 **Goal:** selected text is read aloud by Qwen3-TTS on the device, at up to 2.5×, with a choice of model that follows the speed of the Mac.
 **Architecture:** `fnq-voice` holds one model and turns lines of text into sound. `fnq-host` downloads models and runs at most one voice program per model. The hidden page splits text, keeps the queue, picks the model and plays.
 **Tech stack:** Rust, qwentts.cpp (C++17, ggml, Metal), an MV3 extension with an AudioWorklet.

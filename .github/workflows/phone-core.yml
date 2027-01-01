@@ -3,8 +3,8 @@ name: Core for phones
 
 on:
   push:
-    branches: [feat/phone-core]
-    paths: ["crates/fnq-core/**", "crates/fnq-phone/**", "mobile/core/**", "mobile/pages/**", "extension/**", "tests/e2e/browser.mjs", "Cargo.*", ".github/workflows/phone-core.yml"]
+    branches: [feat/phone-core, feat/phone-link]
+    paths: ["crates/fnq-core/**", "crates/fnq-phone/**", "crates/fnq-meet/**", "mobile/core/**", "mobile/pages/**", "extension/**", "tests/e2e/browser.mjs", "Cargo.*", ".github/workflows/phone-core.yml"]
   workflow_dispatch:
 
 permissions:
