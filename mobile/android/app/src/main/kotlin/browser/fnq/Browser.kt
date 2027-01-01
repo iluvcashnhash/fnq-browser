@@ -9,7 +9,11 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -28,10 +32,13 @@ import browser.fnq.logic.Address
 import browser.fnq.logic.Boards
 import browser.fnq.logic.Card
 import browser.fnq.logic.CoreError
+import browser.fnq.logic.Ended
 import browser.fnq.logic.Entry
 import browser.fnq.logic.Fnq
 import browser.fnq.logic.Folder
 import browser.fnq.logic.Go
+import browser.fnq.logic.Link
+import browser.fnq.logic.Meeting
 import browser.fnq.logic.Site
 import browser.fnq.logic.Source
 import browser.fnq.logic.Space
@@ -67,13 +74,15 @@ sealed interface Place {
     data object History : Place
     data object Downloads : Place
     data object Connect : Place
+    /** The camera looks for the code of a computer. */
+    data object Scan : Place
 }
 
 /** A line that goes away by itself. [code] is an error of the core, and [text] one of the app's own words. */
 data class Notice(val text: Int = 0, val word: String = "", val code: String? = null, val action: Int = 0, val act: (() -> Unit)? = null, val number: Long = System.nanoTime())
 
 /** Everything that the screens show and do. It lives as long as the app and is used on the main thread only. */
-class Browser(private val app: Application, trial: Trial) : Host {
+class Browser(private val app: Application, private val trial: Trial) : Host {
     private val scope = MainScope()
     /** The core, history and files, one after another and away from the screen. */
     private val work = Executors.newSingleThreadExecutor { Thread(it, "fnq core") }
@@ -102,6 +111,11 @@ class Browser(private val app: Application, trial: Trial) : Host {
     /** Set by the screen with the page, so that the overview of tabs has pictures. */
     var capture: (() -> GeckoResult<Bitmap>)? = null
     var finding by mutableStateOf(false)
+    /** The computer, and what goes on with it. */
+    var link by mutableStateOf(Link()); private set
+    var meeting: Meeting? = null; private set
+    /** What the computer will call this phone. The app reads nothing about the device for it. */
+    var phoneName by mutableStateOf(NEUTRAL)
 
     private val waiting = mutableListOf<() -> Unit>()
     private var keeping: Job? = null
@@ -123,6 +137,7 @@ class Browser(private val app: Application, trial: Trial) : Host {
                 engine.core = opened.core
                 tabs = kept
                 downloads.remember(opened.downloads, files)
+                meeting = meet(opened).also { it.look() }
                 refresh()
             } catch (e: KeyLost) { broken = "decrypt" } catch (e: CoreError) { broken = e.code } catch (e: Exception) { broken = "storage" }
             waiting.toList().also { waiting.clear() }.forEach { it() }
@@ -152,6 +167,32 @@ class Browser(private val app: Application, trial: Trial) : Host {
     }
     fun folder(id: String?) = folders.find { it.id == id }
     fun boardName(id: String?): String = folder(id)?.name ?: boards.boards.find { it.id == id }?.name ?: app.getString(R.string.shared_board)
+
+    // The computer
+
+    private val answers = app.getSharedPreferences("answers", Context.MODE_PRIVATE)
+    /** Whether the line about connecting on the home page has been answered. */
+    var connectAnswered by mutableStateOf(answers.getBoolean("connect", false)); private set
+    fun answerConnect() { connectAnswered = true; answers.edit().putBoolean("connect", true).apply() }
+    private fun meet(with: Store): Meeting {
+        val screen = Handler(Looper.getMainLooper())
+        val rest = object : Meeting.Rest { override var on get() = answers.getBoolean("rest", false); set(value) = answers.edit().putBoolean("rest", value).apply() }
+        return Meeting(with.core, Executors.newSingleThreadExecutor { Thread(it, "fnq exchange") }, work, { screen.post(it) }, rest, trial.clock, { link = it }, ::exchanged)
+    }
+    fun pair(code: String) { meeting?.pair(code, phoneName.trim().ifEmpty { NEUTRAL }) }
+    private fun exchanged(how: Ended) {
+        // A broken exchange may have written its result too, so the screens look again after any end. What is being written stays in its field.
+        cardsChanged()
+        if (how is Ended.Done) answerConnect()
+        if (place == Place.Connect || (how is Ended.Done && how.quiet)) return
+        notice = Notice(when (how) { is Ended.Done -> R.string.exchange_done; is Ended.Undone -> R.string.exchange_undone; is Ended.Failed -> R.string.exchange_failed }, action = R.string.show, act = { go(Place.Connect) })
+    }
+    /** When the app is opened. A computer can only be in the network of a Wi-Fi or a cable, never in that of a mobile company. */
+    fun opened() = whenOpen {
+        val networks = app.getSystemService(ConnectivityManager::class.java)
+        val now = networks.activeNetwork?.let(networks::getNetworkCapabilities)
+        meeting?.byItself(now != null && (now.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || now.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)))
+    }
 
     // Going around
 
@@ -414,5 +455,5 @@ class Browser(private val app: Application, trial: Trial) : Host {
     fun fromOutside(uri: String?) = whenOpen { Address.fromOutside(uri)?.let { show(open(it, if (tabs.space.private) Space() else tabs.space).tab) } }
     fun searchFor(words: String) = show(open(Go.Search(words).url, page()?.space ?: tabs.space, beside = tabs.current?.id).tab)
 
-    private companion object { const val MAX_AWAKE = 6 }
+    private companion object { const val MAX_AWAKE = 6; const val NEUTRAL = "Android" }
 }

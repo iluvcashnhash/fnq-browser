@@ -22,8 +22,8 @@ import org.mozilla.geckoview.GeckoRuntimeSettings
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.WebExtension
 
-/** For tests: other settings of the engine, and another way of keeping sites apart. */
-data class Trial(val prefs: Map<String, Any> = emptyMap(), val isolation: Int = GeckoRuntimeSettings.STRATEGY_ISOLATE_HIGH_VALUE, val console: Boolean = false)
+/** For tests: other settings of the engine, another way of keeping sites apart, and another clock for the exchange. */
+data class Trial(val prefs: Map<String, Any> = emptyMap(), val isolation: Int = GeckoRuntimeSettings.STRATEGY_ISOLATE_HIGH_VALUE, val console: Boolean = false, val clock: () -> Long = System::currentTimeMillis)
 
 /** The engine of Firefox, with uBlock Origin and fnq's own pages inside it. There is one for the whole app. */
 class Engine(app: Application, private val work: Executor, trial: Trial = Trial()) {

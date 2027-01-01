@@ -69,6 +69,7 @@ fun App(browser: Browser, onLeave: () -> Unit) {
                 Place.History -> HistoryScreen(browser, over)
                 Place.Downloads -> DownloadsScreen(browser, over)
                 Place.Connect -> ConnectScreen(browser)
+                Place.Scan -> ScanScreen(browser)
             }
         }
         if (over.typing) AddressScreen(browser) { over.typing = false }
@@ -111,5 +112,16 @@ fun errorText(code: String) = stringResource(when (code) {
     "too_large" -> R.string.error_too_large
     "conflict" -> R.string.error_conflict
     "only_computer" -> R.string.error_only_computer
+    "meet_bad_code" -> R.string.error_meet_bad_code
+    "meet_unreachable" -> R.string.error_meet_unreachable
+    "meet_broken" -> R.string.error_meet_broken
+    "meet_stopped" -> R.string.error_meet_stopped
+    "meet_broken_off" -> R.string.error_meet_broken_off
+    "meet_busy" -> R.string.error_meet_busy
+    "meet_other_computer" -> R.string.error_meet_other_computer
+    "meet_they_are_old" -> R.string.error_meet_they_are_old
+    "meet_we_are_old" -> R.string.error_meet_we_are_old
+    "meet_rules" -> R.string.error_meet_rules
+    "meet_nothing" -> R.string.error_meet_nothing
     else -> R.string.error_storage
 })

@@ -41,12 +41,29 @@ class PicturesTest {
         Phone.refresh()
     }
 
+    /** Connecting, an exchange that runs, its end, and the computer that is known from then on. */
+    private fun computer(mark: String) {
+        fun seen(what: String) { Thread.sleep(700); Phone.picture("$mark-8-connect$what") }
+        Desk.new()
+        Phone.main { browser.go(Place.Connect) }; Phone.find(Phone.tag("connect")); seen("")
+        Phone.reach(Phone.tag("code")); seen("-code")
+        Phone.reach(Phone.tag("unaudited")); seen("-end")
+        Phone.main { browser.pair(Desk.NOWHERE) }; Phone.find(Phone.tag("error:meet_unreachable")); seen("-unreachable")
+        val code = Desk.invite()
+        Desk.silent()
+        Phone.main { browser.pair(code) }; Phone.find(Phone.tag("running")); seen("-running")
+        Phone.main { browser.meeting!!.stop() }; Phone.find(Phone.tag("error:meet_broken_off")); seen("-broken-off")
+        val good = Desk.invite()
+        Phone.main { browser.pair(good) }; Phone.until("it is paired") { Phone.main { browser.link.computers.size == 1 && browser.link.running == null } }; seen("-done")
+        Phone.reach(Phone.tag("undo-exchange")); seen("-known")
+        Phone.press(Phone.tag("undo-exchange")); Phone.find(Phone.tag("sheet")); seen("-undo")
+        Phone.device.pressBack()
+        Phone.reach(Phone.tag("forget")); Phone.press(Phone.tag("forget")); Phone.find(Phone.tag("sheet")); seen("-forget")
+        Phone.device.pressBack()
+    }
+
     @Test fun every_screen() {
-        val words = TestRunner.args.getString("words") ?: "ru"
-        val big = TestRunner.args.getString("big") == "yes"
-        val mark = words + if (big) "-big" else ""
-        Phone.shell("settings put system font_scale ${if (big) "2.0" else "1.0"}")
-        Phone.language(words)
+        val mark = Phone.dress()
         Sites.open()
         Phone.start()
         data()
@@ -100,8 +117,7 @@ class PicturesTest {
         Phone.picture("$mark-7-history")
         Phone.main { browser.go(Place.Downloads) }; Phone.find(Phone.tag("downloads"))
         Phone.picture("$mark-7-downloads")
-        Phone.main { browser.go(Place.Connect) }; Phone.find(Phone.tag("connect"))
-        Phone.picture("$mark-8-connect")
+        computer(mark)
         Phone.main { browser.go(Place.Home) }
         Phone.press(Phone.tag("address")); Phone.type("type", "Марс", go = false); Thread.sleep(1_000)
         Phone.picture("$mark-9-address")

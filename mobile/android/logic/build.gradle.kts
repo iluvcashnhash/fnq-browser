@@ -11,4 +11,4 @@ dependencies {
     testImplementation(libs.junit)
 }
 // The tests read the icons and the stars of the computer's fnq.
-tasks.test { systemProperty("fnq.extension", rootDir.resolve("../../extension").path); inputs.dir(rootDir.resolve("../../extension/icons")) }
+tasks.test { systemProperty("fnq.extension", rootDir.resolve("../../extension").path); inputs.dir(rootDir.resolve("../../extension/icons")); inputs.dir(rootDir.resolve("tools/camera")) }

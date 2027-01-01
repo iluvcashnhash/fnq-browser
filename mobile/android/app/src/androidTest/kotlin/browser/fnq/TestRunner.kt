@@ -26,5 +26,8 @@ class TestApp : FnqApp() {
             else -> Trial().isolation
         },
         console = true,
+        clock = { System.currentTimeMillis() + ahead },
     )
+    /** Moves the clock by which the app judges whether it is time for an exchange. */
+    companion object { @Volatile var ahead = 0L }
 }

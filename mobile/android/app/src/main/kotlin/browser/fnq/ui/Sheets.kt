@@ -193,6 +193,12 @@ private fun EditCard(browser: Browser, card: Card) {
         Line(source.title, note = Address.shown(source.url), onClick = Address.fromOutside(source.url)?.let { { browser.editing = null; browser.show(browser.open(it, browser.spaceOfBoard()).tab) } }, mark = { Sign("link") })
     }
     wrong?.let { Words(errorText(it), Modifier.padding(top = 8.dp), color = Ink.danger) }
+    // An exchange or the board has changed the card meanwhile, or taken it away. Nothing is written over, and nothing typed is lost.
+    if (wrong == "conflict" || wrong == "not_found") Wide(stringResource(R.string.save_apart), Modifier.padding(top = 12.dp).testTag("save-apart")) {
+        val text = title.text.trim() + "\n" + body.text
+        browser.editing = null
+        browser.note(card.folder, text) { browser.editing = card }
+    }
     Wide(stringResource(R.string.save), Modifier.padding(top = 12.dp).testTag("save-card")) {
         browser.ask({ try { it.saveCard(card, title.text, body.text); null } catch (e: CoreError) { e.code } }) { code -> wrong = code; if (code == null) { browser.editing = null; browser.cardsChanged() } }
     }

@@ -1,5 +1,6 @@
 #!/bin/bash
 # emulator.sh 36|26: gets the pinned emulator and Android, checks them, starts a phone and waits until it can be used.
+# With FNQ_CAMERA=yes its camera looks at tools/camera/code.png.
 # 36 has memory pages of 16 KB, as new phones do; 26 is the oldest Android that FnQ runs on.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
@@ -23,6 +24,16 @@ mkdir -p "$ANDROID_HOME/$system"
 unzip -q "$cache/image.zip" -d "$ANDROID_HOME/$system"
 rm -f "$cache"/*.zip
 
+camera=none
+if [ "${FNQ_CAMERA:-}" = yes ]; then
+  camera=virtualscene
+  # A room that comes with the emulator. The code hangs in front of the place where the phone is at the start.
+  room="$ANDROID_HOME/emulator/resources"
+  echo "--- posters of the room"; cat "$room"/*.posters
+  cp "$here/camera/code.png" "$room/fnq-code.png"
+  for list in "$room"/*.posters; do printf 'poster code\nsize 1 1\nposition 0 0 -2\nrotation 0 0 0\ndefault fnq-code.png\n' > "$list"; done
+fi
+
 avd=$HOME/.android/avd
 mkdir -p "$avd/fnq.avd"
 printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-%s\n' "$avd/fnq.avd" "$1" > "$avd/fnq.ini"
@@ -39,7 +50,7 @@ hw.lcd.density=440
 hw.keyboard=yes
 hw.gpu.enabled=yes
 hw.gpu.mode=swiftshader_indirect
-hw.camera.back=none
+hw.camera.back=$camera
 hw.camera.front=none
 disk.dataPartition.size=6G
 image.sysdir.1=$system/x86_64/

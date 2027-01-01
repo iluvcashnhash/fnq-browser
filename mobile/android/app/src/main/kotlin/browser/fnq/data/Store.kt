@@ -1,17 +1,17 @@
 package browser.fnq.data
 
 import android.content.Context
-import browser.fnq.logic.Core
 import browser.fnq.logic.Fnq
 import browser.fnq.logic.History
 import browser.fnq.logic.SealedFile
 import browser.fnq.logic.SealedLog
 import browser.fnq.logic.Tabs
+import browser.fnq.logic.WholeCore
 import java.io.File
 import java.security.GeneralSecurityException
 
 /** Everything that fnq keeps on this phone. Opening it takes a moment and does not belong on the main thread. */
-class Store private constructor(val core: Core, val history: History, val downloads: SealedLog, private val tabs: SealedFile) {
+class Store private constructor(val core: WholeCore, val history: History, val downloads: SealedLog, private val tabs: SealedFile) {
     val fnq = Fnq(core)
 
     /** Open tabs are a convenience: if they cannot be read, the app starts without them. */

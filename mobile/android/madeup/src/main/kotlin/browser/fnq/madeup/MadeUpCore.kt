@@ -1,8 +1,12 @@
 package browser.fnq.madeup
 
 import browser.fnq.logic.Address
-import browser.fnq.logic.Core
+import browser.fnq.logic.Computer
+import browser.fnq.logic.CoreError
+import browser.fnq.logic.Exchanged
+import browser.fnq.logic.WholeCore
 import java.util.UUID
+import java.util.concurrent.Semaphore
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -24,7 +28,7 @@ private class Refused(val code: String, message: String) : Exception(message)
  * Answers a part of `fnq_core::api` as the real core does, and refuses what it refuses: unknown fields, an old `rev`, addresses
  * that are not of the web. `kept` is what an earlier one has saved, and `save` gets everything after each change.
  */
-class MadeUpCore(kept: String? = null, private val now: () -> Long = System::currentTimeMillis, private val save: (String) -> Unit = {}) : Core {
+class MadeUpCore(kept: String? = null, private val now: () -> Long = System::currentTimeMillis, private val save: (String) -> Unit = {}) : WholeCore {
     private val folders = LinkedHashMap<String, JsonObject>()
     private val boards = LinkedHashMap<String, JsonObject>()
     private val cards = LinkedHashMap<String, JsonObject>()
@@ -156,6 +160,41 @@ class MadeUpCore(kept: String? = null, private val now: () -> Long = System::cur
         "shelf_restore" -> { f.only("ids"); f.getValue("ids").jsonArray.forEach { id -> unshelved.remove(id.jsonPrimitive.content)?.let { entries[it.id] = it } }; JsonNull }
         "item_pick_app", "item_pick_file", "item_open", "export" -> throw Refused("only_computer", "only on a computer")
         else -> throw Refused("storage", "unknown variant `$op`")
+    }
+
+    // The computer
+
+    /** What the made-up computer does when it is called: it changes this data with [ask], waits, or throws a [CoreError]. */
+    @Volatile var computer: (MadeUpCore) -> Exchanged = { Exchanged("desk", "Стол") }
+    private val paired = LinkedHashMap<String, Computer>()
+    private val turn = Semaphore(1)
+    @Volatile private var stopped = false
+    private var before: Map<String, Map<String, JsonObject>>? = null
+
+    override fun pair(code: String, name: String): Exchanged { if (!code.startsWith("FNQ1.")) throw CoreError("meet_bad_code", "no code"); return talk() }
+    override fun exchange(computer: String): Exchanged { synchronized(this) { if (computer !in paired) throw CoreError("not_found", "not paired") }; return talk() }
+    private fun talk(): Exchanged {
+        if (!turn.tryAcquire()) throw CoreError("meet_busy", "one runs already")
+        try {
+            stopped = false
+            val old = synchronized(this) { tables().mapValues { it.value.toMap() } }
+            val done = computer(this)
+            synchronized(this) { before = old; paired[done.computer] = Computer(done.computer, done.name, now()) }
+            return done
+        } finally { turn.release() }
+    }
+    /** For [computer]: a person there who thinks until this side has had enough. */
+    fun waitForStop(): Nothing { while (!stopped) Thread.sleep(5); throw CoreError("meet_broken_off", "broken off") }
+    override fun stopExchange() { stopped = true }
+    @Synchronized override fun computers() = paired.values.toList()
+    @Synchronized override fun forgetComputer(computer: String) { paired.remove(computer) }
+    /** The real core leaves alone what was changed since. This one takes back everything. */
+    @Synchronized override fun undoExchange(): Exchanged {
+        val old = before ?: throw CoreError("not_found", "nothing to undo")
+        val gone = tables().entries.sumOf { (name, map) -> map.keys.count { it !in old.getValue(name) } }
+        for ((name, map) in tables()) { map.clear(); map.putAll(old.getValue(name)) }
+        before = null
+        return Exchanged("desk", "Стол", removed = gone.toLong())
     }
 
     private fun addItem(folder: String, title: String, target: JsonObject): JsonElement {

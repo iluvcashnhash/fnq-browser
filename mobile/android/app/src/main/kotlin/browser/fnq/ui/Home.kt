@@ -1,6 +1,5 @@
 package browser.fnq.ui
 
-import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -140,12 +139,9 @@ private fun Today(browser: Browser) {
 /** One line that goes away for good once it is answered. */
 @Composable
 private fun Connecting(browser: Browser) {
-    val kept = LocalContext.current.getSharedPreferences("answers", Context.MODE_PRIVATE)
-    var asked by remember { mutableStateOf(kept.getBoolean("connect", false)) }
-    if (asked) return
-    fun answered() { asked = true; kept.edit().putBoolean("connect", true).apply() }
+    if (browser.connectAnswered) return
     Line(stringResource(R.string.connect), Modifier.padding(top = 6.dp), soft = true, onClick = { browser.go(Place.Connect) }, mark = { Sign("window", size = 19.dp) }) {
-        Key(stringResource(R.string.not_now), onClick = ::answered) { Sign("close", size = 18.dp) }
+        Key(stringResource(R.string.not_now), onClick = browser::answerConnect) { Sign("close", size = 18.dp) }
     }
 }
 

@@ -8,7 +8,7 @@
 
 **Tech stack:** Kotlin, Compose, GeckoView 162.0.20261218144139, uBlock Origin 1.78.2, Gradle 9.9.4, Android plugin 9.5.3.
 
-**Spec:** `docs/superpowers/specs/2026-12-27-phones-design.md`, plan `docs/superpowers/plans/2026-12-27-phones.md` (piece A1), screens `docs/mockups/phone.html`. This file lies here because the piece may change only `mobile/android/` and its workflow.
+**Spec:** `docs/design/specs/2026-12-27-phones-design.md`, plan `docs/design/plans/2026-12-27-phones.md` (piece A1), screens `docs/mockups/phone.html`. This file lies here because the piece may change only `mobile/android/` and its workflow.
 
 ## Global constraints
 
@@ -89,4 +89,10 @@
 - **Filter lists come with the app and are not fetched by it**, because the app may speak only to opened sites. New lists come with new versions. Lists for one language (Russian, German and others) and the one for phones are not packed, so they stay off until a person turns them on in the settings of uBlock Origin, which then fetches them.
 - **No safe-browsing lists of Google**, for the same reason. The price is said in the README.
 - **Web push is off**: it would hold a connection to Mozilla.
+- **The exchange with the computer (A2)**
+  - ZXing core 3.5.4 reads the codes: plain Java without other libraries. Google's reader for codes needs Play services or sends statistics. The camera is opened with Camera2, which Android has itself; CameraX would bring several libraries for what is one file here.
+  - No address of its own (`fnq://pair?…`) hands the code over, because another app could claim the same address and catch the secret.
+  - No service keeps the app alive in the background during an exchange. It would need a notification and a permission, and a break does no harm.
+  - The app targets API 36. From API 37 on an app has to ask for `ACCESS_LOCAL_NETWORK` before it may reach the computer; raising the target needs that question, asked when the person connects. `res/xml/network.xml` stays as it is: the core uses plain sockets, which it does not concern.
+  - What a site has kept for a folder (cookies, sign-ins) is deleted when the folder is deleted on the phone, but not when an exchange removes the folder, because the exchange can be undone.
 - At most six tabs are alive; others keep their state and load again when shown. Private tabs always stay alive, because their data exists only in memory.

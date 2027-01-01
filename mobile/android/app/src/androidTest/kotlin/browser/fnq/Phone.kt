@@ -13,6 +13,7 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -80,6 +81,11 @@ object Phone {
         repeat(3) { try { find(what).click(); return } catch (_: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(300) } }
         find(what).click()
     }
+    /** Scrolls to what does not fit on the screen. */
+    fun reach(what: BySelector) {
+        for (way in listOf(Direction.DOWN, Direction.UP)) { device.waitForIdle(); if (!device.hasObject(what)) device.findObject(By.scrollable(true))?.scrollUntil(way, Until.findObject(what)) }
+        find(what)
+    }
     fun word(id: Int, vararg with: Any): String = (activity() ?: context).getString(id, *with)
     /** A key or line by its name, as TalkBack reads it. */
     fun named(id: Int, vararg with: Any): BySelector = By.desc(word(id, *with))
@@ -126,6 +132,14 @@ object Phone {
         return main { browser.folder(made.id)!! }
     }
     fun mark(folder: Folder, title: String, url: String) = fnq { it.addMark(folder.id, Site(title, url)) }
+    /** Letters and language as `-e words ru|en` and `-e big yes` say, and the name for the pictures of it. */
+    fun dress(): String {
+        val words = TestRunner.args.getString("words") ?: "ru"
+        val big = TestRunner.args.getString("big") == "yes"
+        shell("settings put system font_scale ${if (big) "2.0" else "1.0"}")
+        language(words)
+        return words + if (big) "-big" else ""
+    }
     fun language(tag: String) {
         if (android.os.Build.VERSION.SDK_INT < 33) return
         shell("cmd locale set-app-locales ${context.packageName} --user 0 --locales $tag")

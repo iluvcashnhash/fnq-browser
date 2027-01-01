@@ -50,6 +50,13 @@ class AccessTest {
         Phone.press(Phone.named(R.string.more)); look("more"); Phone.device.pressBack()
         Phone.press(Phone.tag("shield")); look("shield"); Phone.device.pressBack()
         go(Place.Tabs, "tabs"); go(Place.InFolder(space.id), "folder"); go(Place.OnBoard(space.id, asList = true), "board"); go(Place.History, "history"); go(Place.Downloads, "downloads"); go(Place.Connect, "connect")
+        Desk.new()
+        val code = Desk.invite()
+        Phone.main { browser.pair(code) }
+        Phone.until("it is paired") { Phone.main { browser.link.computers.size == 1 && browser.link.running == null } }
+        look("connected")
+        Phone.reach(Phone.tag("undo-exchange")); look("connected, below")
+        Phone.press(Phone.tag("undo-exchange")); look("undo an exchange"); Phone.device.pressBack()
         go(Place.Home, "home again")
         Phone.press(Phone.tag("address")); look("address")
         Phone.note("access", "$seen controls\n" + wrong.joinToString("\n"))
