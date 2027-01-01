@@ -4,12 +4,14 @@
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use chacha20poly1305::aead::{Aead, KeyInit, Payload};
 use chacha20poly1305::{XChaCha20Poly1305, XNonce};
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
@@ -22,6 +24,7 @@ use crate::stats::Row;
 use crate::tables::Setup;
 use crate::vault::Enrolled;
 use crate::vault_item::VaultItem;
+use crate::lock::Opened;
 use crate::{Error, Result, random};
 
 const NONCE_LEN: usize = 24;
@@ -57,6 +60,8 @@ pub struct Store {
     pub(crate) unshelved: RefCell<Vec<Entry>>,
     /// The last counted answer to each flashcard, its day and its grade, so that it can be taken back. Never written to disk.
     pub(crate) graded: RefCell<HashMap<String, (String, u8)>>,
+    /// The locked folders that are open. Nothing of it is written down, so a new store has none.
+    pub(crate) opened: Arc<Opened>,
 }
 
 pub(crate) struct Removed {
@@ -106,6 +111,9 @@ impl Store {
         db.execute("CREATE TABLE IF NOT EXISTS reshapes (id TEXT PRIMARY KEY, sealed BLOB NOT NULL) WITHOUT ROWID", [])?;
         // Servers for tabs with a mask, for the same reason.
         db.execute("CREATE TABLE IF NOT EXISTS servers (id TEXT PRIMARY KEY, sealed BLOB NOT NULL) WITHOUT ROWID", [])?;
+        // Which folders are locked, and the tabs that wait in them. For the same reason.
+        db.execute("CREATE TABLE IF NOT EXISTS locks (id TEXT PRIMARY KEY, sealed BLOB NOT NULL) WITHOUT ROWID", [])?;
+        db.execute("CREATE TABLE IF NOT EXISTS routes (id TEXT PRIMARY KEY, sealed BLOB NOT NULL) WITHOUT ROWID", [])?;
         let store = Store {
             db,
             files: path.with_extension("files"),
@@ -113,6 +121,7 @@ impl Store {
             removed: RefCell::default(),
             unshelved: RefCell::default(),
             graded: RefCell::default(),
+            opened: Arc::default(),
         };
         store.write(|s| match s.get(CHECK_ID) {
             Ok(_) => Ok(()),
@@ -121,6 +130,35 @@ impl Store {
             Err(e) => Err(e),
         })?;
         Ok(store)
+    }
+
+    /// Lets several stores of one program know of the same open folders.
+    pub fn share(&mut self, opened: Arc<Opened>) {
+        self.opened = opened;
+    }
+
+    /// What a table keeps for folders, one sealed row for each. The table's name is the code's, never a person's.
+    pub(crate) fn by_folder<T: DeserializeOwned>(&self, table: &'static str) -> Result<HashMap<String, T>> {
+        let mut query = self.db.prepare_cached(&format!("SELECT id, sealed FROM {table}"))?;
+        let rows = query.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, Vec<u8>>(1)?)))?;
+        rows.map(|row| {
+            let (id, blob) = row?;
+            let kept = serde_json::from_slice(&self.unseal_part(folder_place(table, &id).as_bytes(), &blob)?)?;
+            Ok((id, kept))
+        })
+        .collect()
+    }
+
+    /// `None` takes the row away.
+    pub(crate) fn put_by_folder<T: Serialize>(&self, table: &'static str, id: &str, kept: Option<&T>) -> Result<()> {
+        let Some(kept) = kept else {
+            self.db.execute(&format!("DELETE FROM {table} WHERE id = ?1"), [id])?;
+            return Ok(());
+        };
+        let plain = Zeroizing::new(serde_json::to_vec(kept)?);
+        let blob = self.seal(folder_place(table, id).as_bytes(), &plain)?;
+        self.db.execute(&format!("INSERT INTO {table} (id, sealed) VALUES (?1, ?2) ON CONFLICT (id) DO UPDATE SET sealed = excluded.sealed"), params![id, blob])?;
+        Ok(())
     }
 
     /// Runs `f` in one transaction that holds the write lock from the start,
@@ -580,6 +618,11 @@ fn flash_place(id: &str) -> String {
 /// Ties a sealed bookmark to its table and its row.
 fn shelf_place(id: &str) -> String {
     format!("shelf:{id}")
+}
+
+/// Ties a sealed row to its table and its folder.
+fn folder_place(table: &str, id: &str) -> String {
+    format!("{table}:{id}")
 }
 
 /// Ties a sealed parent to its table and the folder inside.

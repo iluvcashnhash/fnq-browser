@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 use url::Url;
 
 use crate::api::{Desktop, get_folder, page, short, title_or, web_url};
+use crate::lock::Closed;
 use crate::search::fold;
 use crate::store::Store;
 use crate::{Error, Result, new_id};
@@ -185,16 +186,27 @@ fn check_group(store: &Store, folder: &str, id: Option<&str>) -> Result<()> {
     }
 }
 
-pub(crate) fn list(store: &Store, folder: Option<&str>, offset: usize) -> Result<Value> {
-    page("entries", &all(store, folder)?, offset)
+pub(crate) fn list(store: &Store, closed: &Closed, folder: Option<&str>, offset: usize) -> Result<Value> {
+    let mut entries = all(store, folder)?;
+    entries.retain(|e| !closed.folder(e.folder()));
+    page("entries", &entries, offset)
 }
 
-pub(crate) fn find(store: &Store, query: &str) -> Result<Value> {
+/// The folder that a group or a thing belongs to, also of one that was just removed.
+pub(crate) fn folder_of(store: &Store, id: &str) -> Result<Option<String>> {
+    match store.entry(id) {
+        Ok(entry) => Ok(Some(entry.folder().to_owned())),
+        Err(Error::NotFound) => Ok(store.unshelved.borrow().iter().find(|e| e.id() == id).map(|e| e.folder().to_owned())),
+        Err(e) => Err(e),
+    }
+}
+
+pub(crate) fn find(store: &Store, closed: &Closed, query: &str) -> Result<Value> {
     let query = fold(query);
     let words: Vec<&str> = query.split_whitespace().collect();
     let mut hits: Vec<(usize, Thing)> = Vec::new();
     if !words.is_empty() {
-        for t in things(store, None)? {
+        for t in things(store, None)?.into_iter().filter(|t| !closed.folder(&t.folder)) {
             let title = fold(&t.title);
             let url = if let What::Bookmark { url, .. } | What::Repo { url } = &t.what { fold(url) } else { String::new() };
             if words.iter().all(|w| title.contains(w) || url.contains(w)) {

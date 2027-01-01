@@ -84,6 +84,20 @@ impl Desktop for System {
         crate::obsidian::open(id)
     }
 
+    fn can_confirm(&self) -> bool {
+        cfg!(target_os = "macos")
+    }
+
+    #[cfg(target_os = "macos")]
+    fn ready_to_confirm(&self) -> Result<bool> {
+        crate::lock::can_ask()
+    }
+
+    #[cfg(target_os = "macos")]
+    fn confirm(&self) -> Result<bool> {
+        crate::lock::ask_person()
+    }
+
     fn now_ms(&self) -> i64 {
         SystemTime::now()
             .duration_since(UNIX_EPOCH)

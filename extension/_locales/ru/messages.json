@@ -8080,5 +8080,62 @@
   },
   "news_links_text": {
     "message": "Задай папке сайты по правой кнопке, и ссылка из письма или чата откроется в ней."
+  },
+  "lockPut": {
+    "message": "Запереть на замок"
+  },
+  "lockNow": {
+    "message": "Запереть сейчас"
+  },
+  "lockOff": {
+    "message": "Снять замок"
+  },
+  "lockOpen": {
+    "message": "Открыть замок"
+  },
+  "lockShut": {
+    "message": "Папка заперта"
+  },
+  "lockShutHow": {
+    "message": "Открывается по Touch ID или паролю Mac."
+  },
+  "lockBack": {
+    "message": "Вернуть вкладки: $1"
+  },
+  "lockTitle": {
+    "message": "Запереть папку «$1»?"
+  },
+  "lockNote": {
+    "message": "Пока папка заперта, fnq ничего из неё не показывает. Открытые вкладки этой папки закроются, несохранённое в формах на них пропадёт. Открывается по Touch ID или паролю Mac, запирается снова при блокировке экрана, после сна и через 5 минут без вас. История браузера эти страницы всё равно помнит."
+  },
+  "error_folder_locked": {
+    "message": "Папка заперта. Сначала открой её."
+  },
+  "incomingSites": {
+    "message": "Ссылки из других приложений…"
+  },
+  "incomingSitesTitle": {
+    "message": "Что открывать в «$1»"
+  },
+  "incomingSitesHow": {
+    "message": "Ссылки на эти сайты из других приложений откроются в этой папке."
+  },
+  "incomingSite": {
+    "message": "Сайт, например github.com"
+  },
+  "incomingAdd": {
+    "message": "Добавить"
+  },
+  "incomingRemove": {
+    "message": "Убрать $1"
+  },
+  "incomingPut": {
+    "message": "В папку…"
+  },
+  "incomingChoose": {
+    "message": "В какую папку?"
+  },
+  "incomingAlways": {
+    "message": "Всегда для $1"
   }
 }

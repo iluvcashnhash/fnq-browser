@@ -32,3 +32,18 @@
 .sample.solid { background: var(--tint); }
 #look .emoji { width: 58px; text-align: center; font-size: 18px; padding: 5px; }
 #look .emoji::placeholder { opacity: .35; }
+/* A folder with a lock. */
+.lock-sign { width: 14px; height: 14px; flex: none; opacity: .75; }
+.space-card .lock-sign { width: 22px; height: 22px; align-self: center; }
+.bead, .place { position: relative; }
+.bead > .lock-sign, .place > .lock-sign { position: absolute; right: -2px; bottom: -2px; width: 13px; height: 13px; padding: 1px; border-radius: 4px; background: var(--bg); opacity: 1; }
+/* Links from other programs: the window that asks for a folder, and the sites of one. */
+body.route { padding: 16px; display: grid; gap: 10px; align-content: start; }
+body.route h1 { font-size: 17px; }
+body.route .always { display: flex; gap: 8px; align-items: center; }
+body.route .items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+body.route .item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 8px; text-align: left; border-radius: 12px; }
+body.route .item:hover, body.route .item:focus-visible { background: var(--hover); }
+body.route .item .lock-sign { margin-left: auto; }
+#sites li.site { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+#sites form input { flex: 1; min-width: 0; }

@@ -3,7 +3,7 @@ import { has } from "./lib/system.js";
 import { attempt, el, explain, favicon, host, icon, offerUpdate, onEvent, send, t, toast, translate } from "./lib/ui.js";
 import { find } from "./lib/find.js";
 import { openWindow, typedUrl } from "./lib/web.js";
-import { folderMenu, mayLieIn, newFolder, openSpace, putInto } from "./lib/folder-menu.js";
+import { folderMenu, lockSign, mayLieIn, newFolder, openSpace, putInto } from "./lib/folder-menu.js";
 import { childrenOf } from "./lib/tree.js";
 import { askName } from "./lib/dialog.js";
 import { COLORS } from "./lib/menu.js";
@@ -177,8 +177,8 @@ async function draw() {
     folders = await host("folder_list");
     $("#problem").hidden = true;
     $("#spaces").replaceChildren(...childrenOf(folders).map((f) => el("div", { class: "tile", draggable: true, data: { id: f.id, color: f.color }, oncontextmenu: (e) => folderMenu(e, f, folders, windowId) }, el("button", {
-      class: "space-card", data: { cover: coverOf(f) }, onclick: attempt(() => openSpace(f.id, windowId)),
-    }, coverImage(f), el("span", { class: "pics" }, avatarOf(f), ...f.items.slice(0, shown(f)).map(picture),
+      class: "space-card", data: { cover: coverOf(f), ...(f.lock && { lock: f.lock }) }, ...(f.lock === "shut" && { title: t("lockShut") }), onclick: attempt(() => openSpace(f.id, windowId)),
+    }, coverImage(f), el("span", { class: "pics" }, avatarOf(f), lockSign(f), ...f.items.slice(0, shown(f)).map(picture),
       f.items.length > shown(f) ? el("span", { class: "pic" }, `+${f.items.length - shown(f)}`) : null),
     el("span", { class: "names" }, el("b", { class: "ellipsis" }, f.name), childrenOf(folders, f.id).length ? el("small", {}, t("foldersInside", childrenOf(folders, f.id).length)) : null)),
     el("button", { class: "square", "aria-label": t("folderActions", f.name), title: t("folderActions", f.name), "aria-haspopup": "menu", onclick: (e) => folderMenu(e.currentTarget, f, folders, windowId) }, icon("more")))),

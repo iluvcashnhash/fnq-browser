@@ -1,6 +1,8 @@
 import { call, onNotice } from "./lib/host.js";
 import { has, message as words } from "./lib/system.js";
 import * as folders from "./lib/folders.js";
+import * as lock from "./lib/lock.js";
+import * as incoming from "./lib/incoming.js";
 import { extractPage } from "./lib/extract.js";
 import * as archive from "./lib/archive.js";
 import * as modes from "./lib/modes.js";
@@ -40,7 +42,7 @@ import * as replay from "./lib/replay/keep.js";
 import * as reshape from "./lib/reshape/keep.js";
 
 const t = words;
-const READ_ONLY = new Set(["ping", "folder_list", "board_list", "card_list", "search", "item_open", "export", "archive_list", "shelf_list", "shelf_find", "shelf_open", "obsidian_list"]);
+const READ_ONLY = new Set(["ping", "folder_list", "board_list", "card_list", "search", "item_open", "export", "archive_list", "shelf_list", "shelf_find", "shelf_open", "obsidian_list", "lock_state", "route_list", "route_for"]);
 const FLASH_CHANGES = new Set(["flash_add", "flash_grade", "flash_put", "flash_edit", "flash_remove", "flash_move", "flash_set_add", "flash_set_name", "flash_set_remove", "flash_set_restore", "flash_set_exam", "flash_star", "flash_unlearn"]);
 
 const VAULT_CHANGES = new Set(["vault_confirm", "vault_unlock", "vault_unlock_code", "vault_unlock_password", "vault_set_password", "vault_lock", "vault_save", "vault_trash", "vault_restore", "vault_erase", "vault_import", "vault_browser_import"]);
@@ -54,6 +56,7 @@ async function request(message, from) {
   // The statistics learn the title of a book when they hear of it, so they hear of the last hour first.
   if (message.op === "book_remove") await stats.handOver().catch((e) => console.warn("fnq:", e.code, e.message));
   const result = await call(message);
+  if (message.op.startsWith("lock_")) await lock.after(message, result);
   if (message.op.startsWith("backup_")) await backup.arm(result);
   if (message.op === "folder_update") await folders.restyle(result);
   if (message.op === "folder_delete") {
@@ -380,14 +383,14 @@ async function badge(work) {
 
 const actions = {
   host: (m, sender) => request(m.request, sender.tab?.id),
-  switch: (m) => folders.switchTo(m.folder, m.windowId),
-  space: (m, sender) => folders.openPage(m.folder, m.windowId, sender.url === chrome.runtime.getURL("newtab.html") ? sender.tab : null, m.spare),
+  switch: (m) => lock.through(m.folder, () => folders.switchTo(m.folder, m.windowId)),
+  space: (m, sender) => lock.through(m.folder, () => folders.openPage(m.folder, m.windowId, sender.url === chrome.runtime.getURL("newtab.html") ? sender.tab : null, m.spare)),
   go_home: (m) => folders.goHome(m.windowId),
   folder_tabs: async (m) => (await folders.tabsOf(m.folder, m.windowId)).filter((tab) => !folders.isPage(tab)),
   open_in: (m) => folders.openIn(m.folder, m.windowId, m.urls),
   move_tabs: (m) => folders.moveTabs(m.tabs, m.folder, m.windowId),
   active: (m) => folders.active(m.windowId),
-  board: (m) => openBoard(m.windowId, m.board),
+  board: (m) => lock.through(m.board, () => openBoard(m.windowId, m.board)),
   chat: (m) => openChat(m.windowId, m.chat),
   book: openBook,
   book_quote: (m) => quoteBook(m.windowId, m),
@@ -473,6 +476,8 @@ const actions = {
   backup_restart: () => updates.reload(),
   update_ready: () => updates.ready(),
   update: () => updates.update(),
+  ...lock.actions,
+  ...incoming.actions,
   ...masks.actions,
   ...replay.actions,
   ...reshape.actions,
@@ -546,6 +551,8 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === "read-aloud") readAloud(tab, info);
 });
 
+lock.start({ request, announce });
+incoming.start({ request, small: openSmall });
 masks.start({ announce });
 
 /* ---------- the owner's own agents ---------- */

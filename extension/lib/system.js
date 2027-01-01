@@ -4,7 +4,7 @@
  */
 export const MAC = /mac/i.test(navigator.userAgentData?.platform || navigator.platform);
 
-const ONLY_ON_MAC = new Set(["voice", "antivirus", "translate", "calendar", "icloud", "drive", "media", "upload", "agents", "browser-passwords", "pdf"]);
+const ONLY_ON_MAC = new Set(["voice", "antivirus", "translate", "calendar", "icloud", "drive", "media", "upload", "agents", "browser-passwords", "pdf", "lock"]);
 export const has = (name) => MAC || !ONLY_ON_MAC.has(name);
 
 /** A few messages speak of the Mac. Their twins for other computers end with `_pc`. */

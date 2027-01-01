@@ -16,6 +16,7 @@
     <header id="head">
       <span id="avatar"></span>
       <div><nav id="path" data-t-label="folderPath" hidden></nav><h1></h1><p id="counts" class="muted"></p></div>
+      <button id="back-tabs" class="mini" hidden><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#undo"/></svg><span></span></button>
       <button id="sleep" class="square" data-t-label="sleepFolder"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#moon"/></svg></button>
       <button id="look-of" class="square" data-t-label="folderLook"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#picture"/></svg></button>
       <button id="more" class="square" data-t-label="more" aria-haspopup="menu"><svg class="icon" aria-hidden="true"><use href="icons/ui.svg#more"/></svg></button>
@@ -28,6 +29,11 @@
     </form>
     <p id="problem" class="notice" hidden></p>
     <div id="inside" role="group" data-t-label="insideHere"></div>
+    <section id="shut" class="panel" hidden>
+      <svg class="icon" aria-hidden="true"><use href="icons/ui.svg#lock"/></svg>
+      <h2 data-t="lockShut"></h2><p class="muted" data-t="lockShutHow"></p>
+      <button id="unlock" class="button" data-t="lockOpen"></button>
+    </section>
     <section id="first" class="panel" hidden>
       <h2 data-t="spaceFirst"></h2><p class="muted" data-t="spaceFirstHow"></p>
       <div class="starts">

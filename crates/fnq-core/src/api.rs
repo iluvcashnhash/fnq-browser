@@ -8,13 +8,16 @@ use serde_json::{Value, json};
 use url::Url;
 
 use crate::model::{ArchivedTab, Art, Avatar, Board, Card, Color, Folder, Item, Link, Look, Site, Source, Span, Spot, Target, embeds, readable};
+use crate::lock::{self, Closed};
 use crate::quarantine::free_names;
 use crate::store::{Record, Removed, Store};
 use crate::flash::{Day, Flash, Home, NewFlash, Seen};
 use crate::shelf::{self, Vault};
-use crate::{books, events, files, flash, media, picture, replay, reshape, servers, stats, tables};
+use crate::{books, events, files, flash, media, picture, replay, reshape, routes, servers, stats, tables};
 use base64::prelude::{BASE64_STANDARD, Engine};
 use crate::{Error, Result, new_id, search::{search, snippet}};
+
+mod gate;
 
 const MAX_LABEL: usize = 120;
 const MAX_LINKS: usize = 100;
@@ -60,6 +63,18 @@ pub trait Desktop {
     }
     fn open_vault(&self, _id: &str) -> Result<()> {
         Err(Error::NotFound)
+    }
+    /// Whether this computer can ask the person at it to say who they are.
+    fn can_confirm(&self) -> bool {
+        false
+    }
+    /// Whether they could answer. A lock is not put where nobody could ever open it.
+    fn ready_to_confirm(&self) -> Result<bool> {
+        Ok(self.can_confirm())
+    }
+    /// Asks them. `false` means that they did not.
+    fn confirm(&self) -> Result<bool> {
+        Err(Error::NotHere)
     }
 }
 
@@ -314,6 +329,23 @@ pub enum Request {
     ServerAdd { servers: Vec<servers::NewServer> },
     ServerRename { id: String, name: String },
     ServerRemove { id: String },
+    /// Puts a lock on a folder, or takes it off. Taking it off asks the person.
+    LockSet { id: String, on: bool },
+    /// Opens a locked folder, and the locked ones around it, until `lock_shut` or the end of the program.
+    LockOpen { id: String },
+    LockShut {},
+    /// Every folder that is shut, also those inside, and their boards, so that their tabs can be closed.
+    LockState {},
+    /// Keeps the tabs that a shut folder had. It can be told, and not asked.
+    LockKeep { id: String, tabs: Vec<Site> },
+    /// Gives them back once it is open, and forgets them.
+    LockTabs { id: String },
+    /// Which sites go to which folder, without those of shut folders.
+    RouteList {},
+    /// Gives a site to a folder, or takes its rule away with `null`.
+    RouteSet { site: String, folder: Option<String> },
+    /// The folder for an address that another program opened.
+    RouteFor { url: String },
     Export {},
 }
 
@@ -339,10 +371,15 @@ pub struct Place {
 }
 
 pub fn handle(store: &Store, request: Request, desktop: &dyn Desktop) -> Result<Value> {
+    // A lock brought to a computer that cannot ask would never open again, so there it is not known.
+    let closed = if desktop.can_confirm() { Closed::read(store)? } else { Closed::default() };
+    if !closed.is_empty() {
+        gate::check(store, &closed, &request)?;
+    }
     match request {
         Request::Ping {} => Ok(json!({ "version": env!("CARGO_PKG_VERSION") })),
 
-        Request::FolderList { offset } => page("folders", &store.folders()?, offset),
+        Request::FolderList { offset } => page("folders", &lock::shown(store, &closed, store.folders()?)?, offset),
         Request::FolderCreate { name, parent } => {
             let name = short(&name)?;
             store.write(|s| {
@@ -429,6 +466,8 @@ pub fn handle(store: &Store, request: Request, desktop: &dyn Desktop) -> Result<
                 s.put(&board.id, &Record::Board(board.clone()))?;
             }
             shelf::forget(s, &id)?;
+            s.put_by_folder::<()>("locks", &id, None)?;
+            s.put_by_folder::<()>("routes", &id, None)?;
             s.delete(&id)?;
             Ok(Value::Null)
         })),
@@ -525,10 +564,11 @@ pub fn handle(store: &Store, request: Request, desktop: &dyn Desktop) -> Result<
 
         Request::BoardList {} => {
             let mut counts: HashMap<String, usize> = HashMap::new();
-            for card in store.cards()?.into_iter().filter(|c| !c.trashed) {
+            for card in store.cards()?.into_iter().filter(|c| !c.trashed && !closed.board(c.folder.as_deref())) {
                 *counts.entry(card.folder.unwrap_or_default()).or_default() += 1;
             }
-            Ok(json!({ "boards": store.boards()?, "counts": counts }))
+            let boards: Vec<Board> = store.boards()?.into_iter().filter(|b| !closed.board(Some(&b.id))).collect();
+            Ok(json!({ "boards": boards, "counts": counts }))
         }
         Request::BoardCreate { name, folder } => {
             let name = short(&name)?;
@@ -593,7 +633,7 @@ pub fn handle(store: &Store, request: Request, desktop: &dyn Desktop) -> Result<
             let cards: Vec<Card> = store
                 .cards()?
                 .into_iter()
-                .filter(|c| c.trashed == trashed && (trashed || c.folder == folder))
+                .filter(|c| c.trashed == trashed && (trashed || c.folder == folder) && !closed.board(c.folder.as_deref()))
                 .collect();
             page("cards", &cards, offset)
         }
@@ -680,7 +720,7 @@ pub fn handle(store: &Store, request: Request, desktop: &dyn Desktop) -> Result<
         }),
 
         Request::Search { query } => {
-            let cards = store.cards()?;
+            let cards: Vec<Card> = store.cards()?.into_iter().filter(|c| !closed.board(c.folder.as_deref())).collect();
             let hits: Vec<Value> = search(&cards, &query)
                 .into_iter()
                 .take(SEARCH_LIMIT)
@@ -760,10 +800,10 @@ pub fn handle(store: &Store, request: Request, desktop: &dyn Desktop) -> Result<
         Request::MediaPlaylists { offset } => page("lists", &media::playlists(store)?, offset),
         Request::MediaPlaylistSave { id, name, items } => media::save_list(store, id, &name, items, desktop.now_ms()),
         Request::MediaPlaylistRemove { id } => media::remove_list(store, &id),
-        Request::FlashList { offset } => flash::list(store, offset),
+        Request::FlashList { offset } => flash::list(store, &closed, offset),
         Request::FlashSeen {} => flash::seen(store),
-        Request::FlashDue { from, until, more, sets, mix } => flash::due(store, &Day { from, until, more, sets, mix }, desktop.now_ms()),
-        Request::FlashSets { from, until, main } => flash::sets(store, from, until, &main, desktop.now_ms()),
+        Request::FlashDue { from, until, more, sets, mix } => flash::due(store, &closed, &Day { from, until, more, sets, mix }, desktop.now_ms()),
+        Request::FlashSets { from, until, main } => flash::sets(store, &closed, from, until, &main, desktop.now_ms()),
         Request::FlashSetAdd { name } => flash::add_set(store, name, desktop.now_ms()),
         Request::FlashSetName { id, name } => flash::name_set(store, &id, &name),
         Request::FlashSetRemove { id } => flash::remove_set(store, &id, desktop.now_ms()),
@@ -780,8 +820,8 @@ pub fn handle(store: &Store, request: Request, desktop: &dyn Desktop) -> Result<
         Request::FlashRemove { id } => flash::remove(store, &id),
         Request::FlashDraft { board } => flash::draft(store, board.as_deref()),
         Request::FlashDraftDrop { board } => flash::drop_draft(store, board.as_deref()),
-        Request::ShelfList { folder, offset } => shelf::list(store, folder.as_deref(), offset),
-        Request::ShelfFind { query } => shelf::find(store, &query),
+        Request::ShelfList { folder, offset } => shelf::list(store, &closed, folder.as_deref(), offset),
+        Request::ShelfFind { query } => shelf::find(store, &closed, &query),
         Request::ShelfAdd { folder, group, links } => shelf::add(store, &folder, group, links, desktop.now_ms()),
         Request::ShelfEdit { id, title, url } => shelf::edit(store, &id, &title, url.as_deref()),
         Request::ShelfTurn { id } => shelf::turn(store, &id),
@@ -824,9 +864,21 @@ pub fn handle(store: &Store, request: Request, desktop: &dyn Desktop) -> Result<
         Request::ServerAdd { servers } => servers::add(store, servers, desktop.now_ms()),
         Request::ServerRename { id, name } => servers::rename(store, &id, &name),
         Request::ServerRemove { id } => servers::remove(store, &id),
+        Request::LockSet { id, on } => lock::set(store, &id, on, desktop),
+        Request::LockOpen { id } => lock::open(store, &id, desktop),
+        Request::LockShut {} => {
+            store.opened.shut_all();
+            Ok(Value::Null)
+        }
+        Request::LockState {} => lock::state(store, &closed),
+        Request::LockKeep { id, tabs } => lock::keep(store, &id, tabs.iter().filter_map(kept_site).collect()),
+        Request::LockTabs { id } => lock::take(store, &closed, &id),
+        Request::RouteList {} => routes::list(store, &closed),
+        Request::RouteSet { site, folder } => routes::set(store, &site, folder.as_deref()),
+        Request::RouteFor { url } => routes::find(store, &closed, &url),
         Request::Export {} => match desktop.pick(Pick::ExportDir)? {
             None => Ok(json!({ "cancelled": true })),
-            Some(dir) => export(store, &dir),
+            Some(dir) => export(store, &closed, &dir),
         },
     }
 }
@@ -1156,7 +1208,7 @@ pub(crate) fn page<T: Serialize>(name: &str, all: &[T], offset: usize) -> Result
     Ok(json!({ name: out, "next": (end < all.len()).then_some(end) }))
 }
 
-fn export(store: &Store, dir: &Path) -> Result<Value> {
+fn export(store: &Store, closed: &Closed, dir: &Path) -> Result<Value> {
     let mut names: HashMap<String, String> = store.folders()?.into_iter().map(|f| (f.id, f.name)).collect();
     for board in store.boards()? {
         let name = match board.folder.and_then(|f| names.get(&f)) {
@@ -1165,8 +1217,8 @@ fn export(store: &Store, dir: &Path) -> Result<Value> {
         };
         names.insert(board.id, name);
     }
-    let cards: Vec<Card> = store.cards()?.into_iter().filter(|c| !c.trashed).collect();
-    let flashes = flash::csv(store)?;
+    let cards: Vec<Card> = store.cards()?.into_iter().filter(|c| !c.trashed && !closed.board(c.folder.as_deref())).collect();
+    let flashes = flash::csv(store, closed)?;
     if cards.is_empty() && flashes.is_empty() {
         return Ok(json!({ "count": 0 }));
     }

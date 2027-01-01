@@ -24,7 +24,7 @@
   },
   "permissions": [
     "activeTab", "alarms", "clipboardWrite", "contextMenus", "downloads", "favicon", "history", "idle", "nativeMessaging",
-    "notifications", "offscreen", "scripting", "sessions", "sidePanel", "storage", "tabGroups", "tabs"
+    "notifications", "offscreen", "scripting", "sessions", "sidePanel", "storage", "tabGroups", "tabs", "webNavigation"
   ],
   "optional_permissions": ["webRequest"],
   "optional_host_permissions": ["http://*/*", "https://*/*"],

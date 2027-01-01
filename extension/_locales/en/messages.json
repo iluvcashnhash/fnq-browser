@@ -8080,5 +8080,62 @@
   },
   "news_links_text": {
     "message": "Name the sites of a folder with a right-click, and a link from a mail or a chat opens in it."
+  },
+  "lockPut": {
+    "message": "Lock"
+  },
+  "lockNow": {
+    "message": "Lock now"
+  },
+  "lockOff": {
+    "message": "Remove the lock"
+  },
+  "lockOpen": {
+    "message": "Unlock"
+  },
+  "lockShut": {
+    "message": "This folder is locked"
+  },
+  "lockShutHow": {
+    "message": "Touch ID or the password of your Mac opens it."
+  },
+  "lockBack": {
+    "message": "Bring back tabs: $1"
+  },
+  "lockTitle": {
+    "message": "Lock “$1”?"
+  },
+  "lockNote": {
+    "message": "While it is locked, fnq shows nothing of it. Its open tabs close, and what was typed into a form on them is lost. It opens with Touch ID or the password of your Mac, and locks again with the screen, after sleep and after 5 minutes without you. The browser’s history still knows its pages."
+  },
+  "error_folder_locked": {
+    "message": "The folder is locked. Open it first."
+  },
+  "incomingSites": {
+    "message": "Links from other apps…"
+  },
+  "incomingSitesTitle": {
+    "message": "What opens in “$1”"
+  },
+  "incomingSitesHow": {
+    "message": "Links to these sites from other apps open in this folder."
+  },
+  "incomingSite": {
+    "message": "A site, such as github.com"
+  },
+  "incomingAdd": {
+    "message": "Add"
+  },
+  "incomingRemove": {
+    "message": "Remove $1"
+  },
+  "incomingPut": {
+    "message": "To a folder…"
+  },
+  "incomingChoose": {
+    "message": "Which folder?"
+  },
+  "incomingAlways": {
+    "message": "Always for $1"
   }
 }

@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::model::Card;
+use crate::lock::Closed;
 use crate::store::Store;
 use crate::{Error, Result, new_id};
 
@@ -219,9 +220,47 @@ fn all(store: &Store) -> Result<Vec<Flash>> {
     Ok(read(store)?.1)
 }
 
-pub(crate) fn list(store: &Store, offset: usize) -> Result<Value> {
-    let places = Places::read(store)?;
-    let views: Vec<Value> = all(store)?.iter().map(|f| places.view(f)).collect();
+/// The flashcards and sets that come from what is shut.
+pub(crate) struct Shut {
+    /// Made from a locked card, or lying in a set of a locked board.
+    pub flashes: HashSet<String>,
+    sets: HashSet<String>,
+    /// Sets that hold some of those, so that taking one away would take them along.
+    pub holed: HashSet<String>,
+}
+
+impl Shut {
+    pub fn read(store: &Store, closed: &Closed) -> Result<Self> {
+        let mut out = Shut { flashes: HashSet::new(), sets: HashSet::new(), holed: HashSet::new() };
+        if closed.is_empty() {
+            return Ok(out);
+        }
+        // A card in the trash still tells where its flashcards come from.
+        let cards: HashSet<String> = store.cards()?.into_iter().filter(|c| closed.board(c.folder.as_deref())).map(|c| c.id).collect();
+        let (sets, flashes) = read(store)?;
+        out.sets = sets.into_iter().filter(|s| closed.board(s.board.as_deref())).map(|s| s.id).collect();
+        for f in flashes {
+            if f.card.as_ref().is_some_and(|c| cards.contains(c)) || f.set.as_ref().is_some_and(|s| out.sets.contains(s)) {
+                out.holed.extend(f.set);
+                out.flashes.insert(f.id);
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// The board of a set, named as a request names it.
+pub(crate) fn board_of(store: &Store, set: &Home) -> Result<Option<String>> {
+    let named = |s: &Set| match set {
+        Home::Id(id) => s.id == *id,
+        Home::Name(name) => same(&s.name, name.trim()),
+    };
+    Ok(read(store)?.0.into_iter().find(|s| named(s)).and_then(|s| s.board))
+}
+
+pub(crate) fn list(store: &Store, closed: &Closed, offset: usize) -> Result<Value> {
+    let (places, shut) = (Places::read(store)?, Shut::read(store, closed)?);
+    let views: Vec<Value> = all(store)?.iter().filter(|f| !shut.flashes.contains(&f.id)).map(|f| places.view(f)).collect();
     crate::api::page("flashes", &views, offset)
 }
 
@@ -271,8 +310,9 @@ fn turns(flashes: &[&Flash], from: i64, seed: u64) -> HashMap<String, usize> {
     out
 }
 
-pub(crate) fn due(store: &Store, day: &Day, now: i64) -> Result<Value> {
-    let flashes = all(store)?;
+pub(crate) fn due(store: &Store, closed: &Closed, day: &Day, now: i64) -> Result<Value> {
+    let (mut flashes, shut) = (all(store)?, Shut::read(store, closed)?);
+    flashes.retain(|f| !shut.flashes.contains(&f.id));
     let started = flashes.iter().filter(|f| f.first.is_some_and(|t| t >= day.from)).count();
     let wanted: Vec<&Flash> = flashes.iter().filter(|f| day.sets.as_ref().is_none_or(|ids| ids.iter().any(|id| id == set_of(f)))).collect();
     let (mut fresh, mut known): (Vec<&Flash>, Vec<&Flash>) = wanted.iter().partition(|f| f.first.is_none());
@@ -308,10 +348,12 @@ pub(crate) fn due(store: &Store, day: &Day, now: i64) -> Result<Value> {
 /* ---------- sets ---------- */
 
 /// All sets, each with the number of its cards and of those for today. `main` is what the shared board is called.
-pub(crate) fn sets(store: &Store, from: i64, until: i64, main: &str, now: i64) -> Result<Value> {
+pub(crate) fn sets(store: &Store, closed: &Closed, from: i64, until: i64, main: &str, now: i64) -> Result<Value> {
     clear(store, now)?;
     sort_in(store, main, now)?;
-    let (sets, flashes) = read(store)?;
+    let ((mut sets, mut flashes), shut) = (read(store)?, Shut::read(store, closed)?);
+    sets.retain(|s| !shut.sets.contains(&s.id));
+    flashes.retain(|f| !shut.flashes.contains(&f.id));
     let room = room(&flashes, from);
     let mut counts: HashMap<&str, (usize, usize, usize)> = HashMap::new();
     let mut learned: HashMap<&str, usize> = HashMap::new();
@@ -632,8 +674,9 @@ pub fn leave_draft(store: &Store, mut draft: Draft) -> Result<usize> {
 }
 
 /// Every set as a table that other programs for flashcards read, with its name. Cards without a set have none.
-pub(crate) fn csv(store: &Store) -> Result<Vec<(String, Vec<u8>)>> {
-    let (sets, flashes) = read(store)?;
+pub(crate) fn csv(store: &Store, closed: &Closed) -> Result<Vec<(String, Vec<u8>)>> {
+    let ((sets, mut flashes), shut) = (read(store)?, Shut::read(store, closed)?);
+    flashes.retain(|f| !shut.flashes.contains(&f.id));
     let names = sets.iter().map(|s| (s.id.as_str(), s.name.as_str())).chain([("", "")]);
     let mut out = Vec::new();
     for (id, name) in names {

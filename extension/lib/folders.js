@@ -77,6 +77,7 @@ export const switchTo = (folderId, windowId) => inOrder(() => doSwitch(folderId,
 async function folderOf(folderId) {
   const folder = (await call({ op: "folder_list" })).find((f) => f.id === folderId);
   if (!folder) throw Object.assign(new Error("no such folder"), { code: "not_found" });
+  if (folder.lock === "shut") throw Object.assign(new Error("the folder is locked"), { code: "folder_locked" });
   return folder;
 }
 
@@ -148,6 +149,15 @@ export const openIn = (folderId, windowId, urls) => inOrder(async () => {
   return tabIds;
 });
 
+/** Puts a tab into a folder and goes there with it. */
+export const reveal = (folderId, tabId, windowId) => inOrder(async () => {
+  const folder = await folderOf(folderId);
+  let group = (await groupOf(folder, windowId))?.id;
+  if (group === undefined) group = await makeGroup(folder, windowId, [tabId]);
+  else await chrome.tabs.group({ tabIds: tabId, groupId: group });
+  await show(folderId, windowId, group, tabId);
+});
+
 /** Moves open tabs into a folder, or out of every folder for `null`. */
 export const moveTabs = (tabIds, folderId, windowId) => inOrder(async () => {
   if (folderId === null) return chrome.tabs.ungroup(tabIds);
@@ -160,7 +170,7 @@ export const moveTabs = (tabIds, folderId, windowId) => inOrder(async () => {
 
 /** Moves one desktop left or right and stops at the ends, like macOS. */
 export const step = (by, windowId) => inOrder(async () => {
-  const order = [null, ...(await call({ op: "folder_list" })).map((f) => f.id)];
+  const order = [null, ...(await call({ op: "folder_list" })).filter((f) => f.lock !== "shut").map((f) => f.id)];
   const at = Math.max(0, order.indexOf((await readState(windowId)).active));
   const next = at + by;
   if (next >= 0 && next < order.length) await doSwitch(order[next], windowId);
@@ -193,6 +203,52 @@ export const sleep = (folderId, windowId, stay = false) => inOrder(async () => {
     if (await chrome.tabs.discard(tab.id).catch(() => null)) count++;
   }
   return count;
+});
+
+/**
+ * Closes everything of the shut folders: their groups and their pages, and those of their boards. `keep` gets the
+ * sites that were open where, before their tabs close. `named` are the names of the other folders: a group of such a
+ * name is not taken on its name alone.
+ */
+export const closeShut = (shut, boards, named, keep) => inOrder(async () => {
+  const pages = new Set([...shut.map((f) => f.id), ...boards]);
+  const own = chrome.runtime.getURL("");
+  const theirs = (tab) => addressOf(tab).startsWith(own) && pages.has(new URL(addressOf(tab)).searchParams.get("folder"));
+  for (const { id: windowId } of await chrome.windows.getAll()) {
+    const state = await readState(windowId);
+    const gone = new Set();
+    const sites = {};
+    for (const folder of shut) {
+      const group = await groupOf(folder, windowId);
+      if (!group) continue;
+      const tabs = await chrome.tabs.query({ groupId: group.id });
+      const sure = state.groups[folder.id] === group.id || !named.includes(folder.name) || tabs.some(theirs);
+      if (!sure) continue;
+      for (const tab of tabs) {
+        gone.add(tab.id);
+        if (/^https?:/.test(addressOf(tab))) (sites[folder.id] ??= []).push({ title: (tab.title ?? "").slice(0, 200), url: addressOf(tab) });
+      }
+    }
+    const all = await chrome.tabs.query({ windowId });
+    for (const tab of all) if (theirs(tab)) gone.add(tab.id);
+    if (!gone.size) continue;
+    await keep(sites);
+    // Something must stay in front, or the window would close with the folder.
+    if (all.some((tab) => tab.active && gone.has(tab.id))) {
+      const stay = all.filter((tab) => !gone.has(tab.id));
+      const loose = stay.filter((tab) => tab.groupId === NONE);
+      const next = stay.length ? latest(loose.length ? loose : stay) : await chrome.tabs.create({ windowId, active: false });
+      const groupId = next.groupId ?? NONE;
+      const folder = Object.entries(state.groups).find(([, g]) => g === groupId)?.[0] ?? null;
+      await show(folder, windowId, groupId === NONE ? null : groupId, next.id);
+    }
+    await chrome.tabs.remove([...gone]).catch((e) => console.warn("fnq:", e.message));
+    const now = await readState(windowId);
+    for (const folder of shut) delete now.groups[folder.id];
+    if (shut.some((f) => f.id === now.active)) now.active = null;
+    await writeState(windowId, now);
+  }
+  notify();
 });
 
 /** Drops a deleted folder. Its open tabs stay as an ordinary group. */

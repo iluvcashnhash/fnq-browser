@@ -9,12 +9,14 @@ pub mod model;
 pub mod events;
 pub mod files;
 pub mod flash;
+pub mod lock;
 pub mod memory;
 mod otp;
 mod picture;
 pub mod quarantine;
 pub mod replay;
 pub mod reshape;
+pub mod routes;
 pub mod search;
 pub mod servers;
 pub mod shelf;
@@ -46,6 +48,8 @@ pub enum Error {
     Random,
     #[error("the vault is locked")]
     Locked,
+    #[error("the folder is locked")]
+    Shut,
     #[error("the vault already exists")]
     Exists,
     #[error("the recovery code has a typing mistake")]
@@ -92,6 +96,7 @@ impl Error {
             Error::Decrypt => "decrypt",
             Error::Desktop(_) => "desktop",
             Error::Locked => "vault_locked",
+            Error::Shut => "folder_locked",
             Error::Exists => "vault_exists",
             Error::BadCode => "bad_code",
             Error::WrongCode => "wrong_code",

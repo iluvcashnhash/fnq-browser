@@ -112,6 +112,30 @@ func who() {
   }
 }
 
+/// Asks the person to show that it is them, by Touch ID or the password of the Mac.
+func confirm() {
+  let russian = Locale.preferredLanguages.first?.hasPrefix("ru") == true
+  let done = DispatchSemaphore(value: 0)
+  var problem: Error?
+  LAContext().evaluatePolicy(
+    .deviceOwnerAuthentication, localizedReason: russian ? "открыть запертую папку fnq" : "open a locked fnq folder"
+  ) { ok, error in
+    if !ok { problem = error ?? LAError(.authenticationFailed) }
+    done.signal()
+  }
+  done.wait()
+  guard let problem else { return print("ok") }
+  let cancelled: [LAError.Code] = [.userCancel, .systemCancel, .appCancel, .authenticationFailed]
+  let code = (problem as? LAError)?.code
+  fail(problem.localizedDescription, code.map(cancelled.contains) == true ? .cancelled : .failed)
+}
+
+/// Whether there is any way to ask: a Mac without a password has none.
+func canConfirm() {
+  guard LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else { exit(Exit.cancelled.rawValue) }
+  print("ok")
+}
+
 /// The program that opens PDF files. An empty line if there is none.
 func viewer() { print(NSWorkspace.shared.urlForApplication(toOpen: UTType.pdf)?.path ?? "") }
 
@@ -133,8 +157,10 @@ do {
   case "copy": copy()
   case "watch": watch()
   case "who": who()
+  case "confirm": confirm()
+  case "can-confirm": canConfirm()
   case "viewer": viewer()
   case "set-viewer": setViewer()
-  default: fail("usage: fnq-mac create | agree | copy | watch | who | viewer | set-viewer")
+  default: fail("usage: fnq-mac create | agree | copy | watch | who | viewer | set-viewer | confirm | can-confirm")
   }
 } catch { fail(error.localizedDescription) }

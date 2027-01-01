@@ -1,7 +1,7 @@
 import { attempt, el, explain, favicon, host, icon, offerUpdate, onEvent, send, t, toast, translate } from "./lib/ui.js";
 import { needsLook, onChange, recent } from "./lib/checks.js";
 import { askName } from "./lib/dialog.js";
-import { folderMenu, mayLieIn, newFolder, openSpace, putInto } from "./lib/folder-menu.js";
+import { folderMenu, lockSign, mayLieIn, newFolder, openSpace, putInto } from "./lib/folder-menu.js";
 import { above, branch, childrenOf, pathOf } from "./lib/tree.js";
 import { openMenu } from "./lib/menu.js";
 import { CHATS, lastChat } from "./lib/chat.js";
@@ -57,7 +57,7 @@ function drawBeads() {
       class: depth ? "bead deep" : "bead", title: f.name, "aria-label": f.name, draggable: true, data: { id: f.id, color: f.color },
       // A second click goes on to the folder's own page.
       onclick: () => (current === f.id ? attempt(openSpace)(f.id, windowId) : switchTo(f.id)), oncontextmenu: (e) => folderMenu(e, f, folders, windowId),
-    }, avatarOf(f) ?? [...new Intl.Segmenter().segment(f.name)][0].segment.toUpperCase())),
+    }, avatarOf(f) ?? [...new Intl.Segmenter().segment(f.name)][0].segment.toUpperCase(), lockSign(f))),
   );
 }
 
@@ -86,7 +86,8 @@ function mark(behavior = "smooth") {
 desks.addEventListener("scrollend", () => {
   const at = Math.round(desks.scrollLeft / desks.clientWidth);
   const folder = at === 0 ? null : folders[at - 1]?.id;
-  if (folder !== undefined && folder !== current) switchTo(folder);
+  // Swiping past a shut folder asks nothing: its desk has a button for that.
+  if (folder !== undefined && folder !== current && folders[at - 1]?.lock !== "shut") switchTo(folder);
 });
 new ResizeObserver(() => mark("instant")).observe(desks);
 
@@ -102,9 +103,10 @@ function home() {
 }
 
 const folderRow = (f) => el("li", { oncontextmenu: (e) => folderMenu(e, f, folders, windowId) }, el("button", { class: "item", title: f.name, onclick: () => switchTo(f.id) },
-  el("span", { class: "dot", data: { color: f.color } }), el("span", { class: "ellipsis" }, f.name)));
+  el("span", { class: "dot", data: { color: f.color } }), el("span", { class: "ellipsis" }, f.name), lockSign(f)));
 
 function desk(folder) {
+  if (folder.lock === "shut") return shutDesk(folder);
   const add = (label, name, run) => el("button", { class: "button", onclick: attempt(run) }, icon(name), el("span", { class: "ellipsis" }, t(label)));
   const inside = childrenOf(folders, folder.id);
   const where = above(folders, folder.id);
@@ -124,6 +126,12 @@ function desk(folder) {
       add("addFile", "file", () => host("item_pick_file", { folder: folder.id })),
       add("addBook", "book", (e) => bookMenu(e.target.closest("button"), folder.id))));
 }
+
+/** A shut folder has its name and a way in. */
+const shutDesk = (folder) => el("section", { class: "desk", data: { color: folder.color } },
+  el("header", {}, el("h1", {}, folder.name), lockSign(folder)),
+  el("p", { class: "empty muted" }, t("lockShut")),
+  el("div", {}, el("button", { class: "button", onclick: () => switchTo(folder.id) }, icon("lock"), t("lockOpen"))));
 
 function itemList(folder) {
   const list = el("ul", { class: "items" }, ...folder.items.map((i) => row(folder, i)));

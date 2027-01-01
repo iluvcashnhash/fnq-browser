@@ -158,3 +158,8 @@ body.dropping::after { content: ""; position: fixed; inset: 8px; z-index: 15; bo
   #chips { align-items: start; } #chips button { padding-inline: 9px; } #order span { display: none; }
   #picked { left: calc(50% + 26px); max-width: calc(100vw - 62px); } #picked button span { display: none; }
 }
+/* A shut folder: its name, and a way in. */
+body.shut main > :not(#head):not(#shut), body.shut #picked, body.shut #counts, body.shut #sleep, body.shut #look-of { display: none; }
+#shut { display: grid; justify-items: center; gap: 10px; margin-top: 40px; padding: 40px 20px; text-align: center; }
+#shut[hidden] { display: none; }
+#shut > .icon { width: 40px; height: 40px; color: var(--tint); }

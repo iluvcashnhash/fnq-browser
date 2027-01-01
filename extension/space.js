@@ -4,7 +4,7 @@ import { openFile, saveFile, size } from "./lib/canvas/art.js";
 import { kindOf, upload, urlOf } from "./lib/canvas/media.js";
 import { askName } from "./lib/dialog.js";
 import { boardActions, newBoard, shelfOf } from "./lib/boards.js";
-import { editFolder, folderMenu, folderRows, mayLieIn, newFolder, openSpace, putInto } from "./lib/folder-menu.js";
+import { editFolder, folderMenu, folderRows, lockSign, mayLieIn, newFolder, openSpace, putInto } from "./lib/folder-menu.js";
 import { branch, childrenOf, pathOf } from "./lib/tree.js";
 import { avatarOf, coverImage } from "./lib/look.js";
 import { editLook } from "./lib/look-dialog.js";
@@ -73,6 +73,15 @@ async function load() {
     const all = await host("folder_list");
     const here = all.find((f) => f.id === id);
     if (!here) return location.replace("newtab.html");
+    // Nothing of a shut folder is asked for, and what was drawn before is covered.
+    document.body.classList.toggle("shut", here.lock === "shut");
+    $("#shut").hidden = here.lock !== "shut";
+    if (here.lock === "shut") {
+      [folders, folder] = [all, here];
+      drawRail();
+      drawHead();
+      return folderCame();
+    }
     const reads = here.items.some((i) => i.target.kind === "book");
     const [found, boards, kept, library] = await Promise.all([cardsOf(ask, id), host("board_list"), shelvesOf(id), reads ? allBooks().catch(() => []) : [], loadTabs()]);
     if (mine !== turn) return;
@@ -227,13 +236,13 @@ function draw() {
 
 function drawRail() {
   const row = branch(folders, id);
-  const look = JSON.stringify(row.map(({ folder: f, depth }) => [f.id, f.name, f.color, f.look, depth]));
+  const look = JSON.stringify(row.map(({ folder: f, depth }) => [f.id, f.name, f.color, f.look, depth, f.lock]));
   if (look === railLook) return;
   railLook = look;
   $("#folders").replaceChildren(...row.map(({ folder: f, depth }) => el("button", {
     class: depth ? "place deep" : "place", title: f.name, "aria-label": f.name, "aria-current": String(f.id === id), data: { id: f.id, color: f.color },
     onclick: attempt(() => (f.id === id ? null : openSpace(f.id, windowId))), oncontextmenu: (e) => folderMenu(e, f, folders, windowId),
-  }, avatarOf(f) ?? letter(f))));
+  }, avatarOf(f) ?? letter(f), lockSign(f))));
   $("#folders [aria-current=true]").scrollIntoView({ block: "nearest" });
 }
 const letter = (f) => [...new Intl.Segmenter().segment(f.name)][0].segment.toUpperCase();
@@ -267,6 +276,8 @@ function drawPath() {
 
 function drawHead() {
   drawPath();
+  $("#back-tabs").hidden = !folder.kept;
+  $("#back-tabs span").textContent = folder.kept ? t("lockBack", folder.kept) : "";
   const look = JSON.stringify([folder.name, folder.color, folder.look]);
   if (look !== headLook) {
     headLook = look;
@@ -1003,6 +1014,8 @@ $("#home").addEventListener("click", attempt(() => send({ action: "go_home", win
 $("#new-folder").addEventListener("click", () => newFolder(folders, windowId));
 $("#head h1").addEventListener("dblclick", () => folderIsHere.then(() => editFolder(folder)));
 $("#look-of").addEventListener("click", () => folderIsHere.then(() => editLook(folder)));
+$("#unlock").addEventListener("click", attempt(() => openSpace(id, windowId)));
+$("#back-tabs").addEventListener("click", attempt(() => send({ action: "lock_back", folder: id, windowId })));
 $("#more").addEventListener("click", ({ currentTarget: button }) => folderIsHere.then(() => folderMenu(button, folder, folders, windowId)));
 $("#sleep").addEventListener("click", attempt(async () => {
   const count = await send({ action: "sleep", folder: id, windowId, stay: true });

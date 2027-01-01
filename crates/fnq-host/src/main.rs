@@ -24,6 +24,7 @@ mod flash;
 #[cfg_attr(not(target_os = "macos"), path = "install_beside.rs")]
 mod install;
 mod key;
+mod lock;
 #[cfg(target_os = "macos")]
 mod mcp;
 #[cfg(target_os = "macos")]
@@ -260,6 +261,10 @@ fn core(out: &Output, store: &mut Option<Store>, id: u64, request: Value) -> io:
         Ok(r) => r,
         Err(e) => return reply(out, id, Err(unknown(&op, &e))),
     };
+    // Once something has been opened, it must shut again when the person leaves.
+    if matches!(request, Request::LockOpen { .. }) {
+        lock::watch(out);
+    }
     if takes_long(&request) {
         // A picker can stay open for minutes, and a search reads a whole book. Other requests must not wait for them.
         let out = Arc::clone(out);
@@ -277,7 +282,7 @@ fn core(out: &Output, store: &mut Option<Store>, id: u64, request: Value) -> io:
 }
 
 fn takes_long(request: &Request) -> bool {
-    matches!(request, Request::ItemPickApp { .. } | Request::ItemPickFile { .. } | Request::Export {} | Request::BookFind { .. })
+    matches!(request, Request::ItemPickApp { .. } | Request::ItemPickFile { .. } | Request::Export {} | Request::BookFind { .. } | Request::LockOpen { .. } | Request::LockSet { on: false, .. })
 }
 
 fn run(store: &Store, request: Request) -> Result<Value, Failure> {
@@ -289,7 +294,9 @@ pub(crate) fn open_store() -> Result<Store, Failure> {
     install::private_dir(&dir).map_err(storage)?;
     let file = dir.join("data.fnq");
     let key = key::load(&dir, &file)?;
-    Ok(Store::open(&file, key)?)
+    let mut store = Store::open(&file, key)?;
+    store.share(lock::opened());
+    Ok(store)
 }
 
 pub(crate) fn storage(e: io::Error) -> Failure {
