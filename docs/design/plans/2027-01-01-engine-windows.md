@@ -15,8 +15,9 @@ To move to a newer Helium, change the commit in `engine/helium-windows.txt`, tog
 ## How
 
 1. **The same layer, and a second list of patches.** Nothing of the Mac's patches is left out, and `engine/windows/patches` comes on top:
-   - `windows-name-and-folders.patch`: the program `FnQ.exe`, the folder `%LOCALAPPDATA%\FnQ Browser`, and names in the registry, the id for the taskbar and ids of Windows' own of ours.
+   - `windows-name-and-folders.patch`: the program `FnQ.exe`, the folder `%LOCALAPPDATA%\FnQ Browser`, its own names in the registry, its own id for the taskbar, and its own numbers for the parts that Windows starts.
    - `windows-fnq-program.patch`: the browser finds the program in `fnq\` next to `chrome.dll`, before it looks into the registry.
+   - `windows-remove.patch`: removing FnQ also removes its entry for PDF files, which Chromium leaves behind.
    - `windows-updates.patch`: the settings and the setup page say that nothing updates FnQ here, and the switch for the parts of the browser is back.
 2. **Helium's steps.** `engine/windows/steps.py` calls the functions of Helium's own scripts. Visual Studio comes with GitHub's computers, and the SDK from Microsoft, pinned by its checksum.
 3. **The build in parts.** GitHub's free computers have four processors and six hours. Each part stops by itself and hands its folder to the next one, up to ten times. The archive keeps exact times, and the next part checks that it did, or it would begin anew.
@@ -32,6 +33,12 @@ To move to a newer Helium, change the commit in `engine/helium-windows.txt`, tog
 - **fnq lies in the folder of the version**, so it comes and goes with the browser. Its data stays, also if the browser is removed with its profile.
 - **No files for looking into crashes** (`symbol_level=0`). Crash reports go to nobody, and without them the last step needs less memory.
 - **The zip** has the same files. It is not portable: the profile is in the same place as for the installed browser.
+
+## How long it takes
+
+Helium builds the same in 37 minutes on 64 processors. GitHub's free computers have four, and by the first steps each of them is about one and a half times slower. That makes 10 to 15 hours of compiling, so three to five parts of the ten that there are. What could still stop it is the last step, which puts `chrome.dll` together and wants more memory than the 16 GB there; `runner.ps1` adds 16 GB on the disk for that.
+
+Everything before takes about an hour and a half more: the source 13 minutes, the packing of another browser 7, and the program that installs FnQ a little over an hour, next to the first part.
 
 ## Not signed
 
