@@ -219,6 +219,30 @@ fn both_sides_have_everything_and_the_last_exchange_can_be_undone() {
 }
 
 #[test]
+fn files_go_both_ways() {
+    let (pc, phone) = (Computer::new(QUICK), Phone::new());
+    let put = |store: &Store, name: &str, byte: u8| {
+        let mut file = fnq_core::files::Writer::new(store).unwrap();
+        for _ in 0..3 {
+            file.push(&vec![byte; 1_000_000]).unwrap();
+        }
+        let id = file.finish().unwrap();
+        let art = json!({ "kind": "media", "file": id, "name": name, "mime": "image/png", "bytes": 1 });
+        api(store, json!({ "op": "card_create", "folder": null, "title": name, "body": "", "x": 0.0, "y": 0.0, "art": art }));
+        id
+    };
+    let ids = [put(&pc.store(), "a.png", 1), put(&phone.store, "b.png", 2)];
+    phone.pair(&pc.invite()).unwrap();
+    pc.idle();
+    for store in [&pc.store(), &phone.store] {
+        for id in &ids {
+            assert_eq!(fnq_core::files::size(store, id).unwrap(), 3_000_000);
+        }
+    }
+    assert_eq!(pc.state()["last"]["missing_files"], 0);
+}
+
+#[test]
 fn a_code_is_a_picture_for_one_phone_and_a_new_one_ends_the_last() {
     let pc = Computer::new(QUICK);
     let old = pc.invite();
