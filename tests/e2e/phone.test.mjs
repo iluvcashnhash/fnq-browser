@@ -1,7 +1,7 @@
 /** A made-up phone exchanges with fnq in a real browser: from the code on the screen to the question before much goes. All of it on this computer only. */
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { connect } from "node:net";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -119,6 +119,16 @@ test("the code is shown for a while, and closing its window ends it", async () =
   assert.equal(await answers(port), false);
   assert.equal(await step().textContent(), "");
   assert.equal((await phone.ask({ pair: code })).error.code, "meet_unreachable");
+});
+
+test("a code that nobody used goes by itself", async () => {
+  // The program believes that it is earlier, so its five minutes are over in a moment.
+  writeFileSync(join(b.tmp, "data/clock-ahead"), String(-4.95 * 60_000));
+  await click(part(), "phoneConnect");
+  await page.locator(".toast.show", { hasText: await t("phoneLate") }).waitFor();
+  assert.equal(await isOpen(step()), false);
+  await until(async () => (await state()).port === null, "the port is shut with it");
+  rmSync(join(b.tmp, "data/clock-ahead"));
 });
 
 test("a page that goes away takes its code along", async () => {

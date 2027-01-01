@@ -91,9 +91,10 @@ function leave() {
 /** Whatever the window shows may be over by now: a phone has come, the code is old, the question is answered elsewhere. */
 function follow() {
   if (shown.until && state.until !== shown.until) {
-    const { before } = shown;
+    const { before, until } = shown;
     leave();
-    if (state.busy || state.phones.some((p) => !before.includes(p.id)) || state.phones.some((p) => p.seen > shown.since)) toast(t("phoneCame"));
+    if (state.busy || state.phones.some((p) => !before[p.id] || p.seen > before[p.id].seen)) toast(t("phoneCame"));
+    else if (Date.now() > until - 1000) toast(t("phoneLate"));
   }
   if (shown.question && state.question?.id !== shown.question) leave();
   if (state.question && !shown.question && document.querySelector("#options").open) question(state.question);
@@ -113,19 +114,19 @@ function picture(dots) {
 const clock = (ms) => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
 
 async function invite() {
-  const before = (state?.phones ?? []).map((p) => p.id);
+  const before = Object.fromEntries((state?.phones ?? []).map((p) => [p.id, p]));
   const { code, until, dots } = await host("phone_invite");
   if (!document.querySelector("#options").open) return host("phone_uninvite"); // closed meanwhile
   const left = el("p", { class: "muted", role: "timer" });
-  // The host says when a code began to be valid, and the clock of the page may have been asked a little later.
   const tick = () => {
     if (shown.until !== until) return clearInterval(timer);
     const ms = until - Date.now();
     if (ms > 0) left.textContent = t("phoneLeft", clock(ms));
-    else { clearInterval(timer); leave(); toast(t("phoneLate")); }
+    else { clearInterval(timer); step.close(); toast(t("phoneLate")); }
   };
   const timer = setInterval(tick, 500);
-  open({ until, before, since: Date.now() }, "phoneConnect", el("p", {}, t("phoneScan")), picture(dots), left,
+  asked++; // an answer that is still on its way does not know this code
+  open({ until, before }, "phoneConnect", el("p", {}, t("phoneScan")), picture(dots), left,
     el("p", { class: "muted small" }, t("phoneSecret")),
     el("div", { class: "row end" }, button("phoneCopy", async () => { await navigator.clipboard.writeText(code); toast(t("phoneCopied")); })));
   tick();
