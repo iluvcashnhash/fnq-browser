@@ -1,0 +1,207 @@
+fnq opens tabs with a mask, sees which tab wears one, and changes its proxy. Other extensions cannot.
+
+--- a/chrome/browser/extensions/BUILD.gn
++++ b/chrome/browser/extensions/BUILD.gn
+@@ -175,6 +175,8 @@ source_set("extensions") {
+     "api/storage/syncable_settings_storage.h",
+     "api/tab_capture/tab_capture_registry.cc",
+     "api/tab_capture/tab_capture_registry.h",
++    "api/tabs/fnq_mask_tabs.cc",
++    "api/tabs/fnq_mask_tabs.h",
+     "api/tabs/tabs_api.cc",
+     "api/tabs/tabs_api.h",
+     "api/tabs/tabs_constants.h",
+@@ -595,6 +597,8 @@ source_set("extensions") {
+     "//components/enterprise/browser/identifiers",
+     "//components/enterprise/browser/promotion",
+     "//components/favicon/content",
++    "//components/fnq_mask",
++    "//components/fnq_mask:browser",
+     "//components/guest_view/buildflags",
+     "//components/guest_view/common",
+     "//components/helium_services",
+@@ -928,7 +932,10 @@ source_set("extensions") {
+     }
+     deps += [
+       "//apps",
++      "//brave/browser/containers",
++      "//brave/components/containers/content/browser",
+       "//brave/components/containers/core/browser",
++      "//brave/components/containers/core/common",
+       "//build:branding_buildflags",
+       "//build:chromeos_buildflags",
+       "//build/config/chromebox_for_meetings:buildflags",
+--- a/chrome/browser/extensions/api/tabs/tabs_api.cc
++++ b/chrome/browser/extensions/api/tabs/tabs_api.cc
+@@ -19,6 +19,7 @@
+ #include "base/types/optional_util.h"
+ #include "base/unguessable_token.h"
+ #include "chrome/browser/devtools/devtools_window.h"
++#include "chrome/browser/extensions/api/tabs/fnq_mask_tabs.h"
+ #include "chrome/browser/extensions/api/tabs/tabs_constants.h"
+ #include "chrome/browser/extensions/api/tabs/tabs_util.h"
+ #include "chrome/browser/extensions/browser_extension_window_controller.h"
+@@ -882,6 +883,7 @@ ExtensionFunction::ResponseAction TabsCreateFunction::Run() {
+   index_ = create_properties.index;
+   original_url_ = std::move(create_properties.url);
+   split_with_tab_id_ = create_properties.split_with_tab_id;
++  fnq_mask_ = create_properties.fnq_mask;
+ 
+ #if BUILDFLAG(IS_ANDROID)
+   // TODO(https://crbug.com/480192698): Remove this restriction once split tabs
+@@ -1152,6 +1154,17 @@ void TabsCreateFunction::OpenTabInBrowser(BrowserWindowInterface& browser,
+   options.index = index_;
+   options.split_with_tab_id = split_with_tab_id_;
+ 
++  if (fnq_mask_) {
++    base::expected<content::StoragePartitionConfig, std::string> container =
++        PutOnFnqMask(extension(), browser.GetProfile(), validated_url_,
++                     *fnq_mask_);
++    if (!container.has_value()) {
++      Respond(Error(std::move(container).error()));
++      return;
++    }
++    options.storage_partition_config = std::move(container).value();
++  }
++
+   base::expected<content::WebContents*, std::string> result =
+       OpenTabHelper::OpenTab(validated_url_, browser, *this, options);
+   if (!result.has_value()) {
+@@ -1436,6 +1449,14 @@ ExtensionFunction::ResponseAction TabsUpdateFunction::Run() {
+     return RespondNow(Error(ExtensionTabUtil::kNoCurrentWindowError));
+   }
+ 
++  if (params->update_properties.fnq_proxy) {
++    error =
++        SetFnqProxy(extension(), contents, *params->update_properties.fnq_proxy);
++    if (!error.empty()) {
++      return RespondNow(Error(std::move(error)));
++    }
++  }
++
+   // Cache the original web contents.
+   content::WebContents* original_contents = contents;
+ 
+--- a/chrome/browser/extensions/api/tabs/tabs_api.h
++++ b/chrome/browser/extensions/api/tabs/tabs_api.h
+@@ -132,6 +132,7 @@ class TabsCreateFunction : public ExtensionFunction {
+   std::optional<bool> pinned_;
+   std::optional<int> index_;
+   std::optional<int> split_with_tab_id_;
++  std::optional<std::string> fnq_mask_;
+ 
+   // The validated URL to open.
+   GURL validated_url_;
+--- a/chrome/browser/extensions/extension_tab_util.cc
++++ b/chrome/browser/extensions/extension_tab_util.cc
+@@ -21,6 +21,7 @@
+ #include "base/strings/stringprintf.h"
+ #include "base/strings/utf_string_conversions.h"
+ #include "build/build_config.h"
++#include "chrome/browser/extensions/api/tabs/fnq_mask_tabs.h"
+ #include "chrome/browser/extensions/browser_extension_window_controller.h"
+ #include "chrome/browser/extensions/browser_window_util.h"
+ #include "chrome/browser/extensions/chrome_extension_function_details.h"
+@@ -466,6 +467,11 @@ api::tabs::Tab ExtensionTabUtil::CreateTabObject(
+     }
+   }
+ 
++  // Other extensions could recognize a person by it.
++  if (extension && extension->id() == fnq::kExtensionId) {
++    tab_object.fnq_mask = GetFnqMaskId(contents);
++  }
++
+   ScrubTabForExtension(extension, contents, &tab_object, scrub_tab_behavior);
+   return tab_object;
+ }
+--- a/chrome/browser/extensions/open_tab_helper.cc
++++ b/chrome/browser/extensions/open_tab_helper.cc
+@@ -24,6 +24,7 @@
+ #include "components/split_tabs/split_tab_visual_data.h"
+ #include "components/tabs/public/tab_interface.h"
+ #include "content/public/browser/navigation_handle.h"
++#include "content/public/browser/security_principal.h"
+ #include "content/public/browser/site_instance.h"
+ #include "content/public/browser/web_contents.h"
+ #include "extensions/browser/extension_function.h"
+@@ -228,6 +229,7 @@ base::expected<content::WebContents*, std::string> OpenTabHelper::OpenTab(
+ 
+   navigate_params.tabstrip_index = index;
+   navigate_params.user_gesture = false;
++  navigate_params.storage_partition_config = params.storage_partition_config;
+ 
+   // Default to not pinning the tab unless splitting with a pinned tab.
+   // Setting the 'pinned' property explicitly will override this default.
+@@ -266,6 +268,17 @@ base::expected<content::WebContents*, std::string> OpenTabHelper::OpenTab(
+     return base::unexpected(ExtensionTabUtil::kLockedFullscreenModeNewTabError);
+   }
+ 
++  // Better no tab than one that tells a site the truth.
++  if (params.storage_partition_config &&
++      new_contents->GetSiteInstance()
++              ->GetSecurityPrincipal()
++              .GetStoragePartitionConfig() !=
++          *params.storage_partition_config) {
++    tab_list->CloseTab(
++        tabs::TabInterface::GetFromContents(new_contents)->GetHandle());
++    return base::unexpected("The tab did not open in its container.");
++  }
++
+   // Split the tab if the splitWithTabId is specified and the tab is valid.
+   // Returns an error and cleans up the newly created tab if the split view
+   // cannot be created.
+--- a/chrome/browser/extensions/open_tab_helper.h
++++ b/chrome/browser/extensions/open_tab_helper.h
+@@ -10,6 +10,7 @@
+ 
+ #include "base/memory/raw_ptr.h"
+ #include "base/types/expected.h"
++#include "content/public/browser/storage_partition_config.h"
+ 
+ class BrowserWindowInterface;
+ class ExtensionFunction;
+@@ -33,6 +34,8 @@ class OpenTabHelper {
+     std::optional<int> index;
+     std::optional<int> bookmark_id;
+     std::optional<int> split_with_tab_id;
++    // The container to open the tab in, if any.
++    std::optional<content::StoragePartitionConfig> storage_partition_config;
+   };
+ 
+ #if !BUILDFLAG(IS_ANDROID)
+--- a/chrome/common/extensions/api/tabs.json
++++ b/chrome/common/extensions/api/tabs.json
+@@ -58,6 +58,7 @@
+             "optional": true,
+             "description": "The ID of the Split View that the tab belongs to."
+           },
++          "fnqMask": {"type": "string", "optional": true, "nodoc": true, "description": "Only for fnq: the id of the mask that the tab wears, empty without one. That it is there at all says that this browser knows masks."},
+           "windowId": {"type": "integer", "minimum": -1, "description": "The ID of the window that contains the tab."},
+           "openerTabId": {"type": "integer", "minimum": 0, "optional": true, "description": "The ID of the tab that opened this tab, if any. This property is only present if the opener tab still exists."},
+           "selected": {"type": "boolean", "description": "Whether the tab is selected.", "deprecated": "Please use $(ref:tabs.Tab.highlighted)."},
+@@ -409,6 +410,12 @@
+                 "minimum": 0,
+                 "optional": true,
+                 "description": "The ID of an existing tab to create a split view with. If specified, the split-with tab must meet the following conditions: <ul><li>It must not be an already split tab.</li><li>It must be in the same window as the newly created tab.</li><li>If <var>windowId</var> is specified, it must be the same as the split-with tab's window ID.</li><li>If <var>index</var> is specified, it must be an index adjacent to the split-with tab and will affect the relative positioning of the newly created tab.</li></ul>"
++              },
++              "fnqMask": {
++                "type": "string",
++                "optional": true,
++                "nodoc": true,
++                "description": "Only for fnq: the mask for the new tab, as JSON. The tab opens in the container of this mask, or not at all."
+               }
+             }
+           }
+@@ -650,6 +657,12 @@
+             "type": "object",
+             "name": "updateProperties",
+             "properties": {
++              "fnqProxy": {
++                "type": "string",
++                "optional": true,
++                "nodoc": true,
++                "description": "Only for fnq: the new proxy of the mask that the tab wears, for all tabs with this mask. An address, 'wait' or 'none'."
++              },
+               "url": {
+                 "type": "string",
+                 "optional": true,

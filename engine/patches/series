@@ -9,3 +9,8 @@ updates.patch
 tab-strip.patch
 film.patch
 panel-button.patch
+masks-keep.patch
+masks-requests.patch
+masks-pages.patch
+masks-network.patch
+masks-tabs.patch

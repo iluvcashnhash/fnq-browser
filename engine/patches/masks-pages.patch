@@ -1,0 +1,436 @@
+What pages and workers with a mask are told about the computer.
+
+--- a/content/renderer/BUILD.gn
++++ b/content/renderer/BUILD.gn
+@@ -237,6 +237,7 @@ target(link_target_type, "renderer") {
+     "//cc/mojom",
+     "//cc/paint",
+     "//components/discardable_memory/client",
++    "//components/fnq_mask",
+     "//components/input",
+     "//components/metrics",
+     "//components/metrics:single_sample_metrics",
+--- a/content/renderer/renderer_main.cc
++++ b/content/renderer/renderer_main.cc
+@@ -35,6 +35,7 @@
+ #include "base/timer/hi_res_timer_manager.h"
+ #include "base/trace_event/trace_event.h"
+ #include "build/build_config.h"
++#include "components/fnq_mask/mask.h"
+ #include "components/performance_manager/scenario_api/performance_scenario_memory.h"
+ #include "components/startup_metric_utils/renderer/startup_metric_utils.h"
+ #include "content/child/memory_coordinator/child_memory_coordinator.h"
+@@ -181,6 +182,17 @@ int RendererMain(MainFunctionParams parameters) {
+   chromeos::system::EnableCoreSchedulingIfAvailable();
+ #endif  // BUILDFLAG(IS_CHROMEOS)
+ 
++  if (fnq_mask::Current()) {
++    // On Linux the process starts with the language of the computer. Intl must
++    // say that of the mask.
++    if (std::optional<base::i18n::LanguageTag> language =
++            base::i18n::GetLanguageTagFromString(
++                command_line.GetSwitchValueASCII(switches::kLang))) {
++      base::i18n::SetDefaultIcuLocale(base::i18n::DefaultIcuLocaleSetterKey(),
++                                      *language);
++    }
++  }
++
+   InitializeSkia();
+ 
+ #if !BUILDFLAG(IS_WIN) && !BUILDFLAG(IS_LINUX) && !BUILDFLAG(IS_CHROMEOS)
+--- a/third_party/blink/common/BUILD.gn
++++ b/third_party/blink/common/BUILD.gn
+@@ -309,6 +309,7 @@ source_set("common") {
+     "//base",
+     "//build:android_buildflags",
+     "//build:chromecast_buildflags",
++    "//components/fnq_mask",
+     "//media",
+     "//media/capture:capture_base",
+     "//media/capture/mojom:video_capture_mojom_support",
+--- a/third_party/blink/common/device_memory/approximated_device_memory.cc
++++ b/third_party/blink/common/device_memory/approximated_device_memory.cc
+@@ -8,6 +8,7 @@
+ #include "base/check_op.h"
+ #include "base/feature_list.h"
+ #include "base/system/sys_info.h"
++#include "components/fnq_mask/mask.h"
+ #include "third_party/blink/public/common/features.h"
+ 
+ namespace blink {
+@@ -27,6 +28,9 @@ void ApproximatedDeviceMemory::Initialize() {
+ 
+ // static
+ float ApproximatedDeviceMemory::GetApproximatedDeviceMemory() {
++  if (const fnq_mask::Mask* mask = fnq_mask::Current()) {
++    return mask->memory;
++  }
+   return approximated_device_memory_gb_;
+ }
+ 
+--- a/third_party/blink/common/renderer_preferences/renderer_preferences_mojom_traits.cc
++++ b/third_party/blink/common/renderer_preferences/renderer_preferences_mojom_traits.cc
+@@ -7,6 +7,7 @@
+ #include <string>
+ 
+ #include "build/build_config.h"
++#include "components/fnq_mask/mask.h"
+ #include "third_party/blink/public/mojom/renderer_preferences.mojom-shared.h"
+ 
+ namespace mojo {
+@@ -141,6 +142,18 @@ bool StructTraits<blink::mojom::RendererPreferencesDataView,
+   out->global_privacy_control_devtools_override =
+       data.global_privacy_control_devtools_override();
+ 
++  // All preferences of pages and of every kind of worker come by here, also
++  // when they change.
++  if (const fnq_mask::Mask* mask = fnq_mask::Current()) {
++    out->accept_languages = fnq_mask::LanguageList(*mask);
++    if (!mask->proxy.empty()) {
++      out->webrtc_ip_handling_policy =
++          blink::mojom::WebRtcIpHandlingPolicy::kDisableNonProxiedUdp;
++      out->webrtc_ip_handling_urls.clear();
++      out->webrtc_local_ips_allowed_urls.clear();
++    }
++  }
++
+   return true;
+ }
+ 
+--- a/third_party/blink/renderer/core/BUILD.gn
++++ b/third_party/blink/renderer/core/BUILD.gn
+@@ -416,6 +416,7 @@ component("core") {
+     ":make_deprecation_info",
+     ":xml_ffi",
+     "//base",
++    "//components/fnq_mask",
+     "//components/paint_preview/common",
+     "//components/performance_manager/public/mojom:mojom_blink",
+     "//components/shared_highlighting/core/common",
+--- a/third_party/blink/renderer/core/css/media_values.cc
++++ b/third_party/blink/renderer/core/css/media_values.cc
+@@ -4,6 +4,7 @@
+ 
+ #include "third_party/blink/renderer/core/css/media_values.h"
+ 
++#include "components/fnq_mask/mask.h"
+ #include "third_party/blink/public/common/css/scripting.h"
+ #include "third_party/blink/renderer/core/css/css_resolution_units.h"
+ #include "third_party/blink/renderer/core/css/css_to_length_conversion_data.h"
+@@ -16,6 +17,7 @@
+ #include "third_party/blink/renderer/core/dom/document.h"
+ #include "third_party/blink/renderer/core/dom/element.h"
+ #include "third_party/blink/renderer/core/execution_context/execution_context.h"
++#include "third_party/blink/renderer/core/frame/fnq_mask_screen.h"
+ #include "third_party/blink/renderer/core/frame/local_frame.h"
+ #include "third_party/blink/renderer/core/frame/local_frame_view.h"
+ #include "third_party/blink/renderer/core/frame/settings.h"
+@@ -166,7 +168,9 @@ int MediaValues::CalculateDeviceWidth(LocalFrame* frame) {
+   DCHECK(frame && frame->View() && frame->GetSettings() && frame->GetPage());
+   const display::ScreenInfo& screen_info =
+       frame->GetPage()->GetChromeClient().GetScreenInfo(*frame);
+-  int device_width = screen_info.rect.width();
++  int device_width = FnqMaskScreen(*frame, /*available=*/false)
++                         .value_or(screen_info.rect)
++                         .width();
+   if (frame->GetSettings()->GetReportScreenSizeInPhysicalPixelsQuirk()) {
+     device_width = static_cast<int>(
+         lroundf(device_width * screen_info.device_scale_factor));
+@@ -178,7 +182,9 @@ int MediaValues::CalculateDeviceHeight(LocalFrame* frame) {
+   DCHECK(frame && frame->View() && frame->GetSettings() && frame->GetPage());
+   const display::ScreenInfo& screen_info =
+       frame->GetPage()->GetChromeClient().GetScreenInfo(*frame);
+-  int device_height = screen_info.rect.height();
++  int device_height = FnqMaskScreen(*frame, /*available=*/false)
++                          .value_or(screen_info.rect)
++                          .height();
+   if (frame->GetSettings()->GetReportScreenSizeInPhysicalPixelsQuirk()) {
+     device_height = static_cast<int>(
+         lroundf(device_height * screen_info.device_scale_factor));
+@@ -213,6 +219,11 @@ int MediaValues::CalculateColorBitsPerComponent(LocalFrame* frame) {
+   if (screen_info.is_monochrome) {
+     return 0;
+   }
++  // Fits Screen::colorDepth().
++  if (const fnq_mask::Mask* mask = fnq_mask::Current();
++      mask && mask->os != fnq_mask::Os::kMacos) {
++    return 8;
++  }
+   return screen_info.depth_per_component;
+ }
+ 
+--- a/third_party/blink/renderer/core/dom/document.cc
++++ b/third_party/blink/renderer/core/dom/document.cc
+@@ -50,6 +50,7 @@
+ #include "cc/animation/animation_timeline.h"
+ #include "cc/input/overscroll_behavior.h"
+ #include "cc/input/scroll_snap_data.h"
++#include "components/fnq_mask/mask.h"
+ #include "mojo/public/cpp/bindings/lib/wtf_hash_util.h"
+ #include "mojo/public/cpp/bindings/pending_remote.h"
+ #include "mojo/public/cpp/bindings/remote.h"
+@@ -431,6 +432,7 @@
+ #include "third_party/blink/renderer/platform/wtf/text/string_buffer.h"
+ #include "third_party/blink/renderer/platform/wtf/text/text_encoding_registry.h"
+ #include "third_party/blink/renderer/platform/wtf/text/utf16.h"
++#include "third_party/icu/source/i18n/unicode/timezone.h"
+ #include "third_party/perfetto/include/perfetto/tracing/track_event_args.h"
+ 
+ namespace blink {
+@@ -7294,7 +7296,18 @@ std::optional<base::Time> Document::lastModifiedTime() const {
+ String Document::lastModified() const {
+   base::Time time = lastModifiedTime().value_or(base::Time::Now());
+   base::Time::Exploded exploded;
+-  time.LocalExplode(&exploded);
++  if (fnq_mask::Current()) {
++    // LocalExplode() asks the system, which has another time zone.
++    int32_t offset = 0;
++    int32_t summer = 0;
++    UErrorCode status = U_ZERO_ERROR;
++    std::unique_ptr<icu::TimeZone>(icu::TimeZone::createDefault())
++        ->getOffset(time.InMillisecondsFSinceUnixEpoch(), /*local=*/false,
++                    offset, summer, status);
++    (time + base::Milliseconds(offset + summer)).UTCExplode(&exploded);
++  } else {
++    time.LocalExplode(&exploded);
++  }
+   return String(base::StringPrintf(
+       "%02d/%02d/%04d %02d:%02d:%02d", exploded.month, exploded.day_of_month,
+       exploded.year, exploded.hour, exploded.minute, exploded.second));
+--- a/third_party/blink/renderer/core/execution_context/navigator_base.cc
++++ b/third_party/blink/renderer/core/execution_context/navigator_base.cc
+@@ -6,6 +6,7 @@
+ 
+ #include "base/feature_list.h"
+ #include "build/build_config.h"
++#include "components/fnq_mask/mask.h"
+ #include "third_party/blink/public/common/features.h"
+ #include "third_party/blink/renderer/core/execution_context/execution_context.h"
+ #include "third_party/blink/renderer/core/frame/navigator_concurrent_hardware.h"
+@@ -114,6 +115,9 @@ String NavigatorBase::userAgent() const {
+ }
+ 
+ String NavigatorBase::platform() const {
++  if (const fnq_mask::Mask* mask = fnq_mask::Current()) {
++    return String::FromUtf8(fnq_mask::NavigatorPlatform(*mask));
++  }
+ #if BUILDFLAG(IS_ANDROID)
+   // We need to check the ReduceUserAgentMinorVersion feature flag for
+   // Android WebView, which does not currently ship a reduced User-Agent.
+@@ -132,6 +136,13 @@ void NavigatorBase::Trace(Visitor* visitor) const {
+ }
+ 
+ unsigned int NavigatorBase::hardwareConcurrency() const {
++  // Noise would make another computer of it, that does not fit the rest.
++  if (const fnq_mask::Mask* mask = fnq_mask::Current()) {
++    unsigned int cores = mask->cores;
++    probe::ApplyHardwareConcurrencyOverride(
++        probe::ToCoreProbeSink(GetExecutionContext()), cores);
++    return cores;
++  }
+   if (base::FeatureList::IsEnabled(blink::features::kReducedSystemInfo))
+     return 2;
+   unsigned int hardware_concurrency =
+--- a/third_party/blink/renderer/core/frame/build.gni
++++ b/third_party/blink/renderer/core/frame/build.gni
+@@ -67,6 +67,8 @@ blink_core_sources_frame = [
+   "permissions_policy_violation_report_body.cc",
+   "permissions_policy_violation_report_body.h",
+   "find_in_page.cc",
++  "fnq_mask_screen.cc",
++  "fnq_mask_screen.h",
+   "find_in_page.h",
+   "frame.cc",
+   "frame.h",
+--- a/third_party/blink/renderer/core/frame/screen.cc
++++ b/third_party/blink/renderer/core/frame/screen.cc
+@@ -29,9 +29,11 @@
+ #include "third_party/blink/renderer/core/frame/screen.h"
+ 
+ #include "base/numerics/safe_conversions.h"
++#include "components/fnq_mask/mask.h"
+ #include "services/network/public/mojom/permissions_policy/permissions_policy_feature.mojom-blink.h"
+ #include "third_party/blink/renderer/core/dom/document.h"
+ #include "third_party/blink/renderer/core/event_target_names.h"
++#include "third_party/blink/renderer/core/frame/fnq_mask_screen.h"
+ #include "third_party/blink/renderer/core/frame/local_dom_window.h"
+ #include "third_party/blink/renderer/core/frame/local_frame.h"
+ #include "third_party/blink/renderer/core/frame/settings.h"
+@@ -109,6 +111,11 @@ unsigned Screen::colorDepth() const {
+   if (!DomWindow()) {
+     return unknown_color_depth;
+   }
++  // The fine screens of a Mac have 30, and then it is one.
++  if (const fnq_mask::Mask* mask = fnq_mask::Current();
++      mask && mask->os != fnq_mask::Os::kMacos) {
++    return unknown_color_depth;
++  }
+   return GetScreenInfo().depth == 0
+              ? unknown_color_depth
+              : base::saturated_cast<unsigned>(GetScreenInfo().depth);
+@@ -166,6 +173,11 @@ bool Screen::isExtended() const {
+     return false;
+   }
+ 
++  // A mask has one screen.
++  if (fnq_mask::Current()) {
++    return false;
++  }
++
+   return GetScreenInfo().is_extended;
+ }
+ 
+@@ -174,7 +186,9 @@ gfx::Rect Screen::GetRect(bool available) const {
+     return gfx::Rect();
+   LocalFrame* frame = DomWindow()->GetFrame();
+   const display::ScreenInfo& screen_info = GetScreenInfo();
+-  gfx::Rect rect = available ? screen_info.available_rect : screen_info.rect;
++  gfx::Rect rect =
++      FnqMaskScreen(*frame, available)
++          .value_or(available ? screen_info.available_rect : screen_info.rect);
+   if (frame->GetSettings()->GetReportScreenSizeInPhysicalPixelsQuirk())
+     return gfx::ScaleToRoundedRect(rect, screen_info.device_scale_factor);
+   if (frame->GetDocument() && frame->GetDocument()->TextScaleMetaTagPresent()) {
+--- a/third_party/blink/renderer/core/timezone/timezone_controller.cc
++++ b/third_party/blink/renderer/core/timezone/timezone_controller.cc
+@@ -6,6 +6,7 @@
+ 
+ #include "base/command_line.h"
+ #include "base/feature_list.h"
++#include "components/fnq_mask/mask.h"
+ #include "mojo/public/cpp/bindings/pending_remote.h"
+ #include "mojo/public/cpp/bindings/remote.h"
+ #include "third_party/blink/public/common/features.h"
+@@ -105,6 +106,14 @@ TimeZoneController::~TimeZoneController() = default;
+ 
+ // static
+ void TimeZoneController::Init() {
++  if (const fnq_mask::Mask* mask = fnq_mask::Current()) {
++    // No script has run yet. Nobody listens to the real zone: if it changes, the
++    // owner of the mask has not moved.
++    icu::TimeZone::adoptDefault(icu::TimeZone::createTimeZone(
++        icu::UnicodeString::fromUTF8(mask->timezone)));
++    instance();
++    return;
++  }
+   if (base::CommandLine::ForCurrentProcess()->HasSwitch(
+           blink::switches::kTopChromeWebUI) &&
+       base::FeatureList::IsEnabled(features::kWebUIBypassMojoConnections)) {
+--- a/third_party/blink/renderer/modules/speech/BUILD.gn
++++ b/third_party/blink/renderer/modules/speech/BUILD.gn
+@@ -40,6 +40,7 @@ blink_modules_sources("speech") {
+   ]
+ 
+   deps = [
++    "//components/fnq_mask",
+     "//media",
+     "//media/mojo/mojom:speech_recognition_audio_forwarder_blink",
+     "//third_party/blink/renderer/modules/mediastream",
+--- a/third_party/blink/renderer/modules/speech/speech_synthesis.cc
++++ b/third_party/blink/renderer/modules/speech/speech_synthesis.cc
+@@ -28,6 +28,7 @@
+ #include <tuple>
+ 
+ #include "build/build_config.h"
++#include "components/fnq_mask/mask.h"
+ #include "third_party/blink/public/common/thread_safe_browser_interface_broker_proxy.h"
+ #include "third_party/blink/public/platform/browser_interface_broker_proxy.h"
+ #include "third_party/blink/public/platform/platform.h"
+@@ -84,6 +85,11 @@ SpeechSynthesis::SpeechSynthesis(LocalDOMWindow& window)
+ 
+ void SpeechSynthesis::OnSetVoiceList(
+     Vector<mojom::blink::SpeechSynthesisVoicePtr> mojom_voices) {
++  // The voices name the real system and its languages. Without a list a page
++  // can still speak.
++  if (fnq_mask::Current()) {
++    return;
++  }
+   voice_list_.clear();
+   for (auto& mojom_voice : mojom_voices) {
+     voice_list_.push_back(
+--- a/third_party/blink/renderer/modules/webgl/BUILD.gn
++++ b/third_party/blink/renderer/modules/webgl/BUILD.gn
+@@ -195,6 +195,7 @@ blink_modules_sources("webgl") {
+ 
+   public_deps = [ "//device/vr/public/mojom:vr_service_blink" ]
+   deps = [
++    "//components/fnq_mask",
+     "//device/vr/buildflags",
+     "//gpu/command_buffer/client:gles2_implementation",
+     "//gpu/command_buffer/client:gles2_interface",
+--- a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc
++++ b/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc
+@@ -45,6 +45,7 @@
+ #include "base/trace_event/memory_dump_manager.h"
+ #include "base/trace_event/trace_event.h"
+ #include "build/build_config.h"
++#include "components/fnq_mask/mask.h"
+ #include "components/viz/common/gpu/raster_context_provider.h"
+ #include "components/viz/common/resources/shared_image_format_utils.h"
+ #include "device/vr/buildflags/buildflags.h"
+@@ -766,6 +767,10 @@ static void FormatWebGLStatusString(const StringView& gl_info,
+ 
+ static String ExtractWebGLContextCreationError(
+     const Platform::WebGLContextInfo& info) {
++  // A page reads this text, and the rest of it names the real card.
++  if (fnq_mask::Current()) {
++    return "Could not create a WebGL context.";
++  }
+   StringBuilder builder;
+   builder.Append("Could not create a WebGL context");
+   FormatWebGLStatusString(
+@@ -4355,6 +4360,9 @@ ScriptValue WebGLRenderingContextBase::getParameter(ScriptState* script_state,
+       return ScriptValue::CreateNull(script_state->GetIsolate());
+     case WebGLDebugRendererInfo::kUnmaskedRendererWebgl:
+       if (ExtensionEnabled(kWebGLDebugRendererInfoName)) {
++        if (const fnq_mask::Mask* mask = fnq_mask::Current()) {
++          return WebGLAny(script_state, String::FromUtf8(mask->gpu_renderer));
++        }
+         if (base::FeatureList::IsEnabled(blink::features::kSpoofWebGLInfo))
+           return WebGLAny(script_state, String(blink::features::kSpoofWebGLRendererParam.Get()));
+         return WebGLAny(script_state,
+@@ -4366,6 +4374,9 @@ ScriptValue WebGLRenderingContextBase::getParameter(ScriptState* script_state,
+       return ScriptValue::CreateNull(script_state->GetIsolate());
+     case WebGLDebugRendererInfo::kUnmaskedVendorWebgl:
+       if (ExtensionEnabled(kWebGLDebugRendererInfoName)) {
++        if (const fnq_mask::Mask* mask = fnq_mask::Current()) {
++          return WebGLAny(script_state, String::FromUtf8(mask->gpu_vendor));
++        }
+         if (base::FeatureList::IsEnabled(blink::features::kSpoofWebGLInfo))
+           return WebGLAny(script_state, String(blink::features::kSpoofWebGLVendorParam.Get()));
+         return WebGLAny(script_state,
+--- a/third_party/blink/renderer/modules/webgpu/BUILD.gn
++++ b/third_party/blink/renderer/modules/webgpu/BUILD.gn
+@@ -111,6 +111,7 @@ blink_modules_sources("webgpu") {
+     "wgsl_language_features.h",
+   ]
+   deps = [
++    "//components/fnq_mask",
+     "//gpu/command_buffer/client:webgpu_interface",
+     "//services/metrics/public/cpp:ukm_builders",
+     "//skia",
+--- a/third_party/blink/renderer/modules/webgpu/gpu_adapter.cc
++++ b/third_party/blink/renderer/modules/webgpu/gpu_adapter.cc
+@@ -4,6 +4,7 @@
+ 
+ #include "third_party/blink/renderer/modules/webgpu/gpu_adapter.h"
+ 
++#include "components/fnq_mask/mask.h"
+ #include "services/metrics/public/cpp/ukm_builders.h"
+ #include "third_party/blink/renderer/bindings/core/v8/script_promise_resolver.h"
+ #include "third_party/blink/renderer/bindings/core/v8/v8_object_builder.h"
+@@ -104,6 +105,14 @@ GPUAdapter::GPUAdapter(
+   }
+   description_ = String::FromUtf8(info.device);
+   driver_ = String::FromUtf8(info.description);
++  if (const fnq_mask::Mask* mask = fnq_mask::Current()) {
++    const fnq_mask::Gpu gpu = fnq_mask::WebGpuNames(*mask);
++    vendor_ = String::FromUtf8(gpu.vendor);
++    architecture_ = String::FromUtf8(gpu.architecture);
++    device_ = g_empty_string;
++    description_ = g_empty_string;
++    driver_ = g_empty_string;
++  }
+   if (supportsPropertiesD3D) {
+     d3d_shader_model_ = d3dProperties.shaderModel;
+   }
