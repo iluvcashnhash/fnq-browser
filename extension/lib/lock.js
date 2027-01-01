@@ -17,18 +17,21 @@ const opened = async () => (await chrome.storage.session.get(OPEN))[OPEN] === tr
 const note = (open) => chrome.storage.session.set({ [OPEN]: open });
 
 let queue = Promise.resolve();
-/** Closes what belongs to shut folders, and keeps the sites that were open with each. */
-export function settle() {
-  queue = queue.then(close).catch((e) => console.warn("fnq:", e.code, e.message));
+/**
+ * Closes what belongs to shut folders, and keeps the sites that were open with each. `held` says that pages of fnq may
+ * still show what was open. Without it they are only drawn anew if tabs were closed, because that loses what somebody types.
+ */
+export function settle(held = true) {
+  queue = queue.then(() => close(held)).catch((e) => console.warn("fnq:", e.code, e.message));
   return queue;
 }
 
-async function close() {
+async function close(held) {
   const { shut, boards } = await call({ op: "lock_state" });
   if (!shut.length) return;
   const named = (await call({ op: "folder_list" })).filter((f) => f.lock !== "shut").map((f) => f.name);
-  await folders.closeShut(shut, boards, named, keep);
-  await redraw();
+  const closed = await folders.closeShut(shut, boards, named, keep);
+  if (closed || held) await redraw();
 }
 
 async function keep(sites) {
@@ -93,10 +96,11 @@ const LOOKS = [1500, 4000, 10_000, 20_000];
  * tabs of the last time come back one after another, and the host may not answer at once, so one look is not enough.
  */
 async function begin() {
-  await settle();
+  await settle(await opened());
+  await note(false);
   const { lockSettled } = await chrome.storage.session.get("lockSettled");
   if (lockSettled) return;
-  for (const wait of LOOKS) setTimeout(settle, wait);
+  for (const wait of LOOKS) setTimeout(() => settle(false), wait);
   setTimeout(() => chrome.storage.session.set({ lockSettled: true }), LOOKS.at(-1));
 }
 

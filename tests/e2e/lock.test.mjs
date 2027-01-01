@@ -164,4 +164,9 @@ test("fnq that reloads itself shuts the folder and closes its tabs", onlyMac, as
     return ok;
   }, "fnq is back");
   await until(() => left() === 0, "the tabs do not stay open");
+  // It looks a few more times, which must not take away what somebody types meanwhile.
+  const page = await b.open(url("newtab.html"));
+  await page.locator("#go textarea").fill("half a word");
+  await new Promise((r) => setTimeout(r, 6000));
+  assert.equal(await page.locator("#go textarea").inputValue(), "half a word");
 });

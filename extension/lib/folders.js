@@ -212,6 +212,7 @@ export const sleep = (folderId, windowId, stay = false) => inOrder(async () => {
  */
 export const closeShut = (shut, boards, named, keep) => inOrder(async () => {
   const pages = new Set([...shut.map((f) => f.id), ...boards]);
+  let closed = 0;
   const own = chrome.runtime.getURL("");
   const theirs = (tab) => addressOf(tab).startsWith(own) && pages.has(new URL(addressOf(tab)).searchParams.get("folder"));
   for (const { id: windowId } of await chrome.windows.getAll()) {
@@ -232,6 +233,7 @@ export const closeShut = (shut, boards, named, keep) => inOrder(async () => {
     const all = await chrome.tabs.query({ windowId });
     for (const tab of all) if (theirs(tab)) gone.add(tab.id);
     if (!gone.size) continue;
+    closed += gone.size;
     await keep(sites);
     // Something must stay in front, or the window would close with the folder.
     if (all.some((tab) => tab.active && gone.has(tab.id))) {
@@ -249,6 +251,7 @@ export const closeShut = (shut, boards, named, keep) => inOrder(async () => {
     await writeState(windowId, now);
   }
   notify();
+  return closed;
 });
 
 /** Drops a deleted folder. Its open tabs stay as an ordinary group. */
