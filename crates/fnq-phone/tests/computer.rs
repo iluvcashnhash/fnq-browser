@@ -9,10 +9,12 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use common::{KEY, code_of, made, open, text};
+use fnq_core::backup::{self, Order};
 use fnq_core::store::Store;
+use fnq_core::vault::{new_recovery, recovery_public};
 use fnq_meet::{Answer, Error, Link, Report};
-use fnq_phone::{Core, Failure, new_key};
-use serde_json::json;
+use fnq_phone::{Core, Failure, new_key, take_copy};
+use serde_json::{Value, json};
 
 fn now() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as i64
@@ -161,4 +163,33 @@ fn an_exchange_can_be_broken_off_and_only_one_runs() {
     });
     assert!(started.elapsed() < Duration::from_secs(20));
     assert_eq!(folders(&phone), ["Meanwhile"]);
+}
+
+#[test]
+fn a_phone_that_began_with_a_backup_also_learns_what_was_removed_since() {
+    let dir = tempfile::tempdir().unwrap();
+    let at = |name: &str| dir.path().join(name);
+    for name in ["computer", "work"] {
+        std::fs::create_dir(at(name)).unwrap();
+    }
+    let computer = open(&at("computer"), KEY);
+    let old = made(&computer, json!({"op": "folder_create", "name": "Old"}));
+    made(&computer, json!({"op": "folder_create", "name": "Both"}));
+    let desk = Desk::new(&at("computer"));
+    let code = new_recovery().unwrap().0.to_string();
+    let public = recovery_public(&code).unwrap();
+    fnq_meet::before_backup(&desk.store()).unwrap();
+    let order = Order { public: &public, source: "a1b2c3", key: &KEY.into(), vault: None, settings: &Value::Null, now: now() };
+    let copy = backup::make(&desk.store(), &at("work"), &order).unwrap();
+    made(&computer, json!({"op": "folder_delete", "id": old["id"]}));
+
+    let key = take_copy(text(&copy.file), text(&at("work")), code, text(&at("phone"))).unwrap().key;
+    let phone = Core::open(text(&at("phone")), key).unwrap();
+    assert_eq!(folders(&phone).len(), 2);
+    let (link, code) = desk.invite(vec![desk.address.clone()]);
+    let serving = desk.serve(link, 1, Answer::Remove);
+    let report = phone.pair(code, "Pocket".into()).unwrap();
+    serving.join().unwrap();
+    assert_eq!((report.added, report.removed), (0, 1));
+    assert_eq!(folders(&phone), ["Both"]);
 }
