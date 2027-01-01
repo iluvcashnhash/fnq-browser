@@ -166,8 +166,12 @@ async function isRussian({ text, id }) {
   return list.filter((s) => s.lang === "russian").length * 2 >= list.length;
 }
 
+/** The player is gone before the voices are. What is to be read meanwhile must neither begin with them nor be forgotten. */
+let removing;
+
 /** Says whether the voice can begin. Without its models it waits for them with what it should read. */
 async function ready(what) {
+  await removing?.catch(() => {});
   const voices = await call({ op: "voice_status" });
   if (!voices.supported) throw Object.assign(new Error("no voice"), { code: "voice_missing" });
   russian = voices.russian;
@@ -269,8 +273,7 @@ export async function control({ order, change, what }) {
     tell(IDLE);
   } else if (order === "remove") {
     port?.postMessage({ order: "stop" });
-    await call({ op: "voice_remove" });
-    tell(IDLE);
+    await (removing = call({ op: "voice_remove" }).then(() => tell(IDLE)));
   } else if (order === "resume" && !reading()) {
     const id = await sounding();
     if (id) await listen({ id });
