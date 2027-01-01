@@ -34,7 +34,8 @@ function status() {
 function outcome({ error, name, undone, ...done }) {
   if (error) return [el("p", { class: "problem small", role: "status" }, t("phoneFailed", reason(error)))];
   const more = [done.kept_both && t("phoneBoth", done.kept_both), done.left_alone && t("phoneAlone", done.left_alone), done.missing_files && t("phoneNoFiles", done.missing_files)];
-  return [t(undone ? "phoneUndone" : "phoneDone", name, done.added, done.changed, done.removed), ...more].filter(Boolean).map((text) => el("p", { class: "muted small" }, text));
+  const same = !undone && !done.added && !done.changed && !done.removed;
+  return [same ? t("phoneSame", name) : t(undone ? "phoneUndone" : "phoneDone", name, done.added, done.changed, done.removed), ...more].filter(Boolean).map((text) => el("p", { class: "muted small" }, text));
 }
 
 const phone = ({ id, name, seen }) => el("div", { class: "line", data: { phone: id } },

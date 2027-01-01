@@ -13,6 +13,7 @@ use std::collections::{HashSet, VecDeque};
 use std::fs::File;
 use std::io::{self, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream, UdpSocket};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
@@ -411,12 +412,18 @@ impl Desk {
         let _ = stream.set_nodelay(true);
         let _ = stream.set_write_timeout(Some(self.world.patience.step));
         let mut serving = lock(&self.serving);
-        let done = opened(&self.world, &mut serving).ok().map(|store| {
+        // A mistake in the program must not keep the turn for ever, or no phone would get through any more.
+        let done = catch_unwind(AssertUnwindSafe(|| opened(&self.world, &mut serving).ok().map(|store| {
             let line = Line { desk: self, stream, rest: io::Cursor::new(first.clone()), first, until: Some(Instant::now() + self.world.patience.proof), said: 0 };
             let done = link.serve(line, store, when, |question| self.ask(stream, question, store));
             // The name of the phone may have arrived although the connection broke right after it. Then the code is used.
             let used = by_code && fnq_meet::peers(store).is_ok_and(|all| all.iter().any(|p| p.paired == when));
             (done, used)
+        })));
+        let done = done.unwrap_or_else(|_| {
+            *serving = None;
+            lock(&self.now).asked = None;
+            None
         });
         drop(serving);
         let _ = stream.shutdown(Shutdown::Both);

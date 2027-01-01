@@ -56,7 +56,11 @@ impl Computer {
         let desk = Desk::new(World {
             dir: path.clone(),
             open: Box::new(move || Ok(open_at(&path))),
-            tell: Box::new(move |event| lock(&tell).push(event)),
+            tell: Box::new(move |event| {
+                let told = event["ask"]["name"].clone();
+                lock(&tell).push(event);
+                assert_ne!(told, "Crash", "made up");
+            }),
             name: || "Desk".into(),
             hosts: || vec!["127.0.0.1".into()],
             ip: Ipv4Addr::LOCALHOST,
@@ -435,6 +439,17 @@ fn nobody_there_means_stop() {
     pc.idle();
     assert_eq!(pc.state()["last"]["error"], "meet_stopped");
     assert_eq!(sites(&pc.store()), 40);
+}
+
+#[test]
+fn a_crash_does_not_keep_other_phones_out() {
+    let (pc, phone) = many_gone(QUICK);
+    // Under this name the phone makes the next question crash.
+    phone.go(Link::accept(&phone.store, &pc.invite(), "Crash", START).unwrap()).unwrap_err();
+    pc.idle();
+    assert!(lock(&pc.told).iter().any(|e| e["ask"]["name"] == "Crash"));
+    assert_eq!(sites(&pc.store()), 40);
+    Phone::new().pair(&pc.invite()).unwrap();
 }
 
 #[test]

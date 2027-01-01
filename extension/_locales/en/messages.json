@@ -174,7 +174,7 @@
     "message": "The fnq data does not match its key. Nothing was changed."
   },
   "error_conflict": {
-    "message": "This card was changed in another tab. Copy your text, then reopen the card."
+    "message": "This card was changed in another tab or on the phone. Copy your text, then reopen the card."
   },
   "error_not_found": {
     "message": "It is no longer there."
@@ -7612,6 +7612,9 @@
   },
   "phoneDone": {
     "message": "“$1”: added here: $2, changed: $3, removed: $4"
+  },
+  "phoneSame": {
+    "message": "“$1”: nothing has changed here"
   },
   "phoneUndone": {
     "message": "The exchange with “$1” is undone: added here: $2, changed: $3, removed: $4"

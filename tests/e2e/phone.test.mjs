@@ -96,8 +96,11 @@ test("the code is shown for a while, and closing its window ends it", async () =
   const { port, until: end } = await state();
   assert.ok(port > 0 && end > 0);
   assert.equal(await answers(port), true);
-  const look = await step().locator(".qr").evaluate((svg) => ({ size: svg.viewBox.baseVal.width, inside: svg.firstChild.getBBox(), back: getComputedStyle(svg).backgroundColor, dots: getComputedStyle(svg.firstChild).fill }));
-  assert.deepEqual([look.inside.x, look.inside.y, look.size - look.inside.x - look.inside.width, look.size - look.inside.y - look.inside.height], [4, 4, 4, 4], "the empty rim that a camera needs");
+  const look = await step().locator(".qr").evaluate((svg) => {
+    const { x, y, width, height } = svg.firstChild.getBBox(), size = svg.viewBox.baseVal.width;
+    return { rim: [x, y, size - x - width, size - y - height], back: getComputedStyle(svg).backgroundColor, dots: getComputedStyle(svg.firstChild).fill };
+  });
+  assert.deepEqual(look.rim, [4, 4, 4, 4], "the empty rim that a camera needs");
   assert.deepEqual([look.back, look.dots], ["rgb(255, 255, 255)", "rgb(0, 0, 0)"]);
   assert.match(await step().locator("[role=timer]").textContent(), /[0-5]:[0-5]\d/);
 
@@ -146,19 +149,34 @@ test("strangers get no answer, and a phone with the code gets everything", async
   second.stop();
 });
 
+test("an open folder takes the name and the color that the phone gives it", async () => {
+  const windowId = await page.evaluate(async () => (await chrome.windows.getCurrent()).id);
+  const { id } = (await phone.folders()).find((f) => f.name === "FROMPHONE");
+  await b.send(page, { action: "switch", folder: id, windowId });
+  const groups = () => b.worker.evaluate(async () => (await chrome.tabGroups.query({})).map((g) => `${g.title} ${g.color}`));
+  await until(async () => (await groups()).some((g) => g.startsWith("FROMPHONE ")), "its group is open");
+  await phone.api("folder_update", { id, name: "RENAMED", color: "cyan" });
+  assert.equal((await phone.ask({ exchange: true })).error, undefined);
+  await until(async () => (await groups()).includes("RENAMED cyan"), "the group follows");
+  // Back to this page, and to the name that the other tests know.
+  await b.send(page, { action: "switch", folder: null, windowId });
+  await phone.api("folder_update", { id, name: "FROMPHONE", color: "cyan" });
+  assert.equal((await phone.ask({ exchange: true })).error, undefined);
+  await page.bringToFront();
+});
+
 test("a card that is being written is not written over", async () => {
   const card = await b.host(page, "card_create", { folder: null, parent: null, title: "Plan", body: "", source: null, x: 0, y: 0 });
   assert.equal((await phone.ask({ exchange: true })).error, undefined);
   const board = await b.open(url("board.html"));
   await board.locator(".card", { hasText: "Plan" }).dblclick();
-  await board.locator("#title").fill("Written here");
   const there = (await phone.api("card_list", { folder: null, trashed: false, offset: 0 })).cards.find((c) => c.id === card.id);
   await phone.api("card_save", { id: card.id, rev: there.rev, title: "Written there", body: "" });
-  await phone.api("card_create", { folder: null, parent: null, title: "New one", body: "", source: null, x: 400, y: 0 });
   assert.equal((await phone.ask({ exchange: true })).error, undefined);
+  assert.equal(await board.locator("#title").inputValue(), "Plan", "an open card stays as it is");
+  await board.locator("#title").fill("Written here");
+  await board.locator("#state", { hasText: await t("error_conflict") }).waitFor();
   assert.equal(await board.locator("#title").inputValue(), "Written here");
-  await board.locator("#done").click();
-  await board.locator(".toast.show", { hasText: await t("error_conflict") }).waitFor();
   const kept = (await b.host(page, "card_list", { folder: null, trashed: false, offset: 0 })).cards.find((c) => c.id === card.id);
   assert.equal(kept.title, "Written there");
   await board.close();
