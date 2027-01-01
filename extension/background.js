@@ -28,6 +28,7 @@ import * as mediaNow from "./lib/media/now.js";
 import * as marks from "./lib/bookmark-menu.js";
 import * as remind from "./lib/calendar/remind.js";
 import * as backup from "./lib/backup.js";
+import * as phone from "./lib/phone.js";
 import * as stats from "./lib/stats/keep.js";
 import * as watch from "./lib/watch.js";
 import * as memory from "./lib/memory.js";
@@ -77,7 +78,7 @@ async function request(message, from) {
   else if (message.op === "mac_save" || message.op === "mac_remove") announce("calendar");
   else if (/^memory_watch_(add|edit|remove|restore)$/.test(message.op)) await watch.arm();
   else if (/^memory_(forget|rule|wipe)$/.test(message.op)) await memory.erased();
-  else if (!READ_ONLY.has(message.op) && !/^(vault|av|file|book|flash|event|mac|stat|backup|media|memory|table)_/.test(message.op)) announce("data", { from, by: message.op });
+  else if (!READ_ONLY.has(message.op) && !/^(vault|av|file|book|flash|event|mac|stat|backup|media|memory|table|phone)_/.test(message.op)) announce("data", { from, by: message.op });
   return result;
 }
 
@@ -215,7 +216,7 @@ function warn({ verdict, name, rule, reason, moved }) {
   chrome.notifications.create({ type: "basic", iconUrl: "icons/fnq-128.png", title: name, message: text, priority: verdict === "unchecked" ? 0 : 2, silent: verdict === "unchecked" });
 }
 chrome.notifications.onClicked.addListener((id) => {
-  if (/^(calendar|watch) /.test(id) || id === "replay" || id === "backup") return; // these open their own pages: a day, a watched page, repeated steps, the backups
+  if (/^(calendar|watch) /.test(id) || id === "replay" || id === "backup" || id === "phone") return; // these open their own pages: a day, a watched page, repeated steps, the backups, a phone
   chrome.notifications.clear(id);
   chrome.tabs.create({ url: chrome.runtime.getURL("antivirus.html") });
 });
@@ -604,6 +605,8 @@ video.start();
 updates.start();
 remind.start(call);
 backup.start(call, updates.reload);
+// An exchange changes folders and boards without a request from a page.
+phone.start({ call, announce, changed: async () => { announce("data"); marks.renew(call); await folders.refresh(); } });
 stats.start();
 watch.start({ ask: call, announce, failed: badgeOnError });
 memory.start({ ask: call, announce });

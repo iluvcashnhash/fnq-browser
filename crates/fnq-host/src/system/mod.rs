@@ -2,7 +2,7 @@
 //!
 //! Every file answers the same questions:
 //! `data_home` (where people's data lies), `Keys` (the store of keys), `choose` and `hand_over` (picking and opening),
-//! `watch` (when the person leaves), `same_disk` and `is_cloud` (what a chosen folder is), `obsidian`.
+//! `computer` (its name in the network), `watch` (when the person leaves), `same_disk` and `is_cloud` (what a chosen folder is), `obsidian`.
 
 #[cfg_attr(target_os = "macos", path = "mac.rs")]
 #[cfg_attr(target_os = "linux", path = "linux.rs")]

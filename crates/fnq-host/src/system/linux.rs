@@ -25,6 +25,12 @@ pub fn config_home() -> io::Result<PathBuf> {
     set.map_or_else(|| Ok(crate::home()?.join(".config")), Ok)
 }
 
+/// The name of this computer. Other devices find it under this with `.local` if Avahi or systemd-resolved runs.
+pub fn computer() -> Option<String> {
+    let name = fs::read_to_string("/proc/sys/kernel/hostname").ok()?;
+    Some(name.trim().split('.').next()?.to_owned()).filter(|name| !name.is_empty())
+}
+
 async fn next<S: Stream + Unpin>(stream: &mut S) -> Option<S::Item> {
     poll_fn(|cx| Pin::new(&mut *stream).poll_next(cx)).await
 }

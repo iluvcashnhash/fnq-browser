@@ -13,7 +13,7 @@ let state;
 
 const reason = (code) => message(`error_${code}`) || t("backupLateUnknown");
 const day = (ms) => new Date(ms).toDateString();
-function time(ms) {
+export function time(ms) {
   const language = chrome.i18n.getUILanguage();
   const clock = new Intl.DateTimeFormat(language, { hour: "2-digit", minute: "2-digit" }).format(ms);
   if (day(ms) === day(Date.now())) return t("backupToday", clock);

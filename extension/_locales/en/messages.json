@@ -174,7 +174,7 @@
     "message": "The fnq data does not match its key. Nothing was changed."
   },
   "error_conflict": {
-    "message": "This card was changed in another tab. Copy your text, then reopen the card."
+    "message": "This card was changed in another tab or on the phone. Copy your text, then reopen the card."
   },
   "error_not_found": {
     "message": "It is no longer there."
@@ -7576,5 +7576,191 @@
   },
   "flashNotFound_pc": {
     "message": "Not found on this computer."
+  },
+  "phoneTitle": {
+    "message": "Phone"
+  },
+  "phoneAbout": {
+    "message": "Your folders and boards become the same on a phone with FnQ and on this computer. They go straight over your Wi-Fi, encrypted, without a server or an account."
+  },
+  "phoneListen": {
+    "message": "Wait for the phone"
+  },
+  "phoneListens": {
+    "message": "fnq waits for the phone while the browser is open."
+  },
+  "phoneOff": {
+    "message": "Off: the phone gets no answer."
+  },
+  "phoneBusy": {
+    "message": "Exchanging…"
+  },
+  "phoneWaits": {
+    "message": "The exchange waits for your answer."
+  },
+  "phonePaired": {
+    "message": "Connected phones"
+  },
+  "phoneNoName": {
+    "message": "Phone without a name"
+  },
+  "phoneSeen": {
+    "message": "Last exchange: $1"
+  },
+  "phoneNotSeen": {
+    "message": "No exchange yet"
+  },
+  "phoneDone": {
+    "message": "“$1”: added here: $2, changed: $3, removed: $4"
+  },
+  "phoneSame": {
+    "message": "“$1”: nothing has changed here"
+  },
+  "phoneUndone": {
+    "message": "The exchange with “$1” is undone: added here: $2, changed: $3, removed: $4"
+  },
+  "phoneFailed": {
+    "message": "The last exchange failed. $1"
+  },
+  "phoneBoth": {
+    "message": "Cards that are there in two versions now: $1. The same lines were changed on both sides."
+  },
+  "phoneAlone": {
+    "message": "Left as it is, because the other side does not know it: $1"
+  },
+  "phoneNoFiles": {
+    "message": "Files that the phone did not have: $1"
+  },
+  "phoneConnect": {
+    "message": "Connect a phone"
+  },
+  "phoneScan": {
+    "message": "Open FnQ on the phone and point its camera at this code. The phone must be in the same Wi-Fi."
+  },
+  "phoneCodePicture": {
+    "message": "QR code for the phone"
+  },
+  "phoneLeft": {
+    "message": "The code is valid for $1 more"
+  },
+  "phoneLate": {
+    "message": "The code is not valid any more. Show a new one."
+  },
+  "phoneSecret": {
+    "message": "The code is a secret while it is valid: whoever gets it can connect a phone of their own and read your folders and boards. It is for one phone."
+  },
+  "phoneCopy": {
+    "message": "Copy the secret code"
+  },
+  "phoneCopied": {
+    "message": "The code is on the clipboard. Do not send it to anybody."
+  },
+  "phoneCame": {
+    "message": "The phone is connected"
+  },
+  "phoneForget": {
+    "message": "Forget"
+  },
+  "phoneForgetThis": {
+    "message": "Forget the phone “$1”"
+  },
+  "phoneForgetTitle": {
+    "message": "Forget “$1”?"
+  },
+  "phoneForgetAbout": {
+    "message": "This phone can no longer exchange with the computer. What was exchanged stays on both. A new code connects it again."
+  },
+  "phoneUndo": {
+    "message": "Undo the last exchange"
+  },
+  "phoneUndoTitle": {
+    "message": "Undo the last exchange?"
+  },
+  "phoneUndoAbout": {
+    "message": "Here everything becomes as it was before the exchange, and what you did after it stays. The phone keeps its own, and the next exchange brings it back here. To prevent that, forget the phone."
+  },
+  "phoneHelp": {
+    "message": "The phone does not find the computer?"
+  },
+  "phoneHelpNet": {
+    "message": "Both must be in the same Wi-Fi. Guest networks and those in hotels often keep devices apart."
+  },
+  "phoneHelpWall": {
+    "message": "If the macOS firewall is on, it may ask about incoming connections for “fnq-host”: choose Allow. If you once refused, allow it in System Settings: Network, Firewall, Options."
+  },
+  "phoneHelpWall_pc": {
+    "message": "If a firewall is on, allow incoming connections for “fnq-host” in private networks."
+  },
+  "phoneHelpOpen": {
+    "message": "The browser on the computer must be open. If the computer is in another network now, show the phone a new code."
+  },
+  "phoneWhere": {
+    "message": "The phone looks for the computer here: $1. TCP port: $2"
+  },
+  "phoneNoAudit": {
+    "message": "Nobody independent has audited the protection of this connection (the library snow, and how fnq uses it)."
+  },
+  "phoneAskTitle": {
+    "message": "Remove much at once?"
+  },
+  "phoneAskNote": {
+    "message": "The exchange with “$1” would remove much. Decide what to do: the phone is waiting."
+  },
+  "phoneAsk": {
+    "message": "After the exchange with “$1”, what you removed on one side would go from the other."
+  },
+  "phoneAskHere": {
+    "message": "On this computer: $1"
+  },
+  "phoneAskThere": {
+    "message": "On the phone: $1"
+  },
+  "phoneAskFolder": {
+    "message": "“$1”: $2 of $3"
+  },
+  "phoneAskNames": {
+    "message": "Among them: $1"
+  },
+  "phoneAskAbout": {
+    "message": "If you keep it, nothing goes, and what is missing comes back to the side where it was removed. If you do not exchange, nothing changes anywhere now. The last exchange can be undone on this computer."
+  },
+  "phoneKeep": {
+    "message": "Keep everything"
+  },
+  "phoneRemove": {
+    "message": "Remove"
+  },
+  "phoneStop": {
+    "message": "Do not exchange"
+  },
+  "error_phone_elsewhere": {
+    "message": "Another browser with the same data already waits for the phone. Open the settings there, or close it."
+  },
+  "error_phone_port": {
+    "message": "Another program uses the port that the phone knows. Close it, or show the phone a new code: fnq then takes another port."
+  },
+  "error_phone_no_network": {
+    "message": "The computer is in no network. Connect to Wi-Fi and try again."
+  },
+  "error_phone_nothing": {
+    "message": "There is nothing to undo."
+  },
+  "error_meet_broken": {
+    "message": "The connection to the phone broke. Nothing is lost. Start the exchange on the phone again."
+  },
+  "error_meet_stopped": {
+    "message": "The exchange was stopped, and nothing has changed anywhere."
+  },
+  "error_meet_stranger": {
+    "message": "This phone is not connected any more."
+  },
+  "error_meet_rules": {
+    "message": "The phone sent something that fnq does not understand. Nothing has changed."
+  },
+  "error_meet_they_are_old": {
+    "message": "The phone has an old FnQ. Update it."
+  },
+  "error_meet_we_are_old": {
+    "message": "The phone has a newer FnQ. Update FnQ on the computer."
   }
 }

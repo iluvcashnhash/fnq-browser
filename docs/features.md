@@ -98,6 +98,20 @@ Google Drive needs a key of your own, which is free and takes a few minutes in [
 
 fnq asks only for the files that it creates itself (`drive.file`) and cannot see the rest of your Drive. Key and sign-in are kept encrypted on your Mac. To restore on a new Mac, use a key from the same project.
 
+## Phone
+
+The apps for iPhone and Android are not released yet. This is the computer's side of them, and **nobody has tried it with a real phone so far**, only with a made-up one on the same computer.
+
+In fnq's settings on the new tab choose *Connect a phone* and point the phone at the code. From then on the phone exchanges folders, bookmarks, boards, cards and their files with this computer whenever both are in the same Wi-Fi and the browser is open. Nothing goes through a server, and no account is needed. History, open tabs, settings and passwords are not exchanged.
+
+- **The code** is valid for five minutes and for one phone. Whoever gets it in that time can connect a phone of their own, so keep it to yourself. It ends when you close its window.
+- **Listening.** `fnq-host` opens a TCP port, 27431 as a rule, only while a code is shown or a phone is connected, and only while the browser is open. The switch turns it off. Connections come only from private networks over IPv4. A device that fnq does not know gets no answer.
+- **A firewall** may ask about incoming connections for `fnq-host`. Without them the phone does not find the computer.
+- **Before much goes** fnq asks you: when an exchange would remove more than 20 things, or more than half of a folder. Without an answer within nine minutes nothing changes.
+- **Undo** takes back what the last exchange has changed on this computer. The phone keeps its own, and the next exchange brings it back unless you forget the phone.
+- If several browsers use the same data, one of them listens.
+- The connection is encrypted with the Noise protocol (the library `snow`). **Nobody independent has audited the library or this design.**
+
 ## Watching and changes
 
 - **How fnq looks.** While the browser is open, it loads the page for a few seconds in a muted tab behind the others, so pages drawn by scripts and pages behind your sign-in work. The tab never comes to the front, and its visits are taken out of the history. fnq also reads along when you open the page yourself, and can be told to do only that.

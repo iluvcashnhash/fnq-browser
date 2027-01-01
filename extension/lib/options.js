@@ -13,6 +13,7 @@ import * as login from "./login.js";
 import { memoryPart } from "./memory-view.js";
 import * as mini from "./mini.js";
 import * as opening from "./opening.js";
+import * as phone from "./phone-view.js";
 import * as sky from "./sky/weather.js";
 import * as table from "./table.js";
 import * as upload from "./upload.js";
@@ -123,7 +124,7 @@ async function draw() {
 }
 
 dialog.append(el("header", {}, el("h2", {}, t("options")), el("button", { class: "square", "aria-label": t("close"), title: t("close"), onclick: () => dialog.close() }, icon("close"))),
-  ...PARTS.map(({ key }) => el("section", { data: { part: key } })), backup.section(dialog),
+  ...PARTS.map(({ key }) => el("section", { data: { part: key } })), backup.section(dialog), phone.section(dialog),
   el("section", {}, el("header", {}, el("h3", {}, t("filmTitle")), el("button", { type: "button", class: "button", onclick: attempt(() => chrome.tabs.create({ url: chrome.runtime.getURL("welcome.html") })) }, t("filmWatch"))), el("p", { class: "muted" }, t("filmWatchText"))));
 $("#options-open").addEventListener("click", () => dialog.showModal());
 for (const { onChange } of [login, memoryPart, helper, eyes, video, mini, upload, blocked, table, sky, opening]) onChange(draw);
