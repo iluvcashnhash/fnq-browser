@@ -107,7 +107,11 @@ object Phone {
         engineView(ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).first().window.decorView)!!.getLocationOnScreen(at)
         Point(at[0] + x, at[1] + y)
     }
-    fun hold(at: Point) { device.swipe(at.x, at.y, at.x, at.y, 200) }
+    /** Presses long. A busy emulator can lose a finger, so without an effect it is done again. */
+    fun hold(at: Point, shows: BySelector) {
+        repeat(3) { device.swipe(at.x, at.y, at.x, at.y, 200); if (device.wait(Until.hasObject(shows), 8_000)) return }
+        find(shows)
+    }
 
     val pictures by lazy { File(context.getExternalFilesDir(null), "pictures").apply { mkdirs() } }
     fun picture(name: String) { device.waitForIdle(); device.takeScreenshot(File(pictures, "$name.png")) }

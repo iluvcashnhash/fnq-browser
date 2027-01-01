@@ -24,8 +24,8 @@ class ScanTest {
         ask()
         Phone.press(By.res(java.util.regex.Pattern.compile(".*:id/permission_allow_foreground_only_button")))
         Phone.find(Phone.tag("scan"))
-        Thread.sleep(700)
-        Phone.picture("$mark-8-scan")
+        // The code is read at once, so there is little time for pictures.
+        for (n in 1..2) Phone.picture("$mark-8-scan-$n")
         Phone.find(Phone.tag("error:meet_unreachable"), 60_000)
         assertTrue((Phone.main { browser.link.ended } as Ended.Failed).pairing)
         Phone.picture("$mark-8-scan-after")

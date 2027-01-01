@@ -44,8 +44,7 @@ class TasksTest {
 
         // Select text, "to the board"
         val (x, y) = Sites.where("astronomy.example")
-        Phone.hold(Phone.onPage(x, y))
-        Phone.find(Phone.tag("selection"))
+        Phone.hold(Phone.onPage(x, y), Phone.tag("selection"))
         Phone.press(Phone.named(R.string.to_board))
         Phone.until("the card is kept") { Phone.fnq { it.cards(space.id) }.isNotEmpty() }
         val card = Phone.fnq { it.cards(space.id) }.single()

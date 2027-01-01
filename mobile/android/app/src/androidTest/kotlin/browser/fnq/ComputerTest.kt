@@ -93,7 +93,7 @@ class ComputerTest {
         Phone.until("a site opens meanwhile") { Phone.main { browser.page()?.title == "Карта неба" } }
         try {
             Phone.device.setOrientationLeft(); Thread.sleep(1_500)
-            connect(); Phone.find(Phone.tag("running"))
+            connect(); Phone.find(Phone.tag("running")); Phone.picture("turned-running")
         } finally { Phone.device.setOrientationNatural(); Phone.device.unfreezeRotation() }
         Phone.device.pressHome(); Thread.sleep(2_000)
         Phone.start()
