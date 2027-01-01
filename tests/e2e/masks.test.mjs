@@ -50,6 +50,8 @@ const log = () => (existsSync(join(b.tmp, "data/tunnel-log")) ? readFileSync(joi
 const picture = async (name) => { if (LOOK) { await home.waitForTimeout(500); await home.screenshot({ path: join(LOOK, `${name}.png`) }); } };
 const card = () => home.locator("#privacy");
 const button = (key, ...values) => text(key, ...values).then((name) => home.getByRole("button", { name, exact: true }));
+/** The words of an element, each part by itself: joined, "New mask" and "What" would look like the name of a text. */
+const words = (at) => at.evaluate((e) => [...e.querySelectorAll("*")].filter((n) => !n.children.length).map((n) => n.textContent).join(" | "));
 const row = (name) => card().getByRole("radio", { name: new RegExp(`^${name}`) });
 async function fresh() {
   home = await b.open(url("newtab.html"));
@@ -84,7 +86,7 @@ test("at first a site opens as always", async () => {
 test("a mask is chosen for one site, and then the choice is over", async () => {
   await home.locator("#who").click();
   assert.equal(await card().locator("[role=radio]").count(), 8, "as it is, at random, and six ready ones");
-  assert.doesNotMatch(await card().textContent(), /null|undefined|mask[A-Z]|vpn[A-Z]/);
+  assert.doesNotMatch(await words(card()), /null|undefined|mask[A-Z]|vpn[A-Z]/);
   const name = await card().locator("[role=radio] b").nth(2).textContent();
   await row(name).click();
   await until(async () => (await home.locator("#who").textContent()) === name, "the button names it");
@@ -201,7 +203,7 @@ test("an own mask: what does not fit is said, what is wrong is refused, and othe
   await field("renderer").fill("ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)");
   await until(async () => (await form.locator(".warn").textContent()).includes(await text("maskOdd_gpu")), "a hint");
   await picture("masks-edit");
-  assert.doesNotMatch(await form.textContent(), /null|undefined|mask[A-Z]/);
+  assert.doesNotMatch(await words(form), /null|undefined|mask[A-Z]/);
   await field("timezone").fill("Europe/Nowhere");
   await form.locator(".main").click();
   assert.equal(await home.locator("#mask-edit").count(), 1, "a wrong one is not saved");

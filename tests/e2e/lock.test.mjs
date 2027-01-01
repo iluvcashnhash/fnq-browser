@@ -155,15 +155,22 @@ test("fnq that reloads itself shuts the folder and closes its tabs", onlyMac, as
   const settings = await b.open("chrome://extensions");
   await settings.evaluate(() => chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true }));
   await settings.close();
+  const said = [];
+  b.context.on("serviceworker", (w) => w.on("console", (m) => said.push(m.text())));
+  const again = b.context.waitForEvent("serviceworker", { timeout: 40_000 });
   await b.worker.evaluate(() => { setTimeout(() => chrome.runtime.reload(), 100); });
-  await new Promise((r) => setTimeout(r, 1000));
+  await again; // on a slow computer the old fnq still answers for a while
   await until(async () => {
     const page = await b.context.newPage();
     const ok = await page.goto(url("agents.html")).then(() => true, () => false);
     if (!ok) await page.close();
     return ok;
   }, "fnq is back");
-  await until(() => left() === 0, "the tabs do not stay open");
+  await until(() => left() === 0, "the tabs do not stay open").catch(async (e) => {
+    const page = await b.open(url("agents.html"));
+    const now = await page.evaluate(async () => ({ state: await chrome.runtime.sendMessage({ action: "host", request: { op: "lock_state" } }), groups: await chrome.tabGroups.query({}), tabs: (await chrome.tabs.query({})).map((t) => [t.url, t.groupId]), session: await chrome.storage.session.get(null) }));
+    throw new Error(`${e.message}: ${JSON.stringify({ now, said })}`);
+  });
   // It looks a few more times, which must not take away what somebody types meanwhile.
   const page = await b.open(url("newtab.html"));
   await page.locator("#go textarea").fill("half a word");
