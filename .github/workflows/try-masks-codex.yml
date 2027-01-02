@@ -1,0 +1,38 @@
+name: Try masks from the packaged trial
+on:
+  push:
+    branches: ["try/masks-codex"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  try:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: FnQ-arm64, path: result, run-id: 53184716830, github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with: { name: test-programs, run-id: 53184716830, github-token: "${{ github.token }}" }
+      - name: Take the app out of the image and give it programs for tests
+        run: |
+          (cd result && shasum -a 256 -c sha256.txt)
+          mkdir image
+          hdiutil attach -readonly -nobrowse -noautoopen -mountpoint image result/FnQ-arm64.dmg
+          ditto image/FnQ.app FnQ.app
+          hdiutil detach image
+          tar -xzf test-programs.tar.gz
+          target/e2e/debug/fnq-host bundle "$PWD/FnQ.app"
+          for program in FnQ.app/Contents/Helpers/fnq-*; do codesign --force --sign - "$program"; done
+          codesign --force --deep --sign - FnQ.app
+          cd tests/e2e
+          npm ci
+          npx playwright-core install chromium-headless-shell
+          echo "FNQ_SHELL=$(ls -d "$HOME"/Library/Caches/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell)" >> "$GITHUB_ENV"
+      - run: node engine/tools/try-app.mjs FnQ.app
+      - name: Masks, and the ways out of their tabs
+        run: node engine/tools/try-masks.mjs FnQ.app
