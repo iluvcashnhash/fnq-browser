@@ -106,13 +106,18 @@ async function launch() {
   await pause(2500); // Helium breaks off page loads for a moment after launch
 }
 const told = ({ server: _, ...mask }, way = null) => JSON.stringify({ ...mask, proxy: way });
-/** Opens a tab from fnq's worker, as fnq does. Gives the page and the id of the tab. */
-async function wear(url, mask, way) {
+/** Creates a tab through fnq. The page may not be reported until its first navigation commits. */
+async function openMaskedTab(url, mask, way) {
   const coming = context.waitForEvent("page");
+  coming.catch(() => {});
   const tab = await worker.evaluate(([u, m]) => chrome.tabs.create({ url: u, fnqMask: m }).then((t) => ({ id: t.id, mask: t.fnqMask }), (e) => ({ error: e.message })), [url, told(mask, way)]);
-  if (tab.error) { coming.catch(() => {}); throw new Error(tab.error); }
+  if (tab.error) throw new Error(tab.error);
   assert.equal(tab.mask, mask.id);
-  return { page: await coming, tab: tab.id };
+  return { coming, tab: tab.id };
+}
+async function wear(url, mask, way) {
+  const { coming, tab } = await openMaskedTab(url, mask, way);
+  return { page: await coming, tab };
 }
 const lead = (tab, way) => worker.evaluate(([t, w]) => chrome.tabs.update(t, { fnqProxy: w }).then(() => null), [tab, way]);
 
@@ -202,7 +207,10 @@ try {
   const [a, c] = [await proxy(), await proxy()];
   shut.push(a.stop, c.stop);
   const direct = () => seen.filter((s) => /\.test/.test(s.host ?? "")).length;
-  const goes = (page, url) => page.goto(url, { timeout: 8000 }).then(() => true, () => false);
+  const goes = (page, url) => page.goto(url, { timeout: 8000 }).then(() => true, (e) => {
+    console.log(`navigation ${url}: ${e.message}`);
+    return false;
+  });
 
   await check("two tabs take two ways, and names are asked only there", async () => {
     const one = await wear("http://one.test/plain", berlin, a.address), two = await wear("http://two.test/plain", york, c.address);
@@ -216,10 +224,11 @@ try {
 
   await check("a tab that waits goes on by itself when its way is known", async () => {
     const mask = { ...london, id: "m-00000000-wait" };
-    const before = a.asked.length, { page, tab } = await wear("http://wait.test/plain", mask, "wait");
+    const before = a.asked.length, { coming, tab } = await openMaskedTab("http://wait.test/plain", mask, "wait");
     await pause(1500);
     assert.equal(a.asked.length, before);
     await lead(tab, a.address);
+    const page = await coming;
     await until(() => a.asked.includes("wait.test"), "the page is asked for");
     await until(async () => (await page.title()) === "Plain", "the page is there");
     await page.close();
@@ -237,7 +246,7 @@ try {
     assert.equal(await goes(page, "http://gone.test/plain?3"), false);
     assert.equal(direct(), count, "nothing came to the site past the proxy");
     await lead(tab, c.address);
-    assert.equal(await goes(page, "http://gone.test/plain?4"), true);
+    assert.equal(await goes(page, "http://gone.test/plain?4"), true, "navigation after changing proxy");
     assert.ok(c.asked.includes("gone.test"));
     await page.close();
   });
@@ -296,12 +305,13 @@ try {
     await pause(1500);
     await context.close();
     await launch();
-    const before = a.asked.length, back = await wear("http://again.test/plain", mask, "wait");
+    const before = a.asked.length, back = await openMaskedTab("http://again.test/plain", mask, "wait");
     await pause(1500);
     assert.equal(a.asked.length, before, "the old address is not used by itself");
     await lead(back.tab, "none");
-    await back.page.goto(`${base}/plain`);
-    assert.equal(await back.page.evaluate(() => document.cookie), "who=again");
+    const restored = await back.coming;
+    await restored.goto(`${base}/plain`);
+    assert.equal(await restored.evaluate(() => document.cookie), "who=again");
   });
 } catch (e) {
   bad++;
