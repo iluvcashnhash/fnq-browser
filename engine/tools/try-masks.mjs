@@ -264,6 +264,27 @@ try {
     await page.close();
   });
 
+  await check("a direct local address cannot bypass a mask's proxy", async () => {
+    const d = await proxy(), mask = { ...london, id: "m-00000000-loopback" };
+    const { page } = await wear("http://loopback.test/plain", mask, d.address);
+    let stopped = false;
+    try {
+      await page.goto(`${base}/local-with-proxy`);
+      const throughProxy = d.asked.includes("127.0.0.1");
+      await d.stop();
+      stopped = true;
+      const unwanted = `${base}/local-without-proxy`;
+      const reached = await page.goto(unwanted).then(() => true, () => false);
+      const directRequest = seen.some(({ url }) => url === "/local-without-proxy");
+      console.log(`local address: via proxy=${throughProxy}, reached after loss=${reached}, site received=${directRequest}`);
+      assert.equal(throughProxy, true, "local traffic went around a working proxy");
+      assert.equal(reached || directRequest, false, "local traffic went around a dead proxy");
+    } finally {
+      await page.close();
+      if (!stopped) await d.stop();
+    }
+  });
+
   await check("another proxy closes what is open over the old one", async () => {
     const mask = { ...london, id: "m-00000000-swap" }, { page, tab } = await wear("http://swap.test/plain", mask, a.address);
     await until(() => a.open.size > 0, "a connection is open");
