@@ -36,3 +36,12 @@ jobs:
       - run: node engine/tools/try-app.mjs FnQ.app
       - name: Masks, and the ways out of their tabs
         run: node engine/tools/try-masks.mjs FnQ.app
+      - name: Let it update itself
+        run: node engine/tools/try-update.mjs FnQ.app
+      # These suit the fnq that is built in. The others change files of the extension or need a real window.
+      - name: Folders, boards, columns, chats and kept windows
+        working-directory: tests/e2e
+        env: { FNQ_INSIDE: "1", FNQ_WAIT: "30000" }
+        run: |
+          export FNQ_CHROMIUM="$GITHUB_WORKSPACE/FnQ.app/Contents/MacOS/FnQ"
+          node --test --test-timeout=300000 --test-concurrency=1 nested.test.mjs nested-folders.test.mjs shelves.test.mjs keep.test.mjs columns.test.mjs beside.test.mjs letters.test.mjs chat.test.mjs
