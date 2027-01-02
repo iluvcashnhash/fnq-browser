@@ -10,7 +10,7 @@ The proxy of a mask, and no way past it: no names, no UDP, no old connections.
  #include "net/shared_dictionary/shared_dictionary_isolation_key.h"
  #include "net/shared_dictionary/shared_dictionary_network_transaction_factory.h"
  #include "net/socket/delayed_client_socket_factory.h"
-@@ -248,6 +249,57 @@ namespace network {
+@@ -248,6 +249,60 @@ namespace network {
  
  namespace {
  
@@ -61,6 +61,9 @@ The proxy of a mask, and no way past it: no names, no UDP, no old connections.
 +  net::ProxyConfig config;
 +  config.proxy_rules().ParseFromString(
 +      proxy == kFnqWait ? "socks5://wait.invalid:1" : proxy);
++  // Chromium normally bypasses proxies for loopback and link-local addresses.
++  // A mask must have no direct network path, even if its proxy has gone away.
++  config.proxy_rules().bypass_rules.AddRulesToSubtractImplicit();
 +  CHECK(!config.proxy_rules().single_proxies.IsEmpty());
 +  return net::ProxyConfigWithAnnotation(config, kTrafficAnnotation);
 +}
@@ -68,7 +71,7 @@ The proxy of a mask, and no way past it: no names, no UDP, no old connections.
  // Validates and normalizes `rules_str` from `kDnsHostMappingExperimentRules`.
  // Only comma-separated `MAP <source_host> <target_host>` clauses where both
  // hosts canonicalize to compliant, non-IP, non-localhost hostnames within the
-@@ -2405,6 +2457,46 @@ void NetworkContext::SetAcceptLanguage(const std::string& new_accept_language) {
+@@ -2405,6 +2460,46 @@ void NetworkContext::SetAcceptLanguage(const std::string& new_accept_language) {
    user_agent_settings_->set_accept_language(new_accept_language);
  }
  
@@ -115,7 +118,7 @@ The proxy of a mask, and no way past it: no names, no UDP, no old connections.
  void NetworkContext::SetEnableReferrers(bool enable_referrers) {
    // This may only be called on NetworkContexts created with the constructor
    // that calls MakeURLRequestContext().
-@@ -3112,6 +3204,9 @@ void NetworkContext::CreateP2PSocketManager(
+@@ -3112,6 +3207,9 @@ void NetworkContext::CreateP2PSocketManager(
            base::BindRepeating(&NetworkContext::DestroySocketManager,
                                base::Unretained(this)),
            url_request_context_);
@@ -125,7 +128,7 @@ The proxy of a mask, and no way past it: no names, no UDP, no old connections.
    socket_managers_[socket_manager.get()] = std::move(socket_manager);
  }
  #endif  // BUILDFLAG(IS_P2P_ENABLED)
-@@ -3551,10 +3646,20 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
+@@ -3551,10 +3649,20 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
      params_->initial_proxy_config =
          net::ProxyConfigWithAnnotation::CreateDirect();
    }
@@ -148,7 +151,7 @@ The proxy of a mask, and no way past it: no names, no UDP, no old connections.
    builder.set_pac_quick_check_enabled(params_->pac_quick_check_enabled);
  
    std::unique_ptr<PrefService> pref_service;
-@@ -3701,7 +3806,9 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
+@@ -3701,7 +3809,9 @@ URLRequestContextOwner NetworkContext::MakeURLRequestContext(
              std::move(network_layer));
        }));
  

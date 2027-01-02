@@ -207,10 +207,23 @@ try {
   const [a, c] = [await proxy(), await proxy()];
   shut.push(a.stop, c.stop);
   const direct = () => seen.filter((s) => /\.test/.test(s.host ?? "")).length;
-  const goes = (page, url) => page.goto(url, { timeout: 8000 }).then(() => true, (e) => {
-    console.log(`navigation ${url}: ${e.message}`);
-    return false;
-  });
+  // A rejected navigation can still be committing its error document. Wait
+  // for that document before the next navigation starts, or it can interrupt
+  // the new navigation even when the new proxy works.
+  const blocked = async (page, url) => {
+    const cdp = await context.newCDPSession(page);
+    let errorPage = false;
+    await cdp.send("Page.enable");
+    cdp.on("Page.frameNavigated", ({ frame }) => {
+      if (!frame.parentId && frame.unreachableUrl === url) errorPage = true;
+    });
+    try {
+      await assert.rejects(page.goto(url, { timeout: 8000 }), /ERR_PROXY_CONNECTION_FAILED/);
+      await until(() => errorPage, `the error document for ${url} committed`);
+    } finally {
+      await cdp.detach();
+    }
+  };
 
   await check("two tabs take two ways, and names are asked only there", async () => {
     const one = await wear("http://one.test/plain", berlin, a.address), two = await wear("http://two.test/plain", york, c.address);
@@ -240,15 +253,36 @@ try {
     await until(() => d.asked.includes("gone.test"), "it was there");
     await d.stop();
     const count = direct();
-    assert.equal(await goes(page, "http://gone.test/plain?2"), false);
-    assert.equal(await goes(page, "http://never.test/plain"), false);
+    await blocked(page, "http://gone.test/plain?2");
+    await blocked(page, "http://never.test/plain");
     await lead(tab, "wait");
-    assert.equal(await goes(page, "http://gone.test/plain?3"), false);
+    await blocked(page, "http://gone.test/plain?3");
     assert.equal(direct(), count, "nothing came to the site past the proxy");
     await lead(tab, c.address);
-    assert.equal(await goes(page, "http://gone.test/plain?4"), true, "navigation after changing proxy");
+    await page.goto("http://gone.test/plain?4", { timeout: 8000 });
     assert.ok(c.asked.includes("gone.test"));
     await page.close();
+  });
+
+  await check("a direct local address cannot bypass a mask's proxy", async () => {
+    const d = await proxy(), mask = { ...london, id: "m-00000000-loopback" };
+    let page, stopped = false;
+    try {
+      const opened = await wear("http://loopback.test/plain", mask, d.address);
+      page = opened.page;
+      await page.goto(`${base}/local-with-proxy`);
+      assert.ok(d.asked.includes("127.0.0.1"), "local traffic went around a working proxy");
+      await d.stop();
+      stopped = true;
+      await blocked(page, `${base}/local-without-proxy`);
+      await lead(opened.tab, "wait");
+      await blocked(page, `${base}/local-waiting`);
+      assert.ok(!seen.some(({ url }) => ["/local-without-proxy", "/local-waiting"].includes(url)),
+        "local traffic went around a dead or waiting proxy");
+    } finally {
+      await page?.close().catch(() => {});
+      if (!stopped) await d.stop();
+    }
   });
 
   await check("another proxy closes what is open over the old one", async () => {
