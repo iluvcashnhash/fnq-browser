@@ -34,8 +34,12 @@ jobs:
           npx playwright-core install chromium-headless-shell
           echo "FNQ_SHELL=$(ls -d "$HOME"/Library/Caches/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell)" >> "$GITHUB_ENV"
       - run: node engine/tools/try-app.mjs FnQ.app
-      - name: Masks, and the ways out of their tabs
-        run: node engine/tools/try-masks.mjs FnQ.app
+      - name: Masks, and the ways out of their tabs (three runs)
+        run: |
+          for round in 1 2 3; do
+            echo "Round $round"
+            node engine/tools/try-masks.mjs FnQ.app
+          done
       - name: Let it update itself
         run: node engine/tools/try-update.mjs FnQ.app
       # These suit the fnq that is built in. The others change files of the extension or need a real window.
